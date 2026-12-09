@@ -13,12 +13,13 @@ import hmac
 import re
 from contextlib import asynccontextmanager
 from datetime import timedelta
+from pathlib import Path
 from typing import Optional
 from urllib.parse import quote, urlsplit
 
 import httpx
 from fastapi import Depends, FastAPI, Form, Header, HTTPException, Request
-from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse
+from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, RedirectResponse
 from pydantic import BaseModel, Field
 from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session as DB
@@ -127,14 +128,15 @@ def create_app(settings: Optional[Settings] = None, http: Optional[httpx.AsyncCl
 
     @app.middleware("http")
     async def guard(req: Request, call_next):
-        if not req.url.path.startswith("/internal/") and not limiter.allow(f"{ip_of(req)}:{req.url.path.split('/')[1]}"):
+        if not req.url.path.startswith(("/internal/", "/media/")) and not limiter.allow(f"{ip_of(req)}:{req.url.path.split('/')[1]}"):
             return JSONResponse({"detail": "Too many requests. Try again in a minute."}, status_code=429)
         resp = await call_next(req)
         resp.headers["X-Content-Type-Options"] = "nosniff"
         resp.headers["X-Frame-Options"] = "DENY"
         resp.headers["Referrer-Policy"] = "strict-origin-when-cross-origin"
-        resp.headers["Cache-Control"] = "no-store"
-        resp.headers["Content-Security-Policy"] = "default-src 'none'; style-src 'unsafe-inline'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'"
+        resp.headers["Cache-Control"] = "public, max-age=86400" if req.url.path.startswith("/media/") and resp.status_code in (200, 206) else "no-store"
+        resp.headers["Content-Security-Policy"] = ("default-src 'none'; style-src 'unsafe-inline'; img-src 'self'; media-src 'self'; "
+                                                   "form-action 'self'; frame-ancestors 'none'; base-uri 'none'")
         if s.https:
             resp.headers["Strict-Transport-Security"] = "max-age=31536000; includeSubDomains"
         return resp
@@ -387,6 +389,16 @@ def create_app(settings: Optional[Settings] = None, http: Optional[httpx.AsyncCl
         audit(db, "admin_disable", user.id, by=by.email, disabled=body.disabled)
         db.commit()
         return {"disabled": user.disabled}
+
+    # ------------------------------------------------------------------ the front page's intro video (fixed list, no paths from the request)
+    MEDIA_DIR = Path(__file__).parent / "static"
+    MEDIA = {"intro.mp4": "video/mp4", "intro-poster.jpg": "image/jpeg"}
+
+    @app.get("/media/{name}")
+    def media(name: str):
+        if name not in MEDIA:
+            raise HTTPException(404, "Not found.")
+        return FileResponse(MEDIA_DIR / name, media_type=MEDIA[name])
 
     @app.get("/healthz")
     def health():

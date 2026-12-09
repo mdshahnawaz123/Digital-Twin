@@ -160,3 +160,13 @@ def test_home_shows_both_apps_after_one_sign_in(client, fake):
     page = client.get("/").text
     assert page.count('class="door"') == 2
     assert "Open REA Spacio" in page and "Open Masterplan Twin" in page and "Sign out of both apps" in page
+
+
+def test_intro_media_served_from_a_fixed_list(client):
+    r = client.get("/media/intro.mp4", headers={"Range": "bytes=0-99"})
+    assert r.status_code == 206 and r.headers["content-type"] == "video/mp4" and len(r.content) == 100
+    assert "media-src 'self'" in r.headers["content-security-policy"] and "max-age" in r.headers["cache-control"]
+    assert client.get("/media/intro-poster.jpg").headers["content-type"] == "image/jpeg"
+    for bad in ("../main.py", "..%2Fmain.py", "main.py", "intro.MP4"):
+        assert client.get("/media/" + bad).status_code == 404
+    assert 'src="/media/intro.mp4"' in client.get("/").text

@@ -1,0 +1,212 @@
+<!doctype html><html><head><meta charset="utf-8"><style>html,body{margin:0;background:#f2f4f3}canvas{display:block}</style></head>
+<body><canvas id="c" width="1920" height="1080"></canvas>
+<script>
+const C = document.getElementById('c'), g = C.getContext('2d');
+const W = 1920, H = 1080;
+const COL = {paper:'#f2f4f3', sheet:'#ffffff', ink:'#15232c', muted:'#52616a', line:'#d6dedc', survey:'#3c6a78', soft:'#dfe9ea', plot:'#e3a21a',
+  struct:'#9fb4bc', facade:'#3c6a78', mep:'#e3a21a', slab:'#c9d4d1'};
+const F = '"DM Sans", "Fira Sans", sans-serif';
+const clamp = (v, a=0, b=1) => Math.max(a, Math.min(b, v));
+const ease = t => t < .5 ? 4*t*t*t : 1 - Math.pow(-2*t + 2, 3) / 2;
+const prog = (t, a, b) => ease(clamp((t - a) / (b - a)));
+const lerp = (a, b, k) => a + (b - a) * k;
+const mix = (c1, c2, k) => { const p = c => [1,3,5].map(i => parseInt(c.slice(i, i+2), 16)); const A = p(c1), B = p(c2);
+  return '#' + A.map((v, i) => Math.round(lerp(v, B[i], k)).toString(16).padStart(2, '0')).join(''); };
+
+// ---------------------------------------------------------------- scene data (an invented example plot)
+const PLOT = [[4,74],[10,4],[66,-2],[98,18],[96,74]];
+//            x   y   w   d   h(m)  floors
+const BOX = [[16, 10, 22, 14, 62], [16, 24, 10, 22, 34], [62, 16, 18, 13, 46], [62, 36, 18, 13, 46], [34, 34, 18, 18, 26], [14, 52, 16, 12, 16]];
+const TREES = [[30,64,3],[38,68,2.4],[46,64,2.8],[70,60,3],[78,64,2.4],[86,56,2.8],[88,30,2.2],[8,40,2.4]];
+let cam = {k:0, cx:1320, cy:540, s:7.2};
+function P(x, y, z=0) {
+  const dx = x - 52, dy = y - 36, a = -cam.k * Math.PI / 4;
+  const rx = dx*Math.cos(a) - dy*Math.sin(a), ry = dx*Math.sin(a) + dy*Math.cos(a);
+  return [cam.cx + rx*cam.s, cam.cy + ry*cam.s*(1 - .45*cam.k) - z*cam.s*.62*cam.k, ry];
+}
+function poly(pts, fill, stroke, lw=1.6, dash=null) {
+  g.beginPath(); pts.forEach((p, i) => i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1])); g.closePath();
+  if (fill) { g.fillStyle = fill; g.fill(); }
+  if (stroke) { g.strokeStyle = stroke; g.lineWidth = lw; g.setLineDash(dash || []); g.stroke(); g.setLineDash([]); }
+}
+function text(s, x, y, size, color, weight=400, align='left') { g.font = `${weight} ${size}px ${F}`; g.fillStyle = color; g.textAlign = align; g.textBaseline = 'alphabetic'; g.fillText(s, x, y); }
+function wrap(s, x, y, size, color, maxW, lh, weight=400) {
+  g.font = `${weight} ${size}px ${F}`; const words = s.split(' '); let line = '', yy = y;
+  for (const w of words) { const t = line ? line + ' ' + w : w; if (g.measureText(t).width > maxW && line) { text(line, x, yy, size, color, weight); line = w; yy += lh; } else line = t; }
+  if (line) text(line, x, yy, size, color, weight); return yy;
+}
+
+// a box with visible faces only; colours per face; optional floor lines
+function box(b, h, o) {
+  const [x, y, w, d] = b, z0 = o.z0 || 0; if (h <= .01 && cam.k > .02) { poly([P(x,y),P(x+w,y),P(x+w,y+d),P(x,y+d)], o.top, COL.ink, 1.6); return; }
+  const base = [[x,y],[x+w,y],[x+w,y+d],[x,y+d]];
+  const B = base.map(p => P(p[0], p[1], z0)), T = base.map(p => P(p[0], p[1], z0 + h));
+  for (let i = 0; i < 4; i++) {
+    const j = (i + 1) % 4, q = [B[i], B[j], T[j], T[i]];
+    const cross = (q[1][0]-q[0][0])*(q[3][1]-q[0][1]) - (q[1][1]-q[0][1])*(q[3][0]-q[0][0]);
+    if (cross < 0) continue;
+    poly(q, i % 2 ? o.sideA : o.sideB, COL.ink, 1.4);
+    if (o.floors && h > 4) { g.strokeStyle = 'rgba(21,35,44,.28)'; g.lineWidth = 1;
+      for (let z = 3.6; z < h - .5; z += 3.6) { const a = P(base[i][0], base[i][1], z), c = P(base[j][0], base[j][1], z); g.beginPath(); g.moveTo(a[0], a[1]); g.lineTo(c[0], c[1]); g.stroke(); } }
+  }
+  poly(T, o.top, COL.ink, 1.6);
+  return T;
+}
+function depth(b) { return P(b[0] + b[2]/2, b[1] + b[3]/2)[2]; }
+
+// ---------------------------------------------------------------- captions
+const SCENES = [
+  [0.0, 4.6, 'Start with a plot', 'Import it from GIS or draw the outline. Setbacks and limits come with it.'],
+  [4.6, 10.0, 'Plan to 3D massing', 'Shape blocks in 3D while GFA, coverage and height update as you go.'],
+  [10.0, 15.0, 'Floor plans, daylight, landscape', 'Homes of your sizes fitted to every floor, with sun and daylight checks.'],
+  [15.0, 18.6, 'Export and hand on', 'IFC, DXF and Excel, ready for the design model.'],
+  [18.6, 25.0, 'Review the BIM model', 'Masterplan Twin: 3D model, schedules, quantities, cost and 4D progress.'],
+  [25.0, 28.2, 'Manage every asset', 'Click any element for its data, then hand over with COBie.'],
+];
+function caption(t) {
+  for (const [a, b, title, body] of SCENES) {
+    const fin = prog(t, a, a + .5), fout = 1 - prog(t, b - .4, b);
+    const k = Math.min(fin, fout); if (k <= 0) continue;
+    g.save(); g.globalAlpha = k; const dy = (1 - fin) * 18;
+    text(a < 18.6 ? 'REA Spacio' : 'Masterplan Twin', 120, 420 + dy, 26, COL.survey, 600);
+    const last = wrap(title, 120, 490 + dy, 58, COL.ink, 470, 64, 600);
+    wrap(body, 120, last + 62, 27, COL.muted, 460, 40);
+    g.restore();
+  }
+}
+
+// ---------------------------------------------------------------- the frame
+function draw(t) {
+  g.fillStyle = COL.paper; g.fillRect(0, 0, W, H);
+  // camera: top view, then tilt to 3D; slides left for the Twin panels; eases back for the end card
+  cam.k = prog(t, 4.8, 6.6);
+  cam.cx = lerp(1320, 1150, prog(t, 18.8, 19.8)); cam.cx = lerp(cam.cx, 1230, prog(t, 25.2, 26.0));
+  cam.s = lerp(7.0, 7.3, prog(t, 4.8, 6.6)); cam.s = lerp(cam.s, 6.5, prog(t, 18.8, 19.8)); cam.s = lerp(cam.s, 6.9, prog(t, 25.2, 26.0));
+  const end = prog(t, 28.0, 28.7);
+
+  // ground: drawing sheet and grid
+  g.save(); g.globalAlpha = 1 - end;
+  const sheet = [P(-14,-16), P(116,-16), P(116,90), P(-14,90)];
+  poly(sheet, COL.sheet, COL.line, 1);
+  g.strokeStyle = '#e9eeed'; g.lineWidth = 1;
+  for (let x = -10; x <= 110; x += 10) { const a = P(x, -16), b = P(x, 90); g.beginPath(); g.moveTo(a[0], a[1]); g.lineTo(b[0], b[1]); g.stroke(); }
+  for (let y = -10; y <= 90; y += 10) { const a = P(-14, y), b = P(116, y); g.beginPath(); g.moveTo(a[0], a[1]); g.lineTo(b[0], b[1]); g.stroke(); }
+  // road
+  poly([P(-14,80), P(116,80), P(116,90), P(-14,90)], '#e7ecea', null);
+  // plot boundary drawing itself
+  const pd = prog(t, .5, 3.0), pts = PLOT.map(p => P(p[0], p[1])); let L = 0; const seg = [];
+  for (let i = 0; i < pts.length; i++) { const a = pts[i], b = pts[(i+1) % pts.length]; const l = Math.hypot(b[0]-a[0], b[1]-a[1]); seg.push(l); L += l; }
+  g.strokeStyle = COL.plot; g.lineWidth = 4; g.lineJoin = 'round'; g.setLineDash([L * pd, L]); g.beginPath();
+  pts.forEach((p, i) => i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1])); g.closePath(); g.stroke(); g.setLineDash([]);
+  // setback (dashed) and frontage dimension
+  const sb = prog(t, 2.6, 3.6);
+  if (sb > 0) { g.globalAlpha = (1 - end) * sb; poly([[9,70],[14,9],[65,3],[93,21],[92,70]].map(p => P(p[0], p[1])), null, COL.plot, 1.4, [8, 8]);
+    const a = P(4, 78), b = P(96, 78); g.strokeStyle = COL.ink; g.lineWidth = 1.2; g.beginPath(); g.moveTo(a[0], a[1]); g.lineTo(b[0], b[1]); g.stroke();
+    if (cam.k < .3) text('Frontage 92 m', (a[0] + b[0]) / 2, a[1] - 8, 17, COL.ink, 500, 'center');
+    g.globalAlpha = 1 - end; }
+  // trees (landscape), growing in scene 3
+  const tg = prog(t, 12.0, 13.4);
+  if (tg > 0) for (const [x, y, r] of TREES) { const c = P(x, y), rr = r * cam.s * tg; g.beginPath(); g.ellipse(c[0], c[1], rr, rr * (1 - .45 * cam.k), 0, 0, Math.PI * 2);
+    g.fillStyle = 'rgba(60,106,120,.12)'; g.fill(); g.strokeStyle = COL.survey; g.lineWidth = 1.4; g.stroke(); }
+
+  // buildings: footprints, extrusion, BIM colours, 4D build-up
+  const bim = prog(t, 17.0, 18.4);
+  const order = BOX.map((b, i) => i).sort((i, j) => depth(BOX[i]) - depth(BOX[j]));
+  let tower = null, roof = null;
+  for (const i of order) {
+    const b = BOX[i], foot = prog(t, 3.4 + i * .12, 4.2 + i * .12);
+    if (foot <= 0) continue;
+    let h = b[4] * prog(t, 6.4 + i * .25, 8.2 + i * .25);
+    // 4D: the Twin rebuilds the model floor by floor
+    const fourD = t >= 19.4 && t < 25.2 ? clamp((t - 19.6 - i * .35) / 3.6) : 1;
+    if (t >= 19.0 && t < 19.4) h = b[4] * (1 - prog(t, 19.0, 19.4));
+    else if (t >= 19.4 && t < 25.2) h = Math.floor(b[4] * fourD / 3.6) * 3.6;
+    const top = mix('#eef3f3', COL.slab, bim), sideA = mix('#d9e3e3', COL.struct, bim), sideB = mix('#c5d3d4', COL.facade, bim * .85);
+    g.save(); g.globalAlpha = (1 - end) * foot;
+    const T = box(b, h, {top, sideA, sideB, floors: t > 6.4});
+    g.restore();
+    if (i === 0) tower = {T, h}; if (i === 2) roof = {b, h};
+  }
+  // scene 3: floor plate of the tower split into homes, plus a sun path
+  const fp = prog(t, 10.4, 11.4) * (1 - prog(t, 15.0, 15.6));
+  if (fp > 0 && tower && tower.h > 1) {
+    const [x, y, w, d] = BOX[0], z = tower.h + .05, cols = 6, rows = 2, palette = ['#cfe0e2', '#b7d0d4', '#e9d5a4', '#cfe0e2', '#b7d0d4', '#e9d5a4'];
+    g.save(); g.globalAlpha = fp * (1 - end);
+    for (let c = 0; c < cols; c++) for (let r = 0; r < rows; r++) {
+      const show = prog(t, 10.6 + (c + r * cols) * .07, 11.0 + (c + r * cols) * .07); if (!show) continue;
+      const x0 = x + c * w / cols, y0 = r ? y + d * .58 : y, dd = d * .42;
+      poly([P(x0+.3,y0+.3,z), P(x0+w/cols-.3,y0+.3,z), P(x0+w/cols-.3,y0+dd-.3,z), P(x0+.3,y0+dd-.3,z)], palette[(c + r) % 6], COL.ink, 1);
+    }
+    poly([P(x,y+d*.42,z), P(x+w,y+d*.42,z), P(x+w,y+d*.58,z), P(x,y+d*.58,z)], '#ffffff', COL.ink, 1);   // corridor
+    g.restore();
+    // sun path
+    const sp = prog(t, 11.2, 14.6); g.save(); g.globalAlpha = fp * (1 - end);
+    g.strokeStyle = COL.plot; g.lineWidth = 2; g.setLineDash([6, 8]); g.beginPath(); g.ellipse(cam.cx, cam.cy + 40, 470, 330, 0, Math.PI * 1.08, Math.PI * 1.92); g.stroke(); g.setLineDash([]);
+    const ang = Math.PI * (1.08 + .84 * sp), sx = cam.cx + 470 * Math.cos(ang), sy = cam.cy + 40 + 330 * Math.sin(ang);
+    g.beginPath(); g.arc(sx, sy, 15, 0, Math.PI * 2); g.fillStyle = COL.plot; g.fill();
+    text('Daylight to each home checked', cam.cx + 300, cam.cy - 300, 20, COL.ink, 500, 'left');
+    g.restore();
+  }
+  g.restore();
+
+  // KPI strip (scenes 2-3)
+  const kp = prog(t, 6.6, 7.2) * (1 - prog(t, 14.6, 15.1));
+  if (kp > 0) {
+    const n = prog(t, 6.6, 9.0), y0 = 940; g.save(); g.globalAlpha = kp;
+    const items = [['GFA', Math.round(48200 * n).toLocaleString('en-US') + ' m²'], ['Coverage', Math.round(41 * n) + ' %'], ['Tallest block', Math.round(17 * n) + ' floors'], ['Homes', Math.round(412 * n).toLocaleString('en-US')]];
+    items.forEach(([l, v], i) => { const x = 760 + i * 280; g.fillStyle = COL.ink; g.fillRect(x, y0 - 64, 240, 2); text(v, x, y0 - 18, 38, COL.ink, 600); text(l, x, y0 + 16, 20, COL.muted, 400); });
+    text('Example project', 1880, y0 + 16, 16, COL.muted, 400, 'right');
+    g.restore();
+  }
+  // scene 4: export chips
+  const ex = prog(t, 15.2, 16.0) * (1 - prog(t, 18.2, 18.6));
+  if (ex > 0) { g.save(); g.globalAlpha = ex;
+    ['IFC', 'DXF', 'Excel'].forEach((s, i) => { const k = prog(t, 15.3 + i * .25, 16.4 + i * .25), x = lerp(1320, 1640, k), y = lerp(540, 330 + i * 92, k);
+      g.fillStyle = COL.ink; g.beginPath(); g.roundRect(x, y, 190, 66, 8); g.fill(); text(s, x + 26, y + 43, 28, COL.paper, 600); text('ready', x + 172, y + 43, 18, '#b8c4c9', 400, 'right'); });
+    g.restore(); }
+  // scene 5: Twin panels: schedule, cost, 4D progress
+  const tw = prog(t, 19.4, 20.2) * (1 - prog(t, 24.8, 25.3));
+  if (tw > 0) { g.save(); g.globalAlpha = tw; const x0 = 1500, y0 = 250;
+    g.fillStyle = COL.sheet; g.strokeStyle = COL.line; g.lineWidth = 1; g.beginPath(); g.roundRect(x0, y0, 330, 560, 8); g.fill(); g.stroke();
+    text('Schedule', x0 + 26, y0 + 46, 24, COL.ink, 600);
+    const rows = [['Walls', 1284], ['Slabs', 96], ['Columns', 412], ['Doors', 742], ['Windows', 1920], ['Ducts (m)', 3460]];
+    rows.forEach(([l, v], i) => { const k = prog(t, 20.0 + i * .22, 20.5 + i * .22); if (!k) return; g.globalAlpha = tw * k; const y = y0 + 92 + i * 44;
+      g.fillStyle = COL.line; g.fillRect(x0 + 26, y + 14, 278, 1); text(l, x0 + 26, y, 20, COL.muted); text(Math.round(v * k).toLocaleString('en-US'), x0 + 304, y, 20, COL.ink, 600, 'right'); });
+    g.globalAlpha = tw; const fourD = clamp((t - 19.6) / 5.0);
+    text('Built to date', x0 + 26, y0 + 410, 20, COL.muted); text(Math.round(fourD * 100) + ' %', x0 + 304, y0 + 410, 20, COL.ink, 600, 'right');
+    g.fillStyle = COL.soft; g.fillRect(x0 + 26, y0 + 426, 278, 10); g.fillStyle = COL.survey; g.fillRect(x0 + 26, y0 + 426, 278 * fourD, 10);
+    text('Cost to date', x0 + 26, y0 + 486, 20, COL.muted); text('AED ' + (fourD * 182).toFixed(1) + ' M', x0 + 304, y0 + 486, 20, COL.ink, 600, 'right');
+    g.fillStyle = COL.soft; g.fillRect(x0 + 26, y0 + 502, 278, 10); g.fillStyle = COL.plot; g.fillRect(x0 + 26, y0 + 502, 278 * fourD * .93, 10);
+    text('Example figures', x0 + 304, y0 + 545, 15, COL.muted, 400, 'right');
+    g.restore(); }
+  // scene 6: asset tag on a rooftop unit
+  const as = prog(t, 25.4, 26.0) * (1 - end);
+  if (as > 0 && roof) { const [x, y, w, d] = roof.b, z = roof.h; g.save(); g.globalAlpha = as;
+    box([x + 6, y + 4, 5, 4], 3 * as, {z0: z, top: '#f5d48a', sideA: COL.mep, sideB: '#c78a0c'});
+    const p = P(x + 8.5, y + 6, z + 3), pulse = 1 + .25 * Math.sin((t - 25.4) * 6);
+    g.strokeStyle = COL.plot; g.lineWidth = 3; g.beginPath(); g.arc(p[0], p[1], 30 * pulse, 0, Math.PI * 2); g.stroke();
+    const cx = 1520, cy = 200; g.strokeStyle = COL.ink; g.lineWidth = 1.4; g.beginPath(); g.moveTo(p[0] + 30, p[1]); g.lineTo(cx, cy + 60); g.stroke();
+    g.fillStyle = COL.ink; g.beginPath(); g.roundRect(cx, cy, 360, 300, 8); g.fill();
+    text('Air handling unit AHU-03', cx + 26, cy + 48, 24, COL.paper, 600);
+    [['Location', 'Block C, roof'], ['Installed', 'Phase 2'], ['Warranty', '5 years'], ['Service', 'Every 3 months'], ['Handover', 'COBie ready']].forEach(([l, v], i) => {
+      const k = prog(t, 25.8 + i * .18, 26.2 + i * .18); g.globalAlpha = as * k; const y = cy + 100 + i * 40;
+      text(l, cx + 26, y, 19, '#b8c4c9'); text(v, cx + 334, y, 19, COL.paper, 600, 'right'); });
+    g.restore(); }
+
+  caption(t);
+
+  // end card
+  if (end > 0) { g.save(); g.globalAlpha = end;
+    g.fillStyle = COL.ink; g.fillRect(0, 0, W, H);
+    g.strokeStyle = COL.plot; g.lineWidth = 6; g.lineJoin = 'round'; poly([[860,470],[884,398],[948,414],[936,478]], null, COL.plot, 6);
+    g.fillStyle = COL.paper; g.fillRect(888, 424, 28, 36);
+    text('REA Spacio and Masterplan Twin', 960, 580, 58, COL.paper, 600, 'center');
+    text('From plot to built model. One sign-in, 500 free credits.', 960, 640, 30, '#b8c4c9', 400, 'center');
+    text('reaspacio.duckdns.org', 960, 730, 32, COL.plot, 600, 'center');
+    g.restore(); }
+  // timeline hairline
+  g.fillStyle = end > .5 ? 'rgba(242,244,243,.2)' : COL.line; g.fillRect(0, H - 6, W, 6); g.fillStyle = COL.plot; g.fillRect(0, H - 6, W * t / 30, 6);
+}
+window.draw = draw;
+document.fonts.load('600 40px "DM Sans"').then(() => { window.ready = true; });
+</script></body></html>

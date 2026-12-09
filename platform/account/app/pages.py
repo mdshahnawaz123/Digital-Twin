@@ -35,6 +35,8 @@ h1.big{font:600 clamp(40px,6vw,70px)/1.02 var(--display);letter-spacing:-.035em;
 .plan .build{opacity:0;animation:rise .7s 1.5s ease-out forwards}
 @keyframes draw{to{stroke-dashoffset:0}}@keyframes rise{to{opacity:1}}
 @media (prefers-reduced-motion:reduce){.plan .boundary{animation:none;stroke-dashoffset:0}.plan .build{animation:none;opacity:1}}
+.film{padding:0 0 72px}.film video{display:block;width:100%;height:auto;aspect-ratio:16/9;background:var(--ink);border:1px solid var(--line);border-radius:6px}
+.film h2{font:600 clamp(26px,3vw,36px)/1.12 var(--display);letter-spacing:-.02em;margin:0 0 8px}.film p{color:var(--muted);margin:0 0 22px}
 .apps{display:grid;grid-template-columns:1fr 1fr;border-top:1.5px solid var(--ink)}
 .app{padding:40px 40px 48px 0}.app+.app{padding:40px 0 48px 40px;border-left:1px solid var(--line)}
 .app h2{font:600 30px/1.1 var(--display);letter-spacing:-.02em;margin:14px 0 10px}
@@ -141,6 +143,9 @@ def landing(product: str, free: int) -> str:
 <p class="note">Sign in with Google, Microsoft, Facebook or GitHub. No password to create, no card needed to start.</p></div>
 <div>{site_plan()}</div>
 </section>
+<section class="film wrap"><h2>Both apps in 30 seconds</h2><p>From a plot outline to massing, floor plans and exports, then BIM review, 4D progress and asset handover.</p>
+<video src="/media/intro.mp4" poster="/media/intro-poster.jpg" autoplay muted loop playsinline controls preload="metadata"
+aria-label="Animation: a plot is drawn, blocks rise into 3D massing, floor plans and daylight are checked, the model is exported, then reviewed in Masterplan Twin with schedules, 4D progress and an asset record."></video></section>
 <section class="apps wrap" aria-label="The two apps">
 <div class="app"><h2>REA Spacio</h2><p>Early-stage feasibility for a plot, from outline to exportable massing.</p>
 <ul><li>Import a plot from GIS or draw it</li><li>Massing with live area, GFA and coverage</li><li>Floor plans fitted with your home sizes</li><li>Daylight, sun and landscape checks</li><li>Export to IFC, DXF, SVG and Excel</li></ul></div>
