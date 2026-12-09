@@ -125,8 +125,9 @@ def test_headers_and_no_docs(client):
 
 
 def test_account_page_requires_sign_in(client, fake):
-    r = client.get("/", follow_redirects=False)
-    assert r.status_code == 303 and r.headers["location"].startswith("/login")
+    r = client.get("/", follow_redirects=False)     # signed out: the public front page, with no account data on it
+    assert r.status_code == 200 and 'href="/login?next=%2F"' in r.text
+    assert "free credits left" not in r.text and 'name="csrf"' not in r.text and "Delete my account" not in r.text
     sign_in(client, fake)
     page = client.get("/").text
     assert "500 of 500 free credits left" in page and "Subscribe monthly" in page and "Open REA Spacio" in page and "Open Masterplan Twin" in page
@@ -157,5 +158,5 @@ def test_home_shows_both_apps_after_one_sign_in(client, fake):
     loc, _ = sign_in(client, fake, next_url="")
     assert loc == "/"
     page = client.get("/").text
-    assert page.count('class="tile"') == 2
+    assert page.count('class="door"') == 2
     assert "Open REA Spacio" in page and "Open Masterplan Twin" in page and "Sign out of both apps" in page

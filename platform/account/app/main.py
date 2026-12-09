@@ -233,7 +233,7 @@ def create_app(settings: Optional[Settings] = None, http: Optional[httpx.AsyncCl
     def account_page(request: Request, db: DB = Depends(get_db)):
         found = signed_in(request, db)
         if not found:
-            return to_login("/")
+            return HTMLResponse(pages.landing(s.product_name, s.free_credits))   # public front page; no account data
         _, user = found
         return pages.account(s.product_name, status(user, s), csrf_for(request.cookies[SESSION_COOKIE]), bool(s.paddle_api_key and s.paddle_price_id), apps_list())
 
