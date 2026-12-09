@@ -1,0 +1,9 @@
+Unit,Status,Price_AED
+Unit 101,Available,1200000
+Unit 102,Reserved,1850000
+Unit 201,Sold,1300000
+Unit 202,Available,1900000
+Unit 301,Sold,1400000
+Unit 302,Reserved,2100000
+Unit 999,Available,9999999
+Unit 101,Available,1200000

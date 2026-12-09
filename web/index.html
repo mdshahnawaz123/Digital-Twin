@@ -1,0 +1,2282 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Masterplan Twin</title>
+    <style>
+      :root {
+        --bg-main: #0f172a;
+        --bg-panel: #1e293b;
+        --bg-header: #0b1120;
+        --border-color: #334155;
+        --text-primary: #f8fafc;
+        --text-secondary: #94a3b8;
+        --accent-blue: #38bdf8;
+        --accent-amber: #f59e0b;
+        --accent-green: #22c55e;
+        --accent-red: #ef4444;
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      html,
+      body {
+        margin: 0;
+        padding: 0;
+        width: 100%;
+        height: 100%;
+        overflow: hidden;
+        background-color: var(--bg-main);
+        color: var(--text-primary);
+        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      }
+
+      #app {
+        width: 100vw;
+        height: 100vh;
+        display: flex;
+        flex-direction: column;
+        overflow: hidden;
+      }
+
+      header {
+        height: 52px;
+        background: var(--bg-header);
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 0 16px;
+        border-bottom: 1px solid var(--border-color);
+        z-index: 10;
+        max-width: 100vw;
+        overflow-x: auto;
+        overflow-y: hidden;
+        flex-shrink: 0;
+      }
+
+      .header-left {
+        display: flex;
+        align-items: center;
+        gap: 16px;
+      }
+
+      .logo-title {
+        font-weight: 700;
+        font-size: 16px;
+        letter-spacing: 0.5px;
+        color: #fff;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+
+      .project-select-group {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+
+      select.app-select {
+        background: #1e293b;
+        color: #f8fafc;
+        border: 1px solid var(--border-color);
+        padding: 6px 12px;
+        border-radius: 6px;
+        font-size: 13px;
+        outline: none;
+      }
+
+      button.app-btn {
+        background: #334155;
+        color: #fff;
+        border: 1px solid #475569;
+        padding: 6px 12px;
+        border-radius: 6px;
+        font-size: 13px;
+        font-weight: 500;
+        cursor: pointer;
+        transition: all 0.15s ease-in-out;
+      }
+
+      button.app-btn:hover {
+        background: #475569;
+      }
+
+      button.app-btn-primary {
+        background: #0284c7;
+        border-color: #0369a1;
+      }
+
+      button.app-btn-primary:hover {
+        background: #0369a1;
+      }
+
+      .header-right {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+      }
+
+      .fps-badge {
+        font-size: 11px;
+        font-weight: 600;
+        background: #1e293b;
+        color: #38bdf8;
+        padding: 4px 8px;
+        border-radius: 4px;
+        border: 1px solid #334155;
+      }
+
+      #main-container {
+        flex: 1;
+        display: flex;
+        position: relative;
+        overflow: hidden;
+      }
+
+      #left-sidebar {
+        width: 320px;
+        height: 100%;
+        background: var(--bg-panel);
+        border-right: 1px solid var(--border-color);
+        display: flex;
+        flex-direction: column;
+        overflow-y: auto;
+        z-index: 5;
+      }
+
+      #viewer-container {
+        flex: 1;
+        height: 100%;
+        position: relative;
+        background: #13171f;
+      }
+
+      #right-sidebar {
+        width: 340px;
+        height: 100%;
+        background: var(--bg-panel);
+        border-left: 1px solid var(--border-color);
+        display: flex;
+        flex-direction: column;
+        overflow-y: auto;
+        z-index: 5;
+      }
+
+      .sidebar-header {
+        padding: 12px 16px;
+        font-size: 13px;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+        color: var(--text-secondary);
+        border-bottom: 1px solid var(--border-color);
+        background: rgba(15, 23, 42, 0.6);
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+      }
+
+      .sidebar-content {
+        padding: 12px;
+        flex: 1;
+      }
+
+      .model-card {
+        background: #172033;
+        border: 1px solid var(--border-color);
+        border-radius: 6px;
+        margin-bottom: 10px;
+        overflow: hidden;
+      }
+
+      .model-card-header {
+        padding: 10px 12px;
+        background: rgba(30, 41, 59, 0.8);
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        border-bottom: 1px solid #293548;
+      }
+
+      .model-name {
+        font-size: 13px;
+        font-weight: 600;
+        color: #f1f5f9;
+        flex: 1;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+
+      .badge {
+        font-size: 10px;
+        font-weight: 600;
+        padding: 2px 6px;
+        border-radius: 4px;
+        text-transform: uppercase;
+      }
+
+      .badge-ready {
+        background: rgba(34, 197, 94, 0.2);
+        color: #4ade80;
+        border: 1px solid rgba(34, 197, 94, 0.4);
+      }
+
+      .badge-warning {
+        background: rgba(245, 158, 11, 0.2);
+        color: #fbbf24;
+        border: 1px solid rgba(245, 158, 11, 0.4);
+      }
+
+      .badge-failed {
+        background: rgba(239, 68, 68, 0.2);
+        color: #f87171;
+        border: 1px solid rgba(239, 68, 68, 0.4);
+      }
+
+      .badge-loading {
+        background: rgba(56, 189, 248, 0.2);
+        color: #38bdf8;
+        border: 1px solid rgba(56, 189, 248, 0.4);
+      }
+
+      .badge-unplaced {
+        background: #b45309;
+        color: #fef3c7;
+        border: 1px solid #d97706;
+      }
+
+      .badge-manual {
+        background: #6366f1;
+        color: #e0e7ff;
+        border: 1px solid #818cf8;
+      }
+
+      .badge-ifc {
+        background: #0284c7;
+        color: #e0f2fe;
+        border: 1px solid #38bdf8;
+      }
+
+      .badge-site {
+        background: #0d9488;
+        color: #ccfbf1;
+        border: 1px solid #14b8a6;
+      }
+
+      /* Legend Overlay in Viewer */
+      .legend-container {
+        position: absolute;
+        bottom: 24px;
+        right: 24px;
+        background: rgba(15, 23, 42, 0.9);
+        backdrop-filter: blur(8px);
+        border: 1px solid var(--border-color);
+        border-radius: 8px;
+        padding: 10px 14px;
+        max-width: 240px;
+        max-height: 280px;
+        overflow-y: auto;
+        z-index: 20;
+        box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.5);
+      }
+
+      .legend-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 8px;
+        padding-bottom: 4px;
+        border-bottom: 1px solid #334155;
+      }
+
+      .legend-close {
+        background: transparent;
+        border: none;
+        color: #94a3b8;
+        font-size: 16px;
+        cursor: pointer;
+        padding: 0 4px;
+      }
+
+      .legend-close:hover {
+        color: #fff;
+      }
+
+      .legend-items {
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+      }
+
+      .legend-item {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        font-size: 12px;
+        color: #cbd5e1;
+        cursor: pointer;
+        padding: 2px 4px;
+        border-radius: 4px;
+        transition: background 0.15s ease;
+      }
+
+      .legend-item:hover {
+        background: rgba(255, 255, 255, 0.08);
+      }
+
+      .legend-swatch {
+        width: 14px;
+        height: 14px;
+        border-radius: 3px;
+        flex-shrink: 0;
+        border: 1px solid rgba(255, 255, 255, 0.2);
+      }
+
+      .legend-label {
+        flex: 1;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+
+      .legend-count {
+        font-size: 11px;
+        color: #94a3b8;
+        font-weight: 500;
+      }
+
+      /* AI Assistant Styles */
+      .app-btn-ask {
+        background: linear-gradient(135deg, #0284c7 0%, #6366f1 100%);
+        border: 1px solid #818cf8;
+        font-weight: 600;
+      }
+      .app-btn-ask:hover {
+        background: linear-gradient(135deg, #0369a1 0%, #4f46e5 100%);
+      }
+      .badge-ai-status {
+        background: #1e293b;
+        color: #94a3b8;
+        border: 1px solid #334155;
+        font-size: 11px;
+        font-weight: 600;
+        padding: 3px 6px;
+        border-radius: 4px;
+        max-width: 140px;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+      .badge-ai-online {
+        color: #38bdf8;
+        border-color: #0284c7;
+        background: rgba(2, 132, 199, 0.15);
+      }
+      .badge-ai-offline {
+        color: #94a3b8;
+        border-color: #475569;
+      }
+
+      .ask-card {
+        max-width: 620px;
+        height: 640px;
+        display: flex;
+        flex-direction: column;
+        padding: 0;
+        overflow: hidden;
+      }
+      .ask-header {
+        padding: 12px 16px;
+        background: #0f172a;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        border-bottom: 1px solid var(--border-color);
+      }
+      .ask-body {
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        overflow-y: auto;
+        padding: 16px;
+        gap: 14px;
+        background: #131b2e;
+      }
+      .ask-suggestions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+        padding-bottom: 8px;
+        border-bottom: 1px solid #1e293b;
+      }
+      .ask-suggestion-chip {
+        background: #1e293b;
+        color: #38bdf8;
+        border: 1px solid #334155;
+        border-radius: 12px;
+        padding: 4px 10px;
+        font-size: 11px;
+        cursor: pointer;
+        transition: all 0.15s ease;
+      }
+      .ask-suggestion-chip:hover {
+        background: #0284c7;
+        color: #fff;
+        border-color: #38bdf8;
+      }
+      .ask-message-list {
+        display: flex;
+        flex-direction: column;
+        gap: 14px;
+        flex: 1;
+      }
+      .ask-bubble-user {
+        align-self: flex-end;
+        background: #0284c7;
+        color: #fff;
+        padding: 8px 12px;
+        border-radius: 12px 12px 2px 12px;
+        font-size: 13px;
+        max-width: 80%;
+      }
+      .ask-bubble-assistant {
+        align-self: flex-start;
+        background: #1e293b;
+        border: 1px solid var(--border-color);
+        padding: 12px 14px;
+        border-radius: 12px 12px 12px 2px;
+        font-size: 13px;
+        max-width: 90%;
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+      }
+      .ask-chips-container {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+        margin-top: 4px;
+      }
+      .ask-chip {
+        background: #0f172a;
+        color: #a78bfa;
+        border: 1px solid #4338ca;
+        padding: 3px 8px;
+        border-radius: 6px;
+        font-size: 11px;
+        font-family: monospace;
+      }
+      .ask-actions-bar {
+        display: flex;
+        gap: 6px;
+        margin-top: 6px;
+        flex-wrap: wrap;
+      }
+      .ask-action-btn {
+        background: #0f172a;
+        color: #f8fafc;
+        border: 1px solid #334155;
+        padding: 4px 8px;
+        border-radius: 4px;
+        font-size: 11px;
+        cursor: pointer;
+        display: flex;
+        align-items: center;
+        gap: 4px;
+        transition: background 0.15s ease;
+      }
+      .ask-action-btn:hover {
+        background: #1e293b;
+        border-color: #38bdf8;
+        color: #38bdf8;
+      }
+      .ask-items-preview {
+        max-height: 120px;
+        overflow-y: auto;
+        background: #0f172a;
+        border: 1px solid #293548;
+        border-radius: 4px;
+        padding: 4px;
+        font-size: 11px;
+        margin-top: 4px;
+      }
+      .ask-item-row {
+        padding: 3px 6px;
+        border-bottom: 1px solid #1e293b;
+        display: flex;
+        justify-content: space-between;
+        cursor: pointer;
+      }
+      .ask-item-row:hover {
+        background: #1e293b;
+        color: #38bdf8;
+      }
+      .ask-footer {
+        padding: 12px 16px;
+        background: #0f172a;
+        border-top: 1px solid var(--border-color);
+        display: flex;
+        gap: 8px;
+      }
+
+      /* Modal Dialogs */
+      .modal-backdrop {
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 100vw;
+        height: 100vh;
+        background: rgba(0, 0, 0, 0.65);
+        backdrop-filter: blur(4px);
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        z-index: 100;
+      }
+
+      .modal-card {
+        background: #1e293b;
+        border: 1px solid var(--border-color);
+        border-radius: 8px;
+        width: 90%;
+        max-width: 520px;
+        padding: 16px;
+        box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.5);
+      }
+
+      .modal-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding-bottom: 12px;
+        border-bottom: 1px solid var(--border-color);
+        margin-bottom: 12px;
+      }
+
+      .modal-close-btn {
+        background: transparent;
+        border: none;
+        color: #94a3b8;
+        font-size: 20px;
+        cursor: pointer;
+      }
+
+      .modal-close-btn:hover {
+        color: #fff;
+      }
+
+      .app-text-input, .app-file-input {
+        background: #0f172a;
+        color: #f8fafc;
+        border: 1px solid var(--border-color);
+        padding: 6px 10px;
+        border-radius: 6px;
+        font-size: 13px;
+        width: 100%;
+        outline: none;
+      }
+
+      .condition-row {
+        display: flex;
+        gap: 6px;
+        align-items: center;
+        margin-bottom: 8px;
+      }
+
+      .filter-results-container {
+        background: #0f172a;
+        border: 1px solid var(--border-color);
+        border-radius: 6px;
+        padding: 6px;
+      }
+
+      .filter-result-item {
+        padding: 6px 8px;
+        border-bottom: 1px solid #1e293b;
+        font-size: 12px;
+        display: flex;
+        justify-content: space-between;
+        cursor: pointer;
+      }
+
+      .filter-result-item:hover {
+        background: #1e293b;
+        color: var(--accent-blue);
+      }
+
+      .tree-container {
+        padding: 6px 8px;
+        font-size: 12px;
+      }
+
+      .tree-node {
+        padding: 4px 6px;
+        border-radius: 4px;
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        cursor: pointer;
+        user-select: none;
+      }
+
+      .tree-node:hover {
+        background: #243046;
+      }
+
+      .tree-node-space {
+        padding-left: 24px;
+        color: #94a3b8;
+      }
+
+      .tree-node-space:hover {
+        color: #38bdf8;
+      }
+
+      .storey-actions {
+        margin-left: auto;
+        display: flex;
+        gap: 4px;
+      }
+
+      .isolate-btn {
+        background: #0f172a;
+        color: #38bdf8;
+        border: 1px solid #334155;
+        font-size: 10px;
+        padding: 2px 6px;
+        border-radius: 4px;
+        cursor: pointer;
+      }
+
+      .isolate-btn:hover {
+        background: #0284c7;
+        color: #fff;
+      }
+
+      .upload-progress-container {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        font-size: 12px;
+        color: #94a3b8;
+      }
+
+      .upload-progress-bar {
+        width: 100px;
+        height: 6px;
+        background: #334155;
+        border-radius: 3px;
+        overflow: hidden;
+      }
+
+      .upload-progress-fill {
+        height: 100%;
+        background: #38bdf8;
+        width: 0%;
+        transition: width 0.2s ease;
+      }
+
+      .viewer-overlay {
+        position: absolute;
+        top: 12px;
+        left: 12px;
+        pointer-events: none;
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+        z-index: 10;
+      }
+
+      .overlay-pill {
+        background: rgba(15, 23, 42, 0.85);
+        backdrop-filter: blur(4px);
+        padding: 6px 12px;
+        border-radius: 6px;
+        font-size: 12px;
+        color: #f1f5f9;
+        border: 1px solid rgba(51, 65, 85, 0.8);
+      }
+
+      /* ---------- Q2: grouped toolbar, search, compact model list, loading, help ---------- */
+      header { overflow: visible; gap: 12px; }
+      .header-left { gap: 10px; flex-shrink: 0; }
+      .header-right { gap: 8px; flex-shrink: 0; }
+      #project-select { max-width: 210px; }
+      .header-search { position: relative; flex: 1 1 260px; min-width: 150px; max-width: 360px; }
+      .header-search input {
+        width: 100%; background: #1e293b; color: #f8fafc; border: 1px solid var(--border-color);
+        padding: 7px 10px; border-radius: 6px; font-size: 13px; outline: none;
+      }
+      .header-search input:focus { border-color: var(--accent-blue); }
+      .search-results {
+        position: absolute; top: 38px; left: 0; right: 0; min-width: 320px; max-height: 60vh; overflow-y: auto;
+        background: #0f172a; border: 1px solid var(--border-color); border-radius: 8px; z-index: 50;
+        box-shadow: 0 12px 32px rgba(0, 0, 0, 0.5);
+      }
+      .search-group { padding: 6px 10px 2px; font-size: 10px; letter-spacing: 0.5px; text-transform: uppercase; color: #64748b; }
+      .search-result { display: block; width: 100%; text-align: left; background: none; border: 0; color: #e2e8f0; padding: 6px 10px; cursor: pointer; font-size: 13px; }
+      .search-result:hover, .search-result.active { background: #1e293b; }
+      .search-result .sr-sub { display: block; font-size: 11px; color: #94a3b8; }
+      .search-empty { padding: 10px; font-size: 12px; color: #94a3b8; }
+      .menu { position: relative; }
+      .menu-panel {
+        display: none; position: absolute; top: 40px; left: 0; min-width: 220px; padding: 6px; z-index: 60;
+        background: #0f172a; border: 1px solid var(--border-color); border-radius: 8px; box-shadow: 0 12px 32px rgba(0, 0, 0, 0.5);
+        flex-direction: column; gap: 4px;
+      }
+      .menu-panel-right { left: auto; right: 0; }
+      #menu-project-panel { max-height: calc(100vh - 80px); overflow-y: auto; }
+      .menu-group-heading { padding: 8px 12px 2px; font-size: 10px; font-weight: 600; letter-spacing: 0.6px; text-transform: uppercase; color: #64748b; user-select: none; }
+      .menu-group-heading:first-child { padding-top: 2px; }
+      .app-toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); z-index: 1000; max-width: min(520px, 90vw); padding: 10px 16px; border-radius: 8px; font-size: 13px; color: #e2e8f0; background: #1e293b; border: 1px solid #334155; box-shadow: 0 12px 32px rgba(0,0,0,0.5); }
+      .app-toast.toast-warn { border-color: #b45309; background: #292114; color: #fde68a; }
+      .app-toast.toast-error { border-color: #b91c1c; background: #2a1414; color: #fecaca; }
+      .app-toast.toast-ok { border-color: #15803d; background: #13261a; color: #bbf7d0; }
+      .menu.open > .menu-panel { display: flex; }
+      .menu.open > .menu-trigger { background: #475569; }
+      button.menu-item { text-align: left; width: 100%; background: transparent; border-color: transparent; display: flex; justify-content: space-between; gap: 12px; }
+      button.menu-item:hover { background: #1e293b; }
+      .menu-item kbd { font-size: 10px; color: #94a3b8; border: 1px solid #334155; border-radius: 3px; padding: 0 4px; }
+      .menu-check { display: flex; gap: 8px; align-items: center; padding: 6px 12px; font-size: 13px; color: #cbd5e1; cursor: pointer; }
+      .menu-field { display: flex; flex-direction: column; gap: 4px; padding: 6px 8px; font-size: 12px; color: #94a3b8; min-width: 280px; }
+      .menu-static { padding: 6px 12px; font-size: 12px; color: #94a3b8; display: flex; gap: 6px; align-items: center; }
+      .menu-sep { height: 1px; background: #1e293b; margin: 2px 0; }
+      .icon-btn { padding: 6px 10px; min-width: 32px; }
+      #ai-status-badge { max-width: 110px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+      @media (max-width: 1500px) { .logo-text { display: none; } }
+      @media (max-width: 1360px) { #fps-badge { display: none; } }
+      .load-progress {
+        display: flex; align-items: center; gap: 12px; padding: 4px 16px; background: #0b1120;
+        border-bottom: 1px solid var(--border-color); font-size: 12px; color: #cbd5e1; flex-shrink: 0;
+      }
+      .load-progress-text { white-space: nowrap; }
+      .load-progress-bar { flex: 1; height: 6px; background: #1e293b; border-radius: 3px; overflow: hidden; }
+      .load-progress-fill { height: 100%; width: 0%; background: var(--accent-blue); transition: width 0.2s; }
+      .load-progress.has-error .load-progress-fill { background: var(--accent-amber); }
+      .models-summary { display: flex; align-items: center; gap: 8px; font-size: 12px; color: #94a3b8; padding: 2px 4px 8px; flex-wrap: wrap; }
+      .link-btn { background: none; border: 0; color: var(--accent-blue); font-size: 11px; cursor: pointer; padding: 0; }
+      .text-error { color: #f87171; }
+      .expand-model-btn { background: none; border: 0; color: #94a3b8; cursor: pointer; font-size: 12px; width: 16px; padding: 0; }
+      .only-model-btn { background: #1e293b; border: 1px solid #334155; color: #cbd5e1; border-radius: 4px; font-size: 10px; padding: 1px 6px; cursor: pointer; }
+      /* S1: the Sales view is docked on the right so the 3D view (sales colours, framed unit) stays visible */
+      .sales-dock { position: fixed; top: 52px; right: 0; bottom: 0; width: min(560px, 46vw); z-index: 60; }
+      .sales-dock > .modal-card { width: 100%; height: 100%; max-width: none; max-height: none; border-radius: 0; box-sizing: border-box; }
+      .sales-dock .modal-header { flex-wrap: wrap; gap: 6px; }
+      body.cinema header, body.cinema #left-sidebar, body.cinema #right-sidebar, body.cinema .sales-dock, body.cinema .modal-backdrop,
+      body.cinema #walk-hud { display: none !important; }
+      #flight-overlay { position: absolute; inset: 0; z-index: 50; pointer-events: none; display: none; }
+      #flight-overlay .bar { position: absolute; left: 0; right: 0; height: 10%; background: #000; }
+      #flight-overlay .bar.top { top: 0; } #flight-overlay .bar.bottom { bottom: 0; }
+      #flight-overlay .flight-title { position: absolute; left: 5%; bottom: calc(10% + 3%); color: #fff; opacity: 0; transition: opacity 0.2s; text-shadow: 0 2px 12px rgba(0,0,0,0.7); }
+      #flight-overlay .flight-title .t1 { font-size: clamp(22px, 5.5vh, 56px); font-weight: 600; letter-spacing: 0.02em; }
+      #flight-overlay .flight-title .t2 { font-size: clamp(12px, 2.6vh, 26px); color: #fde68a; }
+      #flight-overlay .flight-progress { position: absolute; left: 0; right: 0; bottom: 10%; height: 3px; background: rgba(255,255,255,0.15); }
+      #flight-overlay .flight-progress i { display: block; height: 100%; width: 0; background: #fbbf24; }
+      #flight-overlay #flight-skip-btn { position: absolute; right: 16px; bottom: calc(10% + 12px); pointer-events: auto; background: rgba(15,23,42,0.75); }
+      #flight-overlay .flight-rec { position: absolute; left: 16px; top: calc(10% + 12px); color: #ef4444; font-weight: 700; font-size: 13px; }
+      #walk-hud { position: absolute; left: 50%; bottom: 18px; transform: translateX(-50%); z-index: 40; display: none; align-items: center; gap: 12px;
+        background: rgba(15, 23, 42, 0.88); border: 1px solid #334155; border-radius: 10px; padding: 8px 12px; color: #e2e8f0; font-size: 12px; max-width: calc(100% - 32px); }
+      #walk-hud .walk-help { color: #94a3b8; font-size: 11px; }
+      #walk-hud .walk-info { min-width: 260px; max-width: 380px; line-height: 1.5; }
+      #walk-hud .walk-msg { white-space: nowrap; }
+      #walk-hud .walk-pad { display: grid; grid-template-columns: repeat(3, 44px); grid-template-rows: repeat(2, 44px); gap: 4px; }
+      #walk-hud .walk-key { width: 44px; height: 44px; border-radius: 8px; border: 1px solid #475569; background: #1e293b; color: #e2e8f0; font-size: 16px; touch-action: none; }
+      #walk-hud .walk-key[data-key="arrowup"] { grid-column: 2; grid-row: 1; }
+      #walk-hud .walk-key[data-key="arrowleft"] { grid-column: 1; grid-row: 2; }
+      #walk-hud .walk-key[data-key="arrowdown"] { grid-column: 2; grid-row: 2; }
+      #walk-hud .walk-key[data-key="arrowright"] { grid-column: 3; grid-row: 2; }
+      #walk-hud .walk-key:active { background: #2563eb; }
+      .fixpack { margin: 0 12px 14px; padding: 10px 12px; background: #0f172a; border: 1px solid var(--border-color); border-radius: 8px; font-size: 12px; color: #e2e8f0; }
+      .fixpack-head { display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap; align-items: center; }
+      .fixpack-actions { display: flex; gap: 6px; flex-wrap: wrap; }
+      .fixpack-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+      .fixpack-chip { display: inline-flex; align-items: center; gap: 5px; font-size: 11px; background: #1e293b; color: #cbd5e1; border: 1px solid #334155; border-radius: 12px; padding: 3px 9px; cursor: pointer; }
+      .fixpack-chip.active { border-color: #60a5fa; background: #1e3a8a; }
+      .fixpack-chip i, .fixpack-item summary i { width: 8px; height: 8px; border-radius: 50%; display: inline-block; flex: none; }
+      .fixpack-status { color: #94a3b8; min-height: 16px; margin: 6px 0 2px; }
+      .fixpack-list { max-height: 260px; overflow-y: auto; display: flex; flex-direction: column; gap: 3px; }
+      .fixpack-item { background: #111827; border-radius: 5px; padding: 4px 8px; }
+      .fixpack-item summary { display: flex; align-items: center; gap: 8px; cursor: pointer; list-style: none; }
+      .fixpack-item summary .t { flex: 1; min-width: 0; }
+      .fixpack-item summary .o { color: #94a3b8; font-size: 10.5px; white-space: nowrap; }
+      .fixpack-item .d, .fixpack-item .g { color: #cbd5e1; margin: 6px 0 4px 16px; }
+      .fixpack-item ol { margin: 4px 0 6px 16px; padding-left: 16px; color: #94a3b8; }
+      .fixpack-more, .fixpack-loading { color: #94a3b8; padding: 6px; }
+      .progress-chip { display: inline-flex; align-items: center; gap: 4px; font-size: 11px; color: #cbd5e1; }
+      .progress-chip i { width: 10px; height: 10px; border-radius: 2px; display: inline-block; }
+      .progress-table th, .progress-table td { text-align: left; padding: 4px 6px; border-bottom: 1px solid #1e293b; font-size: 11px; }
+      .progress-table td:first-child { max-width: 220px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+      #progress-delayed span { color: #94a3b8; font-size: 10px; }
+      #progress-delayed .muted { color: #64748b; list-style: none; }
+      .models-list-compact .model-card { margin-bottom: 4px; }
+      .models-list-compact .model-card-header { padding: 6px 8px; gap: 6px; border-bottom: 0; }
+      .models-list-compact .model-name { font-size: 12px; }
+      /* The file name gets its own full-width line; badges and "Only" sit on the line below, so names are never cut to "C…" */
+      .model-card-header { flex-wrap: wrap; row-gap: 4px; }
+      .model-card-header .model-name { flex: 1 1 calc(100% - 48px); min-width: 0; }
+      .model-badges { flex: 1 0 100%; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding-left: 30px; }
+      .model-badges .only-model-btn { margin-left: auto; }
+      .empty-state { color: #94a3b8; font-size: 13px; text-align: center; padding: 28px 16px; line-height: 1.5; }
+      .error-state { color: #fca5a5; font-size: 13px; text-align: center; padding: 20px 16px; line-height: 1.5; }
+      .help-overlay { position: fixed; inset: 0; background: rgba(2, 6, 23, 0.7); display: none; align-items: center; justify-content: center; z-index: 200; }
+      .help-card { background: #0f172a; border: 1px solid var(--border-color); border-radius: 10px; padding: 20px 24px; min-width: 360px; color: #e2e8f0; }
+      .help-card h3 { margin: 0 0 12px; font-size: 15px; }
+      .help-card table { border-collapse: collapse; width: 100%; font-size: 13px; }
+      .help-card td { padding: 5px 8px; border-bottom: 1px solid #1e293b; }
+      .help-card kbd { border: 1px solid #475569; border-radius: 4px; padding: 1px 6px; font-size: 12px; background: #1e293b; }
+    </style>
+  </head>
+  <body>
+    <div id="app">
+      <header>
+        <div class="header-left">
+          <div class="logo-title" title="Masterplan Twin">
+            <span style="color: var(--accent-blue);">🌐</span>
+            <span class="logo-text">Masterplan Twin</span>
+          </div>
+
+          <div class="project-select-group">
+            <select id="project-select" class="app-select" title="Project">
+              <option value="">Loading projects...</option>
+            </select>
+            <button id="new-project-btn" class="app-btn" title="Create a new project">+ New</button>
+          </div>
+        </div>
+
+        <div class="header-search" role="search">
+          <input id="global-search-input" type="search" autocomplete="off" spellcheck="false"
+            placeholder="Search spaces, storeys, models…  ( / )" aria-label="Search spaces, storeys and models"
+            aria-controls="search-results" />
+          <div id="search-results" class="search-results" role="listbox" style="display: none;"></div>
+        </div>
+
+        <div class="header-right">
+          <!-- VIEW menu -->
+          <div class="menu" data-menu="view">
+            <button type="button" class="app-btn menu-trigger" id="menu-view-btn" data-menu-trigger="view" aria-haspopup="true" aria-expanded="false">View ▾</button>
+            <div class="menu-panel" id="menu-view-panel" role="menu">
+              <button id="top-view-btn" class="app-btn menu-item" role="menuitem">⬇ Top View <kbd>T</kbd></button>
+              <button id="fit-all-btn" class="app-btn menu-item" role="menuitem">⤢ Fit to All <kbd>F</kbd></button>
+              <label class="menu-item menu-check">
+                <input type="checkbox" id="show-units-checkbox" checked />
+                <span>Show units (spaces)</span>
+              </label>
+              <div class="menu-sep"></div>
+              <button id="toggle-section-btn" class="app-btn menu-item" role="menuitem" title="Section / Clipping Plane">✂️ Section</button>
+              <button id="toggle-measure-btn" class="app-btn menu-item" role="menuitem" title="3D Measurement Tool">📏 Measure</button>
+              <button id="toggle-viewpoints-btn" class="app-btn menu-item" role="menuitem" title="Saved Viewpoints">👁️ Viewpoints</button>
+              <button id="walk-btn" class="app-btn menu-item" role="menuitem" title="Walk through the project at eye level (pedestrian view)">🚶 Walk</button>
+              <button id="toggle-sun-menu-btn" class="app-btn menu-item" role="menuitem" title="Real Dubai Sun, Sky and Night View">☀️ Sun & sky</button>
+              <button id="screenshot-btn" class="app-btn menu-item" role="menuitem" title="Capture 3D View Screenshot (PNG)">📷 Screenshot</button>
+            </div>
+          </div>
+
+          <!-- DATA menu -->
+          <div class="menu" data-menu="data">
+            <button type="button" class="app-btn menu-trigger" id="menu-data-btn" data-menu-trigger="data" aria-haspopup="true" aria-expanded="false">Data ▾</button>
+            <div class="menu-panel" id="menu-data-panel" role="menu">
+              <div class="menu-item menu-field">
+                <label for="color-by-select">Colour by</label>
+                <div style="display: flex; gap: 6px; align-items: center;">
+                  <select id="color-by-select" class="app-select" style="flex: 1; min-width: 0;">
+                    <option value="">(None - Default)</option>
+                  </select>
+                  <button id="clear-color-btn" class="app-btn" style="padding: 4px 8px; font-size: 11px; display: none;" title="Restore original colours">Clear</button>
+                </div>
+              </div>
+              <div class="menu-sep"></div>
+              <button id="toggle-filter-btn" class="app-btn menu-item" role="menuitem" title="Filter Masterplan Elements">🔍 Filter</button>
+              <button id="import-live-btn" class="app-btn menu-item" role="menuitem" title="Import Live Data from CSV/Excel">📡 Live Data</button>
+              <button id="export-excel-btn" class="app-btn menu-item" role="menuitem" title="Export Units to Excel (.xlsx)">📥 Export Excel</button>
+              <button id="export-gis-btn" class="app-btn menu-item" role="menuitem" title="Export IFC + GeoPackage for ArcGIS Pro, QGIS and other GIS">🌍 Export for GIS / ArcGIS</button>
+            </div>
+          </div>
+
+          <!-- PROJECT menu -->
+          <div class="menu" data-menu="project">
+            <button type="button" class="app-btn menu-trigger" id="menu-project-btn" data-menu-trigger="project" aria-haspopup="true" aria-expanded="false">Project ▾</button>
+            <div class="menu-panel" id="menu-project-panel" role="menu">
+              <button id="toggle-buildings-btn" class="app-btn menu-item" role="menuitem" title="Buildings Overview">🏢 Buildings</button>
+              <button id="toggle-spaces-btn" class="app-btn menu-item" role="menuitem" title="Space & Area Dashboard">🗺️ Spaces dashboard</button>
+              <button id="toggle-sales-menu-btn" class="app-btn menu-item" role="menuitem" title="Sales View & Unit Register">🏷️ Sales</button>
+              <button id="toggle-dashboard-menu-btn" class="app-btn menu-item" role="menuitem" title="Management KPI Dashboard">📊 Dashboard</button>
+              <button id="toggle-health-menu-btn" class="app-btn menu-item" role="menuitem" title="Data Completion & Model Health">🚦 Data Health</button>
+              <button id="toggle-progress-menu-btn" class="app-btn menu-item" role="menuitem" title="4D construction progress: programme vs model">🏗️ Construction 4D</button>
+              <button id="toggle-checks-btn" class="app-btn menu-item" role="menuitem" title="BIM Data Quality Checks">🛡️ Model Checks</button>
+              <button id="toggle-issues-btn" class="app-btn menu-item" role="menuitem" title="Issues & BCF Management">📋 Issues</button>
+              <button id="toggle-compare-btn" class="app-btn menu-item" role="menuitem" title="Model Versions & Comparison">🔄 Compare</button>
+              <button id="toggle-design-options-btn" class="app-btn menu-item" role="menuitem" title="Open the local REA Spacio design-options studio">Design Options</button>
+            </div>
+          </div>
+
+          <button id="toggle-sales-btn" class="app-btn" title="Sales View & Stacking Plan" style="background: #059669; border-color: #047857;">🏷️ Sales</button>
+          <button id="toggle-ask-btn" class="app-btn app-btn-ask" title="Ask AI Assistant">💬 Ask AI</button>
+          <span id="ai-status-badge" class="badge badge-ai-status badge-ai-offline" title="AI Status">AI offline</span>
+
+          <div id="upload-status-area" class="upload-progress-container" style="display: none;">
+            <span id="upload-status-text">Uploading...</span>
+            <div class="upload-progress-bar">
+              <div id="upload-progress-fill" class="upload-progress-fill"></div>
+            </div>
+          </div>
+
+          <input type="file" id="ifc-file-input" multiple accept=".ifc" style="display: none;" />
+          <button id="upload-ifc-btn" class="app-btn app-btn-primary" title="Upload IFC files">📁 Upload</button>
+
+          <div id="fps-badge" class="fps-badge" title="Frames per second">-- FPS</div>
+
+          <button id="help-btn" class="app-btn icon-btn" title="Keyboard shortcuts and help (?)" aria-label="Help">?</button>
+
+          <!-- SYSTEM / USER menu -->
+          <button id="login-header-btn" class="app-btn app-btn-primary" style="display: none;">Sign In</button>
+          <div class="menu" data-menu="user" id="auth-header-area">
+            <button type="button" class="app-btn menu-trigger icon-btn" id="menu-user-btn" data-menu-trigger="user" aria-haspopup="true" aria-expanded="false" title="System and user">⋯</button>
+            <div class="menu-panel menu-panel-right" id="menu-user-panel" role="menu">
+              <div class="menu-item menu-static">Signed in as <span id="user-role-badge" class="badge badge-manual" style="display: none;">admin</span><span id="user-anon-label">local user (sign-in disabled)</span></div>
+              <button id="users-admin-btn" class="app-btn menu-item" role="menuitem" style="display: none;" title="User Management">👥 Users</button>
+              <button id="system-admin-btn" class="app-btn menu-item" role="menuitem" style="display: none;" title="System Diagnostics">⚙️ System</button>
+              <button id="logout-header-btn" class="app-btn menu-item" role="menuitem" style="display: none;">Sign Out</button>
+            </div>
+          </div>
+        </div>
+      </header>
+
+      <!-- Overall model loading progress (shown while a project is loading) -->
+      <div id="load-progress" class="load-progress" style="display: none;" role="status" aria-live="polite">
+        <div class="load-progress-text"><span id="load-progress-label">Loading models…</span></div>
+        <div class="load-progress-bar"><div id="load-progress-fill" class="load-progress-fill"></div></div>
+        <button id="cancel-loading-btn" class="app-btn" style="padding: 2px 10px; font-size: 11px;" title="Stop loading the remaining models">Cancel loading</button>
+      </div>
+
+      <div id="main-container">
+        <!-- Left Sidebar: Models & Spatial Tree -->
+        <aside id="left-sidebar">
+          <div class="sidebar-header" style="display: flex; justify-content: space-between; align-items: center;">
+            <div style="display: flex; align-items: center; gap: 8px;">
+              <span>Masterplan Models</span>
+              <span id="model-count-badge" class="badge">0</span>
+            </div>
+            <button id="show-all-btn" class="app-btn" style="padding: 2px 8px; font-size: 11px;" title="Reset all storey isolations">Show All</button>
+          </div>
+          <div id="models-list" class="sidebar-content">
+            <div style="color: #64748b; font-size: 13px; text-align: center; padding: 24px 8px;">
+              No models in this project yet. Use "Upload IFC" to add masterplan buildings.
+            </div>
+          </div>
+        </aside>
+
+        <!-- Center: 3D Masterplan Viewer -->
+        <main id="viewer-container">
+          <!-- E1 Sun & Sky Panel (docked floating card) -->
+          <div id="sun-panel" style="display: none; position: absolute; top: 16px; left: 16px; width: 340px; background: rgba(15, 23, 42, 0.94); backdrop-filter: blur(10px); border: 1px solid rgba(255,255,255,0.15); border-radius: 8px; box-shadow: 0 10px 25px rgba(0,0,0,0.6); z-index: 45; color: #f8fafc; font-size: 12px; overflow: hidden;">
+            <div style="display: flex; align-items: center; justify-content: space-between; padding: 10px 14px; background: rgba(30, 41, 59, 0.85); border-bottom: 1px solid rgba(255,255,255,0.1);">
+              <div style="display: flex; align-items: center; gap: 8px;">
+                <span style="font-size: 15px;">☀️</span>
+                <strong style="font-size: 13px; color: #fff;">Sun & Sky</strong>
+                <span id="sun-location-badge" style="font-size: 10px; padding: 2px 6px; background: rgba(56, 189, 248, 0.2); color: #38bdf8; border-radius: 4px;" title="Project georeferenced origin">Dubai (24.96° N, 55.15° E)</span>
+              </div>
+              <button id="close-sun-btn" class="modal-close-btn" style="background: transparent; border: none; color: #94a3b8; font-size: 18px; cursor: pointer; line-height: 1;" title="Close and restore standard lighting" aria-label="Close">×</button>
+            </div>
+
+            <div style="padding: 12px 14px; display: flex; flex-direction: column; gap: 12px;">
+              <!-- Date Picker -->
+              <div style="display: flex; align-items: center; justify-content: space-between;">
+                <label for="sun-date-picker" style="color: #94a3b8; font-weight: 500;">Date:</label>
+                <input type="date" id="sun-date-picker" class="app-text-input" style="padding: 4px 8px; font-size: 12px; background: #0f172a; color: #fff; border: 1px solid #334155; border-radius: 4px;" />
+              </div>
+
+              <!-- Time of Day & Slider -->
+              <div>
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px;">
+                  <label for="sun-time-slider" style="color: #94a3b8; font-weight: 500;">Time (Dubai UTC+4):</label>
+                  <strong id="sun-time-display" style="font-size: 14px; color: #38bdf8; font-family: monospace;">12:00</strong>
+                </div>
+                <input type="range" id="sun-time-slider" min="300" max="1200" step="5" value="720" style="width: 100%; cursor: pointer;" />
+                <div style="display: flex; justify-content: space-between; font-size: 10px; color: #64748b; margin-top: 2px;">
+                  <span>05:00</span>
+                  <span>12:00</span>
+                  <span>20:00</span>
+                </div>
+              </div>
+
+              <!-- Presets -->
+              <div>
+                <div style="color: #94a3b8; font-size: 11px; margin-bottom: 6px; font-weight: 500;">PRESETS:</div>
+                <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px;">
+                  <button id="sun-preset-sunrise" class="app-btn app-btn-sm" style="font-size: 11px; padding: 4px;" title="Sunrise in Dubai">🌅 Sunrise</button>
+                  <button id="sun-preset-morning" class="app-btn app-btn-sm" style="font-size: 11px; padding: 4px;" title="Morning 08:30">🌤️ Morning</button>
+                  <button id="sun-preset-noon" class="app-btn app-btn-sm" style="font-size: 11px; padding: 4px;" title="Solar Noon (Max Elevation)">☀️ Noon</button>
+                  <button id="sun-preset-golden" class="app-btn app-btn-sm" style="font-size: 11px; padding: 4px;" title="Golden Hour (Elevation ~6°)">🌇 Golden</button>
+                  <button id="sun-preset-sunset" class="app-btn app-btn-sm" style="font-size: 11px; padding: 4px;" title="Sunset in Dubai">🌆 Sunset</button>
+                  <button id="sun-preset-night" class="app-btn app-btn-sm" style="font-size: 11px; padding: 4px;" title="Night View (Unit glow by status)">🌙 Night</button>
+                </div>
+              </div>
+
+              <!-- Play a day & Shadows -->
+              <div style="display: flex; align-items: center; justify-content: space-between; padding-top: 6px; border-top: 1px solid rgba(255,255,255,0.1);">
+                <button id="sun-play-btn" class="app-btn app-btn-primary" style="display: inline-flex; align-items: center; gap: 4px; padding: 5px 12px; font-size: 12px;">
+                  <span id="sun-play-icon">▶</span> <span id="sun-play-text">Play day (~20s)</span>
+                </button>
+
+                <label style="display: inline-flex; align-items: center; gap: 6px; cursor: pointer; user-select: none;">
+                  <input type="checkbox" id="sun-shadows-toggle" />
+                  <span style="color: #e2e8f0;">Shadows</span>
+                  <span id="sun-fps-badge" style="font-size: 10px; color: #94a3b8; font-family: monospace;">60 FPS</span>
+                </label>
+              </div>
+
+              <!-- Notification Toast -->
+              <div id="sun-msg-toast" style="display: none; padding: 6px 8px; background: rgba(245, 158, 11, 0.2); border: 1px solid rgba(245, 158, 11, 0.4); color: #fbbf24; border-radius: 4px; font-size: 11px; text-align: center;"></div>
+
+              <!-- Sun hours for all units -->
+              <div style="padding-top: 8px; border-top: 1px solid rgba(255,255,255,0.1); display: flex; flex-direction: column; gap: 8px;">
+                <div style="display: flex; justify-content: space-between; align-items: center;">
+                  <strong style="color: #e2e8f0; font-size: 11px;">☀️ Sun hours for all units</strong>
+                  <div style="display: flex; gap: 4px;">
+                    <button id="sun-hours-all-btn" class="app-btn app-btn-sm" style="padding: 3px 8px; font-size: 11px;">Calculate all</button>
+                    <button id="sun-hours-cancel-btn" class="app-btn app-btn-sm" style="padding: 3px 8px; font-size: 11px; display: none; background: #7f1d1d; border-color: #991b1b;">Cancel</button>
+                  </div>
+                </div>
+                <div id="sun-hours-progress-container" style="display: none; flex-direction: column; gap: 4px;">
+                  <div style="display: flex; justify-content: space-between; font-size: 10px; color: #94a3b8;">
+                    <span id="sun-hours-progress-label">Calculating 0 of 0…</span>
+                    <span id="sun-hours-progress-pct">0%</span>
+                  </div>
+                  <div style="width: 100%; height: 6px; background: #334155; border-radius: 3px; overflow: hidden;">
+                    <div id="sun-hours-progress-bar" style="width: 0%; height: 100%; background: #38bdf8; transition: width 0.1s ease;"></div>
+                  </div>
+                </div>
+                <div id="sun-hours-results-container" style="display: none; flex-direction: column; gap: 6px;">
+                  <div style="display: flex; justify-content: space-between; align-items: center;">
+                    <span id="sun-hours-results-summary" style="font-size: 11px; color: #cbd5e1;"></span>
+                    <button id="sun-hours-download-csv-btn" class="app-btn app-btn-sm" style="padding: 2px 6px; font-size: 10px;">⬇ Download CSV</button>
+                  </div>
+                  <div id="sun-hours-table-wrap" style="max-height: 120px; overflow-y: auto; background: rgba(15, 23, 42, 0.6); border: 1px solid #334155; border-radius: 4px; font-size: 10px;">
+                    <table style="width: 100%; border-collapse: collapse; text-align: left;">
+                      <thead>
+                        <tr style="border-bottom: 1px solid #334155; color: #94a3b8;">
+                          <th style="padding: 4px 6px;">Unit</th>
+                          <th style="padding: 4px 6px;">Building</th>
+                          <th style="padding: 4px 6px;">Level</th>
+                          <th style="padding: 4px 6px;">Sun Hours</th>
+                        </tr>
+                      </thead>
+                      <tbody id="sun-hours-table-body"></tbody>
+                    </table>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="viewer-overlay">
+            <div id="status-pill" class="overlay-pill" style="display: none;"></div>
+          </div>
+
+          <!-- Active Colour Legend Overlay -->
+          <div id="legend-overlay" class="legend-container" style="display: none;">
+            <div class="legend-header">
+              <span id="legend-title" style="font-weight: 600; font-size: 12px; color: #f8fafc;">Legend</span>
+              <button id="close-legend-btn" class="legend-close" title="Close Legend" aria-label="Close">×</button>
+            </div>
+            <div id="legend-items" class="legend-items"></div>
+          </div>
+        </main>
+
+        <!-- Right Sidebar: Information Panel -->
+        <aside id="right-sidebar">
+          <div class="sidebar-header">
+            <span>Information Panel</span>
+          </div>
+          <div id="element-panel-container" class="sidebar-content">
+            <div style="color: #64748b; font-size: 13px; text-align: center; padding: 32px 16px;">
+              Click any building, unit, or space in the 3D masterplan to view its properties from our API.
+            </div>
+          </div>
+        </aside>
+      </div>
+    </div>
+
+    <!-- Smart Filter Builder Modal -->
+    <div id="gis-modal" class="modal-backdrop" style="display: none;">
+      <div class="modal-card" style="max-width: 480px;">
+        <div class="modal-header">
+          <span style="font-weight: 600; font-size: 15px; color: #fff;">Export for GIS / ArcGIS</span>
+          <button id="close-gis-btn" class="modal-close-btn" aria-label="Close">×</button>
+        </div>
+        <div class="modal-body" style="display: flex; flex-direction: column; gap: 10px; font-size: 13px; color: #e2e8f0;">
+          <div style="color: #94a3b8;">A zip with the IFC models (+ .prj/.wld3 so ArcGIS Pro places them) and <b>masterplan.gpkg</b> (buildings, storeys, units, rooms as 3D polygons). Built on this computer; nothing is uploaded.</div>
+          <label>Coordinate system (EPSG code)
+            <input id="gis-epsg-input" class="app-select" type="number" value="3997" min="1" style="width: 100%; margin-top: 4px;" />
+            <span style="color: #94a3b8; font-size: 11px;">3997 = WGS 84 / Dubai Local TM (DLTM)</span>
+          </label>
+          <label style="display: flex; gap: 6px; align-items: center;"><input id="gis-include-ifc" type="checkbox" checked /> Include the IFC files (for 3D in ArcGIS Pro)</label>
+          <label id="gis-prices-row" style="display: flex; gap: 6px; align-items: center;"><input id="gis-include-prices" type="checkbox" /> Include prices (confidential)</label>
+          <button id="gis-download-btn" class="app-btn app-btn-primary">Build and download</button>
+          <div id="gis-status" style="color: #94a3b8; min-height: 18px;"></div>
+        </div>
+      </div>
+    </div>
+
+    <div id="filter-modal" class="modal-backdrop" style="display: none;">
+      <div class="modal-card filter-card">
+        <div class="modal-header">
+          <span style="font-weight: 600; font-size: 15px; color: #fff;">Smart Filter Builder</span>
+          <button id="close-filter-btn" class="modal-close-btn" aria-label="Close">×</button>
+        </div>
+        <div class="modal-body">
+          <div class="filter-match-row" style="margin-bottom: 12px; display: flex; align-items: center; gap: 16px;">
+            <span style="font-size: 13px; color: #94a3b8;">Match:</span>
+            <label style="display: flex; align-items: center; gap: 4px; font-size: 13px; cursor: pointer; color: #e2e8f0;">
+              <input type="radio" name="filter-match" value="all" checked /> ALL conditions (AND)
+            </label>
+            <label style="display: flex; align-items: center; gap: 4px; font-size: 13px; cursor: pointer; color: #e2e8f0;">
+              <input type="radio" name="filter-match" value="any" /> ANY condition (OR)
+            </label>
+          </div>
+          <div class="filter-class-row" style="margin-bottom: 12px; display: flex; align-items: center; gap: 8px;">
+            <span style="font-size: 13px; color: #94a3b8;">IFC Class (optional):</span>
+            <select id="filter-class-select" class="app-select" style="flex: 1;">
+              <option value="">Any Class</option>
+              <option value="IfcSpace">IfcSpace</option>
+              <option value="IfcWall">IfcWall</option>
+              <option value="IfcSlab">IfcSlab</option>
+            </select>
+          </div>
+          <div id="filter-conditions-container" class="filter-conditions-list">
+            <!-- Dynamic condition rows -->
+          </div>
+          <button id="add-condition-btn" class="app-btn" style="margin-top: 8px; font-size: 12px;">+ Add Condition</button>
+        </div>
+        <div class="modal-footer" style="display: flex; justify-content: space-between; align-items: center; padding-top: 12px; border-top: 1px solid var(--border-color); margin-top: 12px;">
+          <div id="filter-result-count" style="font-size: 13px; font-weight: 600; color: #38bdf8;">--</div>
+          <div style="display: flex; gap: 8px;">
+            <button id="apply-filter-btn" class="app-btn app-btn-primary">Apply Filter</button>
+            <button id="highlight-filter-btn" class="app-btn" style="display: none;">Highlight</button>
+            <button id="isolate-filter-btn" class="app-btn" style="display: none;">Isolate</button>
+            <button id="filter-export-excel-btn" class="app-btn" style="display: none;">📥 Export Excel</button>
+            <button id="reset-filter-btn" class="app-btn" style="display: none;">Reset</button>
+          </div>
+        </div>
+        <div id="filter-results-list" class="filter-results-container" style="max-height: 180px; overflow-y: auto; margin-top: 12px; display: none;">
+          <!-- Results items -->
+        </div>
+      </div>
+    </div>
+
+    <!-- Live Data Import Modal -->
+    <div id="import-live-modal" class="modal-backdrop" style="display: none;">
+      <div class="modal-card">
+        <div class="modal-header">
+          <span style="font-weight: 600; font-size: 15px; color: #fff;">Import Live Data (CSV / Excel)</span>
+          <button id="close-import-btn" class="modal-close-btn" aria-label="Close">×</button>
+        </div>
+        <div class="modal-body" style="display: flex; flex-direction: column; gap: 12px;">
+          <div>
+            <label style="font-size: 12px; color: #94a3b8; display: block; margin-bottom: 4px;">File (.csv or .xlsx):</label>
+            <input type="file" id="live-file-input" accept=".csv, .xlsx, .xls" class="app-file-input" />
+          </div>
+          <div id="import-preview-area" style="display: none; background: #0f172a; padding: 8px; border-radius: 4px; border: 1px solid #334155; font-size: 11px;">
+            <div style="color: #38bdf8; font-weight: 600; margin-bottom: 4px;">Detected Columns:</div>
+            <div id="detected-columns-text" style="color: #cbd5e1;"></div>
+          </div>
+          <div>
+            <label style="font-size: 12px; color: #94a3b8; display: block; margin-bottom: 4px;">Key Column Name:</label>
+            <input type="text" id="live-key-col-input" class="app-text-input" value="Unit" placeholder="e.g. Unit or GlobalId" />
+          </div>
+          <div>
+            <label style="font-size: 12px; color: #94a3b8; display: block; margin-bottom: 4px;">Key Column Type:</label>
+            <select id="live-key-type-select" class="app-select" style="width: 100%;">
+              <option value="Space name" selected>Space name (e.g. "Unit 101")</option>
+              <option value="GlobalId">IFC GlobalId</option>
+            </select>
+          </div>
+          <div>
+            <label style="font-size: 12px; color: #94a3b8; display: block; margin-bottom: 4px;">Restrict to Model (optional):</label>
+            <select id="live-model-select" class="app-select" style="width: 100%;">
+              <option value="">All models in project</option>
+            </select>
+          </div>
+          <div id="import-result-msg" style="display: none; padding: 8px; border-radius: 4px; font-size: 12px;"></div>
+        </div>
+        <div class="modal-footer" style="display: flex; justify-content: flex-end; gap: 8px; padding-top: 12px; border-top: 1px solid var(--border-color); margin-top: 12px;">
+          <button id="cancel-import-btn" class="app-btn">Cancel</button>
+          <button id="submit-import-btn" class="app-btn app-btn-primary">Import Values</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Ask AI Assistant Modal -->
+    <div id="ask-modal" class="modal-backdrop" style="display: none;">
+      <div class="modal-card ask-card">
+        <div class="ask-header">
+          <div style="display: flex; align-items: center; gap: 8px;">
+            <span style="font-size: 16px;">💬</span>
+            <span style="font-weight: 600; font-size: 14px; color: #fff;">Ask Masterplan Assistant</span>
+            <span id="ask-modal-status-pill" class="badge badge-ai-status" style="font-size: 10px;">Offline</span>
+          </div>
+          <button id="close-ask-btn" class="modal-close-btn" aria-label="Close">×</button>
+        </div>
+
+        <div class="ask-body">
+          <!-- Suggestion Chips -->
+          <div class="ask-suggestions" id="ask-suggestions">
+            <span style="font-size: 11px; color: #94a3b8; width: 100%; margin-bottom: 2px;">Try asking:</span>
+            <button class="ask-suggestion-chip" data-question="show sold 2-bedroom units">show sold 2-bedroom units</button>
+            <button class="ask-suggestion-chip" data-question="find units with area > 120">find units with area &gt; 120</button>
+            <button class="ask-suggestion-chip" data-question="how many units are sold?">how many units are sold?</button>
+            <button class="ask-suggestion-chip" data-question="what is the average price of available units?">average price of available units</button>
+            <button class="ask-suggestion-chip" data-question="show all penthouses">show all penthouses</button>
+          </div>
+
+          <!-- Messages Container -->
+          <div class="ask-message-list" id="ask-message-list">
+            <div class="ask-bubble-assistant">
+              <div>Hello! I can answer natural language questions about units, properties, and live sales in this masterplan.</div>
+              <div style="font-size: 11px; color: #94a3b8;">Ask questions like <em>"show sold 2-bedroom units"</em> or <em>"what is the total saleable area of penthouses?"</em>.</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="ask-footer">
+          <input
+            type="text"
+            id="ask-input"
+            class="app-text-input"
+            placeholder="Ask a question (e.g. 'show sold 2-bedroom units')..."
+            maxlength="500"
+            autocomplete="off"
+            style="flex: 1;"
+          />
+          <button id="ask-send-btn" class="app-btn app-btn-primary" style="min-width: 70px;">
+            Ask
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Login Modal -->
+    <div id="login-modal" class="modal-backdrop" style="display: none;">
+      <div class="modal-card" style="max-width: 360px;">
+        <div class="modal-header">
+          <h3 style="margin: 0; font-size: 15px; color: #fff;">Sign In to Masterplan Twin</h3>
+          <button id="close-login-btn" class="modal-close-btn" aria-label="Close">×</button>
+        </div>
+        <div style="display: flex; flex-direction: column; gap: 12px; margin-top: 12px;">
+          <div>
+            <label style="font-size: 12px; color: #94a3b8; display: block; margin-bottom: 4px;">Username:</label>
+            <input type="text" id="login-username" class="app-text-input" placeholder="e.g. admin" />
+          </div>
+          <div>
+            <label style="font-size: 12px; color: #94a3b8; display: block; margin-bottom: 4px;">Password:</label>
+            <input type="password" id="login-password" class="app-text-input" placeholder="••••••••" />
+          </div>
+          <div id="login-error-msg" style="display: none; padding: 8px; border-radius: 4px; font-size: 12px; background: rgba(239, 68, 68, 0.2); color: #f87171; border: 1px solid rgba(239, 68, 68, 0.4);"></div>
+        </div>
+        <div class="modal-footer" style="display: flex; justify-content: flex-end; gap: 8px; padding-top: 12px; border-top: 1px solid var(--border-color); margin-top: 12px;">
+          <button id="cancel-login-btn" class="app-btn">Cancel</button>
+          <button id="submit-login-btn" class="app-btn app-btn-primary">Sign In</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- User Management Modal (Admin) -->
+    <div id="users-modal" class="modal-backdrop" style="display: none;">
+      <div class="modal-card" style="max-width: 560px;">
+        <div class="modal-header">
+          <h3 style="margin: 0; font-size: 15px; color: #fff;">User Management</h3>
+          <button id="close-users-btn" class="modal-close-btn" aria-label="Close">×</button>
+        </div>
+        <div style="margin-top: 12px; display: flex; flex-direction: column; gap: 12px;">
+          <div style="background: #0f172a; padding: 10px; border-radius: 6px; border: 1px solid var(--border-color);">
+            <div style="font-size: 12px; font-weight: 600; color: #38bdf8; margin-bottom: 8px;">Create New User</div>
+            <div style="display: grid; grid-template-columns: 1fr 1fr 1fr auto; gap: 6px; align-items: center;">
+              <input type="text" id="new-user-username" class="app-text-input" placeholder="Username" />
+              <input type="password" id="new-user-password" class="app-text-input" placeholder="Password" />
+              <select id="new-user-role" class="app-select">
+                <option value="viewer">Viewer</option>
+                <option value="editor">Editor</option>
+                <option value="admin">Admin</option>
+              </select>
+              <button id="submit-create-user-btn" class="app-btn app-btn-primary">+ Create</button>
+            </div>
+            <div id="create-user-msg" style="display: none; margin-top: 6px; font-size: 11px;"></div>
+          </div>
+          <div style="max-height: 240px; overflow-y: auto;">
+            <table style="width: 100%; border-collapse: collapse; font-size: 12px;">
+              <thead>
+                <tr style="border-bottom: 1px solid var(--border-color); text-align: left; color: #94a3b8;">
+                  <th style="padding: 6px;">Username</th>
+                  <th style="padding: 6px;">Role</th>
+                  <th style="padding: 6px;">Status</th>
+                  <th style="padding: 6px; text-align: right;">Action</th>
+                </tr>
+              </thead>
+              <tbody id="users-table-body">
+                <!-- Populated dynamically -->
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- System Diagnostics Modal (Admin) -->
+    <div id="system-modal" class="modal-backdrop" style="display: none;">
+      <div class="modal-card" style="max-width: 680px; max-height: 85vh; overflow-y: auto;">
+        <div class="modal-header">
+          <h3 style="margin: 0; font-size: 15px; font-weight: 600;">⚙️ System Diagnostics</h3>
+          <button id="close-system-btn" class="modal-close-btn" aria-label="Close">×</button>
+        </div>
+        <div class="modal-body" style="display: flex; flex-direction: column; gap: 14px;">
+          <!-- Software Versions -->
+          <div>
+            <div style="font-size: 11px; font-weight: 600; text-transform: uppercase; color: var(--text-muted); margin-bottom: 6px;">Versions</div>
+            <div style="display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; font-size: 12px; background: var(--bg-hover); padding: 8px 12px; border-radius: 4px;">
+              <div><span style="color: var(--text-muted);">App:</span> <strong id="sys-app-ver">0.1.0</strong></div>
+              <div><span style="color: var(--text-muted);">Git SHA:</span> <strong id="sys-git-sha">--</strong></div>
+              <div><span style="color: var(--text-muted);">Python:</span> <strong id="sys-py-ver">--</strong></div>
+              <div><span style="color: var(--text-muted);">Node:</span> <strong id="sys-node-ver">--</strong></div>
+            </div>
+          </div>
+
+          <!-- Disk Usage Breakdown -->
+          <div>
+            <div style="font-size: 11px; font-weight: 600; text-transform: uppercase; color: var(--text-muted); margin-bottom: 6px;">Disk Storage</div>
+            <div id="sys-disk-summary" style="font-size: 12px; margin-bottom: 6px;">Calculating...</div>
+            <div style="display: flex; height: 10px; border-radius: 4px; overflow: hidden; background: var(--bg-hover); margin-bottom: 8px;">
+              <div id="sys-bar-db" style="background: #3b82f6; width: 0%;" title="Database"></div>
+              <div id="sys-bar-uploads" style="background: #10b981; width: 0%;" title="Uploads"></div>
+              <div id="sys-bar-frags" style="background: #f59e0b; width: 0%;" title="Fragments"></div>
+              <div id="sys-bar-backups" style="background: #8b5cf6; width: 0%;" title="Backups"></div>
+            </div>
+            <div style="display: flex; gap: 12px; font-size: 11px; color: var(--text-muted); flex-wrap: wrap;">
+              <span><span style="display:inline-block; width:8px; height:8px; background:#3b82f6; border-radius:2px; margin-right:4px;"></span>DB: <span id="sys-size-db">--</span></span>
+              <span><span style="display:inline-block; width:8px; height:8px; background:#10b981; border-radius:2px; margin-right:4px;"></span>Uploads: <span id="sys-size-uploads">--</span></span>
+              <span><span style="display:inline-block; width:8px; height:8px; background:#f59e0b; border-radius:2px; margin-right:4px;"></span>Frags: <span id="sys-size-frags">--</span></span>
+              <span><span style="display:inline-block; width:8px; height:8px; background:#8b5cf6; border-radius:2px; margin-right:4px;"></span>Backups: <span id="sys-size-backups">--</span></span>
+            </div>
+          </div>
+
+          <!-- Worker Queue & LLM Usage -->
+          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px;">
+            <div style="background: var(--bg-hover); padding: 10px; border-radius: 4px;">
+              <div style="font-size: 11px; font-weight: 600; text-transform: uppercase; color: var(--text-muted); margin-bottom: 6px;">Worker Queue</div>
+              <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 6px; font-size: 12px;">
+                <div>Pending: <strong id="sys-queue-pending">0</strong></div>
+                <div>Processing: <strong id="sys-queue-processing">0</strong></div>
+                <div>Completed: <strong id="sys-queue-completed">0</strong></div>
+                <div>Failed: <strong id="sys-queue-failed">0</strong></div>
+              </div>
+            </div>
+            <div style="background: var(--bg-hover); padding: 10px; border-radius: 4px;">
+              <div style="font-size: 11px; font-weight: 600; text-transform: uppercase; color: var(--text-muted); margin-bottom: 6px;">LLM Usage Today</div>
+              <div style="font-size: 12px; display: flex; flex-direction: column; gap: 3px;">
+                <div>Requests: <strong id="sys-llm-reqs">0</strong></div>
+                <div>Tokens: <strong id="sys-llm-tokens">0</strong> (<span id="sys-llm-tokens-split">0 in / 0 out</span>)</div>
+                <div>Est. Cost: <strong id="sys-llm-cost">$0.00</strong></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Integrity Check -->
+          <div>
+            <div style="font-size: 11px; font-weight: 600; text-transform: uppercase; color: var(--text-muted); margin-bottom: 4px;">Data Integrity</div>
+            <div id="sys-integrity-status" style="font-size: 12px; padding: 6px 10px; border-radius: 4px; background: var(--bg-hover);">Checking...</div>
+          </div>
+
+          <!-- Recent Errors Log -->
+          <div>
+            <div style="font-size: 11px; font-weight: 600; text-transform: uppercase; color: var(--text-muted); margin-bottom: 4px;">Recent Errors / Warnings (Last 20)</div>
+            <div id="sys-recent-errors" style="font-size: 11px; font-family: monospace; background: #0f172a; color: #f87171; padding: 8px; border-radius: 4px; max-height: 140px; overflow-y: auto; white-space: pre-wrap;">No errors logged.</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Buildings Overview Modal -->
+    <div id="buildings-modal" class="modal-backdrop" style="display: none;">
+      <div class="modal-card" style="max-width: 900px; max-height: 85vh; display: flex; flex-direction: column;">
+        <div class="modal-header">
+          <h3 style="margin: 0; font-size: 15px; font-weight: 600; color: #fff;">🏢 Buildings Overview</h3>
+          <button id="close-buildings-btn" class="modal-close-btn" aria-label="Close">×</button>
+        </div>
+        <div style="flex: 1; overflow-y: auto; margin-top: 8px;">
+          <table style="width: 100%; border-collapse: collapse; font-size: 12px;">
+            <thead>
+              <tr style="border-bottom: 1px solid var(--border-color); text-align: left; color: #94a3b8;">
+                <th style="padding: 8px;">Building / File</th>
+                <th style="padding: 8px;">Levels</th>
+                <th style="padding: 8px;">Height Range</th>
+                <th style="padding: 8px;">Spaces</th>
+                <th style="padding: 8px;">Total Space Area</th>
+                <th style="padding: 8px; text-align: right;">Action</th>
+              </tr>
+            </thead>
+            <tbody id="buildings-table-body">
+              <!-- Populated dynamically -->
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- Section & Clipping Tool Modal -->
+    <div id="section-modal" class="modal-backdrop" style="display: none;">
+      <div class="modal-card" style="max-width: 480px;">
+        <div class="modal-header">
+          <h3 style="margin: 0; font-size: 15px; font-weight: 600; color: #fff;">✂️ Section / Clipping Plane</h3>
+          <button id="close-section-btn" class="modal-close-btn" aria-label="Close">×</button>
+        </div>
+        <div style="display: flex; flex-direction: column; gap: 14px; margin-top: 12px;">
+          <div>
+            <label style="font-size: 12px; color: #94a3b8; display: block; margin-bottom: 6px;">Clipping Plane Mode:</label>
+            <div style="display: flex; gap: 16px;">
+              <label style="display: flex; align-items: center; gap: 6px; font-size: 13px; cursor: pointer;">
+                <input type="radio" name="section-plane-mode" value="off" checked /> Off
+              </label>
+              <label style="display: flex; align-items: center; gap: 6px; font-size: 13px; cursor: pointer;">
+                <input type="radio" name="section-plane-mode" value="horizontal" /> Horizontal (Elevation)
+              </label>
+              <label style="display: flex; align-items: center; gap: 6px; font-size: 13px; cursor: pointer;">
+                <input type="radio" name="section-plane-mode" value="vertical" /> Vertical (East-West)
+              </label>
+            </div>
+          </div>
+          <div>
+            <div style="display: flex; justify-content: space-between; font-size: 12px; margin-bottom: 6px;">
+              <span style="color: #94a3b8;">Plane Cut Offset:</span>
+              <strong id="section-offset-display" style="color: #38bdf8;">0.0 m</strong>
+            </div>
+            <input type="range" id="section-offset-slider" min="-50" max="150" step="0.5" value="0" style="width: 100%; cursor: pointer;" />
+          </div>
+          <div style="background: #0f172a; padding: 12px; border-radius: 6px; border: 1px solid var(--border-color);">
+            <div style="font-size: 12px; font-weight: 600; color: #38bdf8; margin-bottom: 8px;">📐 Plan View at Level</div>
+            <div style="display: flex; flex-direction: column; gap: 8px;">
+              <div>
+                <label style="font-size: 11px; color: #94a3b8; display: block; margin-bottom: 4px;">Building Model:</label>
+                <select id="plan-model-select" class="app-select" style="width: 100%;"></select>
+              </div>
+              <div>
+                <label style="font-size: 11px; color: #94a3b8; display: block; margin-bottom: 4px;">Storey / Floor:</label>
+                <select id="plan-storey-select" class="app-select" style="width: 100%;"></select>
+              </div>
+              <button id="apply-plan-view-btn" class="app-btn app-btn-primary" style="margin-top: 4px;">Apply Plan View</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 3D Measurement Tool Modal -->
+    <div id="measure-modal" class="modal-backdrop" style="display: none;">
+      <div class="modal-card" style="max-width: 440px;">
+        <div class="modal-header">
+          <h3 style="margin: 0; font-size: 15px; font-weight: 600; color: #fff;">📏 3D Measurement Tool</h3>
+          <button id="close-measure-btn" class="modal-close-btn" aria-label="Close">×</button>
+        </div>
+        <div style="display: flex; flex-direction: column; gap: 14px; margin-top: 12px;">
+          <div style="display: flex; gap: 8px;">
+            <button id="measure-mode-dist" class="app-btn app-btn-primary" style="flex: 1;">Point-to-Point</button>
+            <button id="measure-mode-area" class="app-btn" style="flex: 1;">Polygon Area</button>
+            <button id="measure-mode-off" class="app-btn">Stop</button>
+          </div>
+          <div style="background: #0f172a; padding: 12px; border-radius: 6px; border: 1px solid var(--border-color); font-size: 13px;">
+            <div style="display: flex; justify-content: space-between; margin-bottom: 6px;">
+              <span style="color: #94a3b8;">Distance:</span>
+              <strong id="measure-dist-display">-- m</strong>
+            </div>
+            <div style="display: flex; justify-content: space-between; margin-bottom: 6px;">
+              <span style="color: #94a3b8;">Height Diff (ΔZ):</span>
+              <strong id="measure-hdiff-display">-- m</strong>
+            </div>
+            <div style="display: flex; justify-content: space-between; margin-bottom: 6px;">
+              <span style="color: #94a3b8;">Polygon Area:</span>
+              <strong id="measure-area-display">-- m²</strong>
+            </div>
+            <div style="font-size: 11px; color: #64748b; margin-top: 8px; border-top: 1px solid #1e293b; padding-top: 6px;">
+              Points picked: <span id="measure-point-count">0</span>. Click surfaces in 3D to place measurement markers.
+            </div>
+          </div>
+          <button id="measure-clear-btn" class="app-btn" style="align-self: flex-end;">Clear Measurement</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Saved Viewpoints Modal -->
+    <div id="viewpoints-modal" class="modal-backdrop" style="display: none;">
+      <div class="modal-card" style="max-width: 580px; max-height: 80vh; display: flex; flex-direction: column;">
+        <div class="modal-header">
+          <h3 style="margin: 0; font-size: 15px; font-weight: 600; color: #fff;">👁️ Saved Viewpoints</h3>
+          <button id="close-viewpoints-btn" class="modal-close-btn" aria-label="Close">×</button>
+        </div>
+        <div style="display: flex; flex-direction: column; gap: 12px; margin-top: 12px; flex: 1; overflow-y: auto;">
+          <div style="background: #0f172a; padding: 10px; border-radius: 6px; border: 1px solid var(--border-color); display: flex; gap: 8px;">
+            <input type="text" id="new-viewpoint-name" class="app-text-input" placeholder="Viewpoint Name (e.g. West Entrance Plan)" style="flex: 1;" />
+            <button id="save-current-view-btn" class="app-btn app-btn-primary">Save View</button>
+          </div>
+          <div id="viewpoint-toast-msg" style="display: none; padding: 6px 10px; border-radius: 4px; font-size: 12px; background: rgba(34, 197, 94, 0.2); color: #4ade80; border: 1px solid rgba(34, 197, 94, 0.4);"></div>
+          <div style="flex: 1; overflow-y: auto;">
+            <table style="width: 100%; border-collapse: collapse; font-size: 12px;">
+              <thead>
+                <tr style="border-bottom: 1px solid var(--border-color); text-align: left; color: #94a3b8;">
+                  <th style="padding: 6px;">Name</th>
+                  <th style="padding: 6px;">Section</th>
+                  <th style="padding: 6px; text-align: right;">Actions</th>
+                </tr>
+              </thead>
+              <tbody id="viewpoints-table-body">
+                <!-- Populated dynamically -->
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- BIM Data Quality Checks Modal -->
+    <div id="checks-modal" class="modal-backdrop" style="display: none;">
+      <div class="modal-card" style="max-width: 960px; max-height: 88vh; display: flex; flex-direction: column;">
+        <div class="modal-header">
+          <div style="display: flex; align-items: center; gap: 10px;">
+            <h3 style="margin: 0; font-size: 15px; font-weight: 600; color: #fff;">🛡️ BIM Data Quality Checks</h3>
+            <span id="checks-total-badge" class="badge">0</span>
+          </div>
+          <div style="display: flex; align-items: center; gap: 8px;">
+            <button id="run-checks-btn" class="app-btn app-btn-primary" style="padding: 4px 10px; font-size: 12px;">▶ Run Checks</button>
+            <a id="export-checks-excel-btn" class="app-btn" style="padding: 4px 10px; font-size: 12px; text-decoration: none;" href="#" target="_blank">📥 Export Excel</a>
+            <button id="close-checks-btn" class="modal-close-btn" aria-label="Close">×</button>
+          </div>
+        </div>
+
+        <!-- Severity Summary Bar -->
+        <div style="display: flex; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--border-color); align-items: center;">
+          <span style="font-size: 12px; color: #94a3b8;">Filter:</span>
+          <button id="checks-filter-all" class="app-btn app-btn-primary" style="padding: 3px 8px; font-size: 11px;">All (<span id="checks-count-all">0</span>)</button>
+          <button id="checks-filter-error" class="app-btn" style="padding: 3px 8px; font-size: 11px; color: #f87171;">Errors (<span id="checks-count-error">0</span>)</button>
+          <button id="checks-filter-warning" class="app-btn" style="padding: 3px 8px; font-size: 11px; color: #fbbf24;">Warnings (<span id="checks-count-warning">0</span>)</button>
+          <button id="checks-filter-info" class="app-btn" style="padding: 3px 8px; font-size: 11px; color: #38bdf8;">Info (<span id="checks-count-info">0</span>)</button>
+        </div>
+
+        <!-- Issues List Table -->
+        <div style="flex: 1; overflow-y: auto; margin-top: 8px;">
+          <table style="width: 100%; border-collapse: collapse; font-size: 12px;">
+            <thead>
+              <tr style="border-bottom: 1px solid var(--border-color); text-align: left; color: #94a3b8;">
+                <th style="padding: 6px;">Severity</th>
+                <th style="padding: 6px;">Rule Name</th>
+                <th style="padding: 6px;">Model</th>
+                <th style="padding: 6px;">Element Class / ID</th>
+                <th style="padding: 6px;">Message</th>
+                <th style="padding: 6px; text-align: right;">Action</th>
+              </tr>
+            </thead>
+            <tbody id="checks-table-body">
+              <tr>
+                <td colspan="6" style="padding: 24px; text-align: center; color: #64748b;">
+                  No check results yet. Click "▶ Run Checks" to evaluate BIM quality rules.
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- Project Issues and BCF 2.1 Modal -->
+    <div id="issues-modal" class="modal-backdrop" style="display: none;">
+      <div class="modal-card" style="max-width: 1040px; max-height: 88vh; display: flex; flex-direction: column;">
+        <div class="modal-header">
+          <div style="display: flex; align-items: center; gap: 10px;">
+            <h3 style="margin: 0; font-size: 15px; font-weight: 600; color: #fff;">📋 Issues & BCF (2.1)</h3>
+            <span id="issues-total-badge" class="badge">0</span>
+          </div>
+          <div style="display: flex; align-items: center; gap: 8px;">
+            <button id="create-issue-btn" class="app-btn app-btn-primary" style="padding: 4px 10px; font-size: 12px;">+ New Issue from 3D</button>
+            <a id="export-bcf-btn" class="app-btn" style="padding: 4px 10px; font-size: 12px; text-decoration: none;" href="#" target="_blank">📥 Export BCF 2.1</a>
+            <label class="app-btn" style="padding: 4px 10px; font-size: 12px; cursor: pointer; margin-bottom: 0;">
+              📤 Import BCF
+              <input type="file" id="import-bcf-input" accept=".bcfzip,.bcf,.zip" style="display: none;" />
+            </label>
+            <label class="app-btn" id="import-clashes-label" style="padding: 4px 10px; font-size: 12px; cursor: pointer; margin-bottom: 0;" title="Navisworks Clash Detective report in XML (or clash results as JSON): one Clash issue per clash, linked to the clashing elements; a re-import updates the same issues">
+              💥 Import clashes
+              <input type="file" id="import-clashes-input" accept=".xml,.json" style="display: none;" />
+            </label>
+            <button id="close-issues-btn" class="modal-close-btn" aria-label="Close">×</button>
+          </div>
+        </div>
+
+        <!-- Issue Filters and Controls -->
+        <div style="display: flex; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--border-color); align-items: center; flex-wrap: wrap;">
+          <span style="font-size: 12px; color: #94a3b8;">Status:</span>
+          <button id="issues-filter-all" class="app-btn app-btn-primary" style="padding: 3px 8px; font-size: 11px;">All</button>
+          <button id="issues-filter-open" class="app-btn" style="padding: 3px 8px; font-size: 11px; color: #38bdf8;">Open</button>
+          <button id="issues-filter-in-progress" class="app-btn" style="padding: 3px 8px; font-size: 11px; color: #fbbf24;">In Progress</button>
+          <button id="issues-filter-closed" class="app-btn" style="padding: 3px 8px; font-size: 11px; color: #4ade80;">Closed</button>
+
+          <span style="font-size: 12px; color: #94a3b8; margin-left: 12px;">Priority:</span>
+          <select id="issues-filter-priority" style="background: var(--bg-input); color: #fff; border: 1px solid var(--border-color); border-radius: 4px; padding: 2px 6px; font-size: 11px;">
+            <option value="">All Priorities</option>
+            <option value="low">Low</option>
+            <option value="normal">Normal</option>
+            <option value="high">High</option>
+            <option value="critical">Critical</option>
+          </select>
+        </div>
+
+        <!-- Main Issues Layout: Left Issue List, Right Detail Panel -->
+        <div style="flex: 1; display: flex; gap: 12px; min-height: 400px; overflow: hidden; margin-top: 10px;">
+          <!-- Left: List -->
+          <div style="flex: 1; overflow-y: auto; border: 1px solid var(--border-color); border-radius: 4px; background: rgba(15, 23, 42, 0.4);">
+            <div id="issues-list-container" style="display: flex; flex-direction: column;">
+              <div style="padding: 24px; text-align: center; color: #64748b;">No issues found.</div>
+            </div>
+          </div>
+
+          <!-- Right: Detail Panel / Creation Form -->
+          <div id="issue-detail-panel" style="width: 440px; overflow-y: auto; border: 1px solid var(--border-color); border-radius: 4px; padding: 12px; background: rgba(15, 23, 42, 0.6); display: flex; flex-direction: column; gap: 10px;">
+            <div style="color: #64748b; text-align: center; margin-top: 80px;">Select an issue to view details or click "+ New Issue from 3D" to report an issue.</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- D1 Data Completion & Model Health Modal -->
+    <div id="health-modal" class="modal-backdrop" style="display: none;">
+      <div class="modal-card" style="max-width: 1040px; max-height: 88vh; display: flex; flex-direction: column;">
+        <div class="modal-header" style="padding-bottom: 10px; border-bottom: 1px solid var(--border-color);">
+          <div style="display: flex; align-items: center; justify-content: space-between; width: 100%;">
+            <div style="display: flex; align-items: center; gap: 10px;">
+              <h3 style="margin: 0; font-size: 15px; font-weight: 600; color: #fff;">🚦 Data Health & Gap Closure</h3>
+              <div style="display: flex; align-items: center; gap: 6px; font-size: 11px;">
+                <span style="background: rgba(34, 197, 94, 0.2); color: #22c55e; padding: 2px 8px; border-radius: 4px;">🟢 <strong id="health-green-count">0</strong> Clean</span>
+                <span style="background: rgba(245, 158, 11, 0.2); color: #f59e0b; padding: 2px 8px; border-radius: 4px;">🟡 <strong id="health-amber-count">0</strong> Partial</span>
+                <span style="background: rgba(239, 68, 68, 0.2); color: #ef4444; padding: 2px 8px; border-radius: 4px;">🔴 <strong id="health-red-count">0</strong> Action Needed</span>
+                <span style="color: #94a3b8; margin-left: 6px;">(<strong id="health-total-count">0</strong> models total)</span>
+              </div>
+            </div>
+            <div style="display: flex; align-items: center; gap: 8px;">
+              <a id="health-download-template-btn" class="app-btn app-btn-primary" style="padding: 4px 10px; font-size: 12px; text-decoration: none;" href="#" target="_blank" download>📥 Download Schedule Template</a>
+              <button id="close-health-btn" class="modal-close-btn" aria-label="Close">×</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="modal-body" style="flex: 1; overflow-y: auto; padding: 12px 0;">
+          <div id="fixpack-section" class="fixpack"></div>
+          <table style="width: 100%; border-collapse: collapse; font-size: 11.5px;">
+            <thead style="position: sticky; top: 0; background: #1e293b; z-index: 1;">
+              <tr style="border-bottom: 1px solid var(--border-color); text-align: left; color: #94a3b8;">
+                <th style="padding: 8px;">Tower & Model</th>
+                <th style="padding: 8px; text-align: center;">Traffic Light</th>
+                <th style="padding: 8px; text-align: right;">Rooms & Unit Numbers</th>
+                <th style="padding: 8px; text-align: center;">Coordinates</th>
+                <th style="padding: 8px; text-align: right;">Units Breakdown</th>
+                <th style="padding: 8px;">Diagnosis & Improvements</th>
+                <th style="padding: 8px; text-align: center;">Checklist</th>
+              </tr>
+            </thead>
+            <tbody id="health-table-body">
+              <tr><td colspan="7" style="padding: 20px; text-align: center; color: #94a3b8;">Loading model health audits...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- Model Versions & Comparison Modal -->
+    <div id="compare-modal" class="modal-backdrop" style="display: none;">
+      <div class="modal-card" style="max-width: 1040px; max-height: 88vh; display: flex; flex-direction: column;">
+        <div class="modal-header">
+          <div style="display: flex; align-items: center; gap: 10px;">
+            <h3 style="margin: 0; font-size: 15px; font-weight: 600; color: #fff;">🔄 Model Version Comparison</h3>
+          </div>
+          <div style="display: flex; align-items: center; gap: 8px;">
+            <button id="apply-compare-colors-btn" class="app-btn app-btn-primary" style="padding: 4px 10px; font-size: 12px;" disabled>🎨 Color 3D by Changes</button>
+            <a id="export-compare-excel-btn" class="app-btn" style="padding: 4px 10px; font-size: 12px; text-decoration: none; pointer-events: none; opacity: 0.5;" href="#" target="_blank">📥 Export Excel</a>
+            <button id="close-compare-btn" class="modal-close-btn" aria-label="Close">×</button>
+          </div>
+        </div>
+
+        <!-- Model Selection Header -->
+        <div style="display: flex; gap: 16px; padding: 12px 0; border-bottom: 1px solid var(--border-color); align-items: center; flex-wrap: wrap;">
+          <div style="display: flex; align-items: center; gap: 6px;">
+            <label style="font-size: 12px; color: #94a3b8; font-weight: 500;">Baseline (Old):</label>
+            <select id="compare-base-select" style="background: var(--bg-input); color: #fff; border: 1px solid var(--border-color); border-radius: 4px; padding: 4px 8px; font-size: 12px; min-width: 180px;">
+              <option value="">Select Base Model</option>
+            </select>
+          </div>
+
+          <span style="color: #64748b;">➔</span>
+
+          <div style="display: flex; align-items: center; gap: 6px;">
+            <label style="font-size: 12px; color: #94a3b8; font-weight: 500;">Target (New):</label>
+            <select id="compare-target-select" style="background: var(--bg-input); color: #fff; border: 1px solid var(--border-color); border-radius: 4px; padding: 4px 8px; font-size: 12px; min-width: 180px;">
+              <option value="">Select Target Model</option>
+            </select>
+          </div>
+
+          <button id="run-compare-btn" class="app-btn app-btn-primary" style="padding: 4px 14px; font-size: 12px;">Compare</button>
+        </div>
+
+        <!-- Summary Metrics Cards -->
+        <div id="compare-summary-bar" style="display: flex; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--border-color); align-items: center; flex-wrap: wrap;">
+          <div style="display: flex; align-items: center; gap: 6px; font-size: 12px;">
+            <span style="color: #94a3b8;">Filter:</span>
+            <button id="compare-filter-all" class="app-btn app-btn-primary" style="padding: 3px 8px; font-size: 11px;">All (<span id="compare-count-total">0</span>)</button>
+            <button id="compare-filter-added" class="app-btn" style="padding: 3px 8px; font-size: 11px; color: #4ade80;">+ Added (<span id="compare-count-added">0</span>)</button>
+            <button id="compare-filter-removed" class="app-btn" style="padding: 3px 8px; font-size: 11px; color: #f87171;">- Removed (<span id="compare-count-removed">0</span>)</button>
+            <button id="compare-filter-changed" class="app-btn" style="padding: 3px 8px; font-size: 11px; color: #fbbf24;">Δ Changed (<span id="compare-count-changed">0</span>)</button>
+            <button id="compare-filter-unchanged" class="app-btn" style="padding: 3px 8px; font-size: 11px; color: #94a3b8;">= Unchanged (<span id="compare-count-unchanged">0</span>)</button>
+          </div>
+        </div>
+
+        <!-- Differences Table -->
+        <div style="flex: 1; overflow-y: auto; margin-top: 8px;">
+          <table style="width: 100%; border-collapse: collapse; font-size: 12px;">
+            <thead>
+              <tr style="border-bottom: 1px solid var(--border-color); text-align: left; color: #94a3b8;">
+                <th style="padding: 6px;">Change</th>
+                <th style="padding: 6px;">GlobalId</th>
+                <th style="padding: 6px;">Class</th>
+                <th style="padding: 6px;">Name</th>
+                <th style="padding: 6px;">Property Set / Name</th>
+                <th style="padding: 6px;">Old Value</th>
+                <th style="padding: 6px;">New Value</th>
+                <th style="padding: 6px; text-align: right;">Action</th>
+              </tr>
+            </thead>
+            <tbody id="compare-table-body">
+              <tr>
+                <td colspan="8" style="padding: 32px; text-align: center; color: #64748b;">
+                  Select baseline and target models and click "Compare" to view added, removed, and property-changed elements.
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- Space & Area Dashboard Modal -->
+    <div id="spaces-modal" class="modal-backdrop" style="display: none;">
+      <div class="modal-card" style="max-width: 1100px; max-height: 90vh; display: flex; flex-direction: column;">
+        <div class="modal-header">
+          <div style="display: flex; align-items: center; gap: 10px;">
+            <h3 style="margin: 0; font-size: 15px; font-weight: 600; color: #fff;">📐 Space & Area Dashboard</h3>
+            <span id="spaces-project-badge" class="badge" style="background: #1e293b; color: #38bdf8; font-size: 11px;">Project</span>
+          </div>
+          <div style="display: flex; align-items: center; gap: 8px;">
+            <button id="spaces-reset-highlight-btn" class="app-btn" style="padding: 4px 10px; font-size: 12px;">✨ Reset 3D</button>
+            <a id="spaces-export-excel-btn" class="app-btn app-btn-primary" style="padding: 4px 10px; font-size: 12px; text-decoration: none;" href="#" target="_blank">📥 Export Excel</a>
+            <button id="close-spaces-btn" class="modal-close-btn" aria-label="Close">×</button>
+          </div>
+        </div>
+
+        <!-- Dataset Selector: Rooms vs Areas (Separate datasets, never summed together) -->
+        <div id="spaces-dataset-bar" style="display: flex; justify-content: space-between; align-items: center; padding: 8px 12px; background: rgba(15, 23, 42, 0.6); border-radius: 6px; border: 1px solid var(--border-color); margin-top: 8px; flex-shrink: 0;">
+          <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
+            <span style="font-size: 11px; font-weight: 600; color: #94a3b8; text-transform: uppercase;">Dataset:</span>
+            <button id="spaces-dataset-rooms-btn" class="app-btn app-btn-primary" style="padding: 3px 10px; font-size: 11px;">🏠 Rooms (<span id="spaces-rooms-count-pill">0</span>)</button>
+            <button id="spaces-dataset-areas-btn" class="app-btn" style="padding: 3px 10px; font-size: 11px;">📐 Gross/Rentable Areas (<span id="spaces-areas-count-pill">0</span>)</button>
+            <select id="spaces-scheme-select" style="display: none; background: var(--bg-input); color: #fff; border: 1px solid var(--border-color); border-radius: 4px; padding: 2px 8px; font-size: 11px;">
+              <option value="">All Area Schemes</option>
+            </select>
+          </div>
+          <div style="font-size: 11px; color: #64748b;">
+            <span id="spaces-dataset-indicator">Default: Rooms only (independent from gross areas)</span>
+          </div>
+        </div>
+
+        <!-- KPI Metrics Header -->
+        <div style="display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--border-color); flex-shrink: 0;">
+          <div style="background: rgba(30, 41, 59, 0.5); padding: 10px 14px; border-radius: 6px; border: 1px solid var(--border-color);">
+            <div style="font-size: 11px; color: #94a3b8; text-transform: uppercase; font-weight: 600;">Total Spaces</div>
+            <div id="spaces-total-count" style="font-size: 18px; font-weight: 700; color: #38bdf8; margin-top: 4px;">0</div>
+          </div>
+          <div style="background: rgba(30, 41, 59, 0.5); padding: 10px 14px; border-radius: 6px; border: 1px solid var(--border-color);">
+            <div style="font-size: 11px; color: #94a3b8; text-transform: uppercase; font-weight: 600;">Total Net Area</div>
+            <div id="spaces-total-area" style="font-size: 18px; font-weight: 700; color: #4ade80; margin-top: 4px;">0.00 m²</div>
+          </div>
+          <div style="background: rgba(30, 41, 59, 0.5); padding: 10px 14px; border-radius: 6px; border: 1px solid var(--border-color);">
+            <div style="font-size: 11px; color: #94a3b8; text-transform: uppercase; font-weight: 600;">Avg Space Area</div>
+            <div id="spaces-avg-area" style="font-size: 18px; font-weight: 700; color: #fbbf24; margin-top: 4px;">0.00 m²</div>
+          </div>
+          <div style="background: rgba(30, 41, 59, 0.5); padding: 10px 14px; border-radius: 6px; border: 1px solid var(--border-color);">
+            <div style="font-size: 11px; color: #94a3b8; text-transform: uppercase; font-weight: 600;">Buildings Count</div>
+            <div id="spaces-building-count" style="font-size: 18px; font-weight: 700; color: #c084fc; margin-top: 4px;">0</div>
+          </div>
+        </div>
+
+        <!-- Interactive Charts Grid (Non-overlapping container with dedicated clearance) -->
+        <div id="spaces-charts-container" style="display: grid; grid-template-columns: 1fr 1fr; gap: 16px; padding: 12px 0; border-bottom: 1px solid var(--border-color); min-height: 220px; flex-shrink: 0; overflow: hidden; margin-bottom: 8px;">
+          <!-- Bar Chart: Area by Building / Level -->
+          <div style="background: rgba(15, 23, 42, 0.4); border: 1px solid var(--border-color); border-radius: 6px; padding: 10px; display: flex; flex-direction: column;">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
+              <span style="font-size: 12px; font-weight: 600; color: #e2e8f0;">📊 Area by Top Groups (m²)</span>
+              <span style="font-size: 10px; color: #64748b;">Click bar to filter 3D</span>
+            </div>
+            <div id="spaces-bar-chart" style="flex: 1; display: flex; flex-direction: column; gap: 6px; max-height: 175px; overflow-y: auto;">
+              <div style="text-align: center; color: #64748b; font-size: 12px;">Loading charts...</div>
+            </div>
+          </div>
+
+          <!-- Share Chart: Area Share by Category -->
+          <div style="background: rgba(15, 23, 42, 0.4); border: 1px solid var(--border-color); border-radius: 6px; padding: 10px; display: flex; flex-direction: column;">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
+              <span style="font-size: 12px; font-weight: 600; color: #e2e8f0;">🥧 Area Share by Category (%)</span>
+              <span style="font-size: 10px; color: #64748b;">Click category to filter 3D</span>
+            </div>
+            <div id="spaces-share-chart" style="flex: 1; display: flex; flex-direction: column; gap: 6px; max-height: 175px; overflow-y: auto;">
+              <div style="text-align: center; color: #64748b; font-size: 12px;">Loading charts...</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Grouping Tabs & Search Controls (Explicitly placed below charts with clear: both and margin) -->
+        <div id="spaces-controls-bar" style="display: flex; justify-content: space-between; align-items: center; padding: 8px 0; border-bottom: 1px solid var(--border-color); flex-wrap: wrap; gap: 8px; flex-shrink: 0; clear: both; margin-top: 4px;">
+          <div style="display: flex; gap: 6px; align-items: center;">
+            <button id="spaces-tab-building" class="app-btn app-btn-primary" style="padding: 3px 10px; font-size: 11px;">By Building</button>
+            <button id="spaces-tab-storey" class="app-btn" style="padding: 3px 10px; font-size: 11px;">By Storey</button>
+            <button id="spaces-tab-department" class="app-btn" style="padding: 3px 10px; font-size: 11px;">By Department</button>
+            <button id="spaces-tab-category" class="app-btn" style="padding: 3px 10px; font-size: 11px;">By Category</button>
+            <button id="spaces-tab-all" class="app-btn" style="padding: 3px 10px; font-size: 11px;">All Spaces Inventory</button>
+          </div>
+          <div style="display: flex; align-items: center; gap: 6px;">
+            <input id="spaces-search-input" type="text" placeholder="Filter rows..." style="background: var(--bg-input); color: #fff; border: 1px solid var(--border-color); border-radius: 4px; padding: 3px 8px; font-size: 11px; width: 180px;" />
+          </div>
+        </div>
+
+        <!-- Table Display Area -->
+        <div style="flex: 1; overflow-y: auto; margin-top: 8px;">
+          <table style="width: 100%; border-collapse: collapse; font-size: 12px;">
+            <thead>
+              <tr id="spaces-table-header" style="border-bottom: 1px solid var(--border-color); text-align: left; color: #94a3b8;">
+                <th style="padding: 6px;">Name / Group</th>
+                <th style="padding: 6px; text-align: right;">Spaces Count</th>
+                <th style="padding: 6px; text-align: right;">Total Area (m²)</th>
+                <th style="padding: 6px; text-align: right;">Area Share</th>
+                <th style="padding: 6px; text-align: center;">Action</th>
+              </tr>
+            </thead>
+            <tbody id="spaces-table-body">
+              <tr>
+                <td colspan="5" style="padding: 32px; text-align: center; color: #64748b;">
+                  Loading space data...
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- S1 Sales View & Stacking Plan Modal -->
+    <div id="sales-modal" class="sales-dock" style="display: none;">
+      <div class="modal-card" style="display: flex; flex-direction: column;">
+        <div class="modal-header">
+          <div style="display: flex; align-items: center; gap: 10px;">
+            <h3 style="margin: 0; font-size: 15px; font-weight: 600; color: #fff;">🏷️ Sales View & Stacking Plan</h3>
+            <button id="sales-toggle-3d-btn" class="app-btn" style="padding: 3px 8px; font-size: 11px;">🏷️ Sales 3D: OFF</button>
+          </div>
+          <div style="display: flex; align-items: center; gap: 8px;">
+            <button id="sales-open-avail-btn" class="app-btn app-btn-primary" style="padding: 4px 10px; font-size: 12px;">📊 Availability Matrix</button>
+            <button id="sales-rebuild-btn" class="app-btn" style="padding: 4px 10px; font-size: 12px;" title="Rebuild the unit register from the models (after a model upload or a mapping change)">🔄 Rebuild units</button>
+            <button id="sales-import-schedule-btn" class="app-btn" style="padding: 4px 10px; font-size: 12px;">📄 Import Schedule</button>
+            <button id="sales-import-commercial-btn" class="app-btn" style="padding: 4px 10px; font-size: 12px;">📥 Import Status/Prices</button>
+            <button id="close-sales-btn" class="modal-close-btn" aria-label="Close">×</button>
+          </div>
+        </div>
+
+        <!-- Hidden file inputs -->
+        <input type="file" id="schedule-file-input" accept=".xlsx,.csv" style="display: none;" />
+        <input type="file" id="commercial-file-input" accept=".xlsx,.csv" style="display: none;" />
+
+        <!-- Status Legend & Counts Bar -->
+        <div style="display: flex; justify-content: space-between; align-items: center; padding: 8px 12px; background: rgba(15, 23, 42, 0.6); border-radius: 6px; border: 1px solid var(--border-color); margin-top: 8px; flex-shrink: 0; flex-wrap: wrap; gap: 8px;">
+          <div style="display: flex; align-items: center; gap: 12px; font-size: 11px;">
+            <span style="color: #94a3b8; font-weight: 600;">STATUS:</span>
+            <span style="display: inline-flex; align-items: center; gap: 4px;"><span style="width: 10px; height: 10px; border-radius: 2px; background: #22c55e;"></span> Available: <strong id="sales-avail-count-pill" style="color: #22c55e;">0</strong></span>
+            <span style="display: inline-flex; align-items: center; gap: 4px;"><span style="width: 10px; height: 10px; border-radius: 2px; background: #f59e0b;"></span> Reserved: <strong id="sales-res-count-pill" style="color: #f59e0b;">0</strong></span>
+            <span style="display: inline-flex; align-items: center; gap: 4px;"><span style="width: 10px; height: 10px; border-radius: 2px; background: #3b82f6;"></span> Sold: <strong id="sales-sold-count-pill" style="color: #3b82f6;">0</strong></span>
+            <span style="display: inline-flex; align-items: center; gap: 4px;"><span style="width: 10px; height: 10px; border-radius: 2px; background: #6b7280;"></span> Blocked: <strong id="sales-block-count-pill" style="color: #94a3b8;">0</strong></span>
+            <span style="display: inline-flex; align-items: center; gap: 4px;" title="No status imported yet"><span style="width: 10px; height: 10px; border-radius: 2px; background: #e2e8f0;"></span> No status: <strong id="sales-none-count-pill" style="color: #e2e8f0;">0</strong></span>
+          </div>
+          <div style="font-size: 11px; color: #94a3b8;">
+            Total Units: <strong id="sales-units-count-pill" style="color: #38bdf8;">0</strong>
+          </div>
+        </div>
+
+        <!-- Filter Bar (< 300 ms responsiveness) -->
+        <div style="display: flex; align-items: center; gap: 8px; padding: 8px 0; border-bottom: 1px solid var(--border-color); flex-wrap: wrap; flex-shrink: 0;">
+          <select id="sales-tower-select" class="app-select" style="min-width: 160px; font-size: 11px; padding: 4px 8px;">
+            <option value="">All Towers / Buildings</option>
+          </select>
+          <select id="sales-storey-select" class="app-select" style="min-width: 130px; font-size: 11px; padding: 4px 8px;">
+            <option value="">All Levels</option>
+          </select>
+          <select id="sales-type-select" class="app-select" style="min-width: 130px; font-size: 11px; padding: 4px 8px;">
+            <option value="">All Typologies</option>
+          </select>
+          <select id="sales-status-select" class="app-select" style="min-width: 110px; font-size: 11px; padding: 4px 8px;">
+            <option value="">All Statuses</option>
+            <option value="available">Available</option>
+            <option value="reserved">Reserved</option>
+            <option value="sold">Sold</option>
+            <option value="blocked">Blocked</option>
+            <option value="no_status">No status</option>
+          </select>
+          <input id="sales-min-area" type="number" placeholder="Min Area" style="width: 80px; background: var(--bg-input); color: #fff; border: 1px solid var(--border-color); border-radius: 4px; padding: 4px 6px; font-size: 11px;" />
+          <input id="sales-max-area" type="number" placeholder="Max Area" style="width: 80px; background: var(--bg-input); color: #fff; border: 1px solid var(--border-color); border-radius: 4px; padding: 4px 6px; font-size: 11px;" />
+          
+          <div id="sales-price-filter-group" style="display: flex; align-items: center; gap: 4px;">
+            <input id="sales-min-price" type="number" placeholder="Min Price" style="width: 85px; background: var(--bg-input); color: #fff; border: 1px solid var(--border-color); border-radius: 4px; padding: 4px 6px; font-size: 11px;" />
+            <input id="sales-max-price" type="number" placeholder="Max Price" style="width: 85px; background: var(--bg-input); color: #fff; border: 1px solid var(--border-color); border-radius: 4px; padding: 4px 6px; font-size: 11px;" />
+          </div>
+
+          <button id="sales-reset-filter-btn" class="app-btn" style="padding: 4px 8px; font-size: 11px;">Reset</button>
+        </div>
+
+        <div id="sales-preview-banner" style="display: none; margin-top: 8px; padding: 6px 10px; border-radius: 6px; background: rgba(56, 189, 248, 0.15); border: 1px solid #38bdf8; color: #7dd3fc; font-size: 12px;">
+          PREVIEW – statuses from the selected file are shown but NOT saved. <button id="sales-preview-clear-btn" class="link-btn">Clear preview</button>
+        </div>
+
+        <!-- Main Body: Stacking Plan + Unit Detail Card -->
+        <div id="sales-main-body" style="flex: 1; display: flex; flex-direction: column; gap: 10px; overflow: hidden; margin-top: 10px;">
+          <!-- 2D Interactive Stacking Plan -->
+          <div style="flex: 1; display: flex; flex-direction: column; overflow: hidden;">
+            <div style="font-size: 12px; font-weight: 600; color: #e2e8f0; margin-bottom: 6px; display: flex; justify-content: space-between;">
+              <span>🏢 Stacking Plan (Click unit cell to frame & select)</span>
+              <span style="font-size: 11px; color: #64748b;">Top floor → Ground floor</span>
+            </div>
+            <div id="sales-stacking-plan-container" style="flex: 1; overflow-y: auto; overflow-x: auto; background: rgba(15, 23, 42, 0.4); border: 1px solid var(--border-color); border-radius: 6px; padding: 8px;">
+              <div style="text-align: center; color: #64748b; padding: 32px;">Loading stacking plan...</div>
+            </div>
+          </div>
+
+          <!-- Unit Detail Card (Popup/Panel) -->
+          <div id="sales-unit-card" style="background: #0f172a; max-height: 45%; border: 1px solid var(--border-color); border-radius: 6px; padding: 14px; display: none; flex-direction: column; gap: 10px; overflow-y: auto;">
+            <div style="display: flex; justify-content: space-between; align-items: flex-start; border-bottom: 1px solid var(--border-color); padding-bottom: 8px;">
+              <div>
+                <div id="sales-card-key" style="font-size: 16px; font-weight: 700; color: #fff;">--</div>
+                <div id="sales-card-type" style="font-size: 12px; color: #94a3b8;">--</div>
+              </div>
+              <span id="sales-card-status" class="badge" style="background: #22c55e; color: #fff; padding: 3px 8px; font-size: 11px;">AVAILABLE</span>
+            </div>
+
+            <div style="font-size: 12px; color: #cbd5e1; display: flex; flex-direction: column; gap: 6px;">
+              <div><strong>Location:</strong> <span id="sales-card-location">--</span></div>
+              <div><strong>Areas:</strong> <span id="sales-card-areas">--</span></div>
+              <div id="sales-card-price-row" style="display: flex; justify-content: space-between;"><strong>Price:</strong> <span id="sales-card-price" style="color: #4ade80; font-weight: 600;">--</span></div>
+              <div id="sales-card-view-row" style="display: flex; justify-content: space-between;"><strong>View:</strong> <span id="sales-card-view">--</span></div>
+              <div id="sales-card-notes-row" style="display: flex; flex-direction: column; gap: 2px;"><strong>Notes:</strong> <span id="sales-card-notes" style="color: #94a3b8; font-style: italic;">--</span></div>
+              <div style="background: rgba(30, 41, 59, 0.6); padding: 6px; border-radius: 4px; font-size: 11px; color: #38bdf8; margin-top: 4px;">
+                <strong>Source:</strong> <span id="sales-card-source-note">--</span>
+              </div>
+              <div id="sales-card-sun-row" style="background: rgba(30, 41, 59, 0.6); padding: 6px 8px; border-radius: 4px; font-size: 11px; display: flex; flex-direction: column; gap: 4px; margin-top: 2px; border: 1px solid rgba(253, 224, 71, 0.2);">
+                <div style="display: flex; justify-content: space-between; align-items: center;">
+                  <span id="sales-card-sun-hours" style="color: #fde047; font-weight: 600;">☀️ calculating…</span>
+                  <button id="sales-card-sun-refresh-btn" class="app-btn app-btn-sm" style="padding: 1px 6px; font-size: 11px; min-width: 22px;" title="Recalculate sun hours">↻</button>
+                </div>
+                <div style="display: flex; align-items: center; justify-content: space-between; gap: 6px;">
+                  <label for="sales-card-sun-date" style="color: #94a3b8; font-size: 10px;">Date:</label>
+                  <input type="date" id="sales-card-sun-date" class="app-text-input" style="padding: 2px 4px; font-size: 10px; background: #0f172a; color: #fff; border: 1px solid #334155; border-radius: 3px;" />
+                </div>
+              </div>
+            </div>
+
+            <div style="display: flex; gap: 6px; margin-top: 10px;">
+              <button id="sales-card-fly-btn" class="app-btn app-btn-primary" style="flex: 1; font-size: 11px; padding: 6px;">🔍 Fly to in 3D</button>
+              <button id="sales-card-share-btn" class="app-btn" style="flex: 1; font-size: 11px; padding: 6px;">🔗 Copy Link</button>
+              <button id="sales-card-walk-btn" class="app-btn" style="flex: 1; font-size: 11px; padding: 6px;" title="Stand inside this unit at eye level and walk around">🚶 Walk in</button>
+            </div>
+            <div style="display: flex; gap: 6px;">
+              <button id="sales-card-fly-unit-btn" class="app-btn" style="flex: 1; font-size: 11px; padding: 6px; background: #7c2d12; border-color: #9a3412;" title="Cinematic drone flight to this unit, ending inside it">🎬 Fly to unit</button>
+              <button id="sales-card-record-btn" class="app-btn" style="flex: 1; font-size: 11px; padding: 6px;" title="Fly to the unit and save the flight as a video file on this computer">🎥 Record video</button>
+            </div>
+            <button id="sales-card-close-btn" class="app-btn" style="font-size: 11px; padding: 4px; margin-top: 4px;">Close Card</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- M1 Executive Management Dashboard Modal -->
+    <div id="progress-modal" class="sales-dock" style="display: none;">
+      <div class="modal-card" style="display: flex; flex-direction: column; height: 100%;">
+        <div class="modal-header" style="border-bottom: 1px solid var(--border-color);">
+          <h3 style="margin: 0; font-size: 15px; font-weight: 600; color: #fff;">🏗️ Construction 4D</h3>
+          <button id="close-progress-btn" class="modal-close-btn" aria-label="Close">×</button>
+        </div>
+        <div style="overflow-y: auto; padding: 10px 12px; display: flex; flex-direction: column; gap: 10px; font-size: 12px; color: #e2e8f0;">
+          <div id="progress-edit-row" style="display: flex; flex-wrap: wrap; gap: 6px; align-items: center;">
+            <a id="progress-template-link" class="app-btn app-btn-sm" href="#" style="font-size: 11px; padding: 3px 8px; text-decoration: none; color: #e2e8f0;" title="Excel with one row per building × level × category, ready for dates">📄 Template</a>
+            <input id="progress-file-input" type="file" accept=".xlsx,.xls,.csv" style="font-size: 11px; max-width: 190px;" />
+            <label style="font-size: 11px; color: #94a3b8;">Data date <input id="progress-data-date" type="date" class="app-select" style="font-size: 11px; padding: 2px 4px;" /></label>
+            <button id="progress-preview-btn" class="app-btn app-btn-sm" style="font-size: 11px; padding: 3px 8px;">Preview</button>
+            <button id="progress-commit-btn" class="app-btn app-btn-sm app-btn-primary" style="font-size: 11px; padding: 3px 8px;">Import</button>
+            <button id="progress-preview-3d-btn" class="app-btn app-btn-sm" style="font-size: 11px; padding: 3px 8px; display: none;" title="Show the previewed programme in 3D without saving it">👁 Preview in 3D</button>
+          </div>
+          <div id="progress-preview-banner" style="display: none; background: #78350f; color: #fde68a; padding: 5px 8px; border-radius: 5px;">Preview — this programme is <b>not saved</b>. Click Import to keep it.</div>
+          <div id="progress-status" style="color: #94a3b8; min-height: 16px;"></div>
+          <div id="progress-empty" class="empty-state" style="display: none;">No programme yet. Download the <b>Template</b> (one row per building × level × category), fill the planned and actual dates, or import a Primavera P6 / MS Project export (Activity ID, Start, Finish, Actual Start, Actual Finish, % Complete, plus Building / Level / Category or GlobalIds).</div>
+          <div id="progress-body" style="display: none; flex-direction: column; gap: 10px;">
+            <div id="progress-file-label" style="color: #94a3b8;"></div>
+            <div style="display: flex; gap: 6px; align-items: center; flex-wrap: wrap;">
+              <select id="progress-mode-select" class="app-select" style="font-size: 11px; padding: 3px 6px;">
+                <option value="actual">Actual (as built)</option>
+                <option value="planned">Planned</option>
+              </select>
+              <button id="progress-play-btn" class="app-btn app-btn-sm" style="font-size: 11px; padding: 3px 8px;">▶ Play</button>
+              <button id="progress-today-btn" class="app-btn app-btn-sm" style="font-size: 11px; padding: 3px 8px;" title="Jump to the programme's data date">Data date</button>
+              <b id="progress-date-label" style="font-family: monospace;"></b>
+            </div>
+            <input id="progress-date-slider" type="range" step="1" style="width: 100%;" aria-label="Programme date" />
+            <div id="progress-legend" style="display: flex; flex-wrap: wrap; gap: 8px;"></div>
+            <div id="progress-overall" style="font-size: 13px;"></div>
+            <div id="progress-scurve"></div>
+            <table class="progress-table" style="width: 100%; border-collapse: collapse;">
+              <thead><tr><th>Building</th><th>Planned</th><th>Actual</th><th>Delayed</th></tr></thead>
+              <tbody id="progress-buildings"></tbody>
+            </table>
+            <div style="font-weight: 600;">Delayed activities</div>
+            <ul id="progress-delayed" style="margin: 0; padding-left: 16px; display: flex; flex-direction: column; gap: 3px;"></ul>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div id="dashboard-modal" class="sales-dock" style="display: none;">
+      <div class="modal-card" style="display: flex; flex-direction: column; height: 100%;">
+        <div class="modal-header" style="padding-bottom: 8px; border-bottom: 1px solid var(--border-color);">
+          <div style="display: flex; align-items: center; justify-content: space-between; width: 100%;">
+            <div style="display: flex; align-items: center; gap: 8px;">
+              <h3 style="margin: 0; font-size: 15px; font-weight: 600; color: #fff;">📊 Management KPI Dashboard</h3>
+              <button id="kpi-take-snapshot-btn" class="app-btn app-btn-sm app-btn-primary" style="font-size: 11px; padding: 3px 8px;" title="Save point-in-time KPI snapshot">📸 Take Snapshot</button>
+            </div>
+            <div style="display: flex; align-items: center; gap: 6px;">
+              <a id="kpi-export-excel-btn" class="app-btn app-btn-sm" style="font-size: 11px; padding: 3px 8px; text-decoration: none;" href="#" target="_blank" download>📊 Excel</a>
+              <a id="kpi-export-pdf-btn" class="app-btn app-btn-sm" style="font-size: 11px; padding: 3px 8px; text-decoration: none;" href="#" target="_blank" download>📄 PDF</a>
+              <button id="close-dashboard-btn" class="modal-close-btn" style="margin-left: 6px;" aria-label="Close">×</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Filter bar -->
+        <div style="display: flex; align-items: center; gap: 8px; padding: 8px 12px; background: rgba(15, 23, 42, 0.6); border-bottom: 1px solid var(--border-color); flex-shrink: 0; flex-wrap: wrap;">
+          <select id="kpi-tower-select" class="app-select" style="min-width: 170px; font-size: 11px; padding: 4px 8px;">
+            <option value="">All Towers & Buildings</option>
+          </select>
+          <select id="kpi-storey-select" class="app-select" style="min-width: 120px; font-size: 11px; padding: 4px 8px;">
+            <option value="">All Levels</option>
+          </select>
+          <button id="kpi-reset-filter-btn" class="app-btn app-btn-sm" style="font-size: 11px; padding: 4px 8px;">Reset Filter</button>
+        </div>
+
+        <div class="modal-body" style="flex: 1; overflow-y: auto; padding: 12px; display: flex; flex-direction: column; gap: 14px;">
+          <!-- 1. Top Metric Cards Grid -->
+          <div style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px;">
+            <!-- Units Card -->
+            <div style="background: rgba(30, 41, 59, 0.5); border: 1px solid var(--border-color); border-radius: 6px; padding: 10px;">
+              <div style="font-size: 11px; color: #94a3b8; font-weight: 500; text-transform: uppercase;">Total Units</div>
+              <div style="display: flex; align-items: baseline; gap: 8px; margin-top: 4px;">
+                <span id="kpi-total-units" style="font-size: 20px; font-weight: 700; color: #f8fafc;">0</span>
+                <span style="font-size: 11px; color: #22c55e;"><strong id="kpi-avail-units">0</strong> avail</span>
+              </div>
+              <div style="font-size: 10px; color: #64748b; margin-top: 2px;">Saleable: <span id="kpi-saleable-area" style="color: #cbd5e1;">0 m²</span></div>
+            </div>
+
+            <!-- Sales Progress Card -->
+            <div style="background: rgba(30, 41, 59, 0.5); border: 1px solid var(--border-color); border-radius: 6px; padding: 10px;">
+              <div style="font-size: 11px; color: #94a3b8; font-weight: 500; text-transform: uppercase;">Sales Progress</div>
+              <div style="display: flex; align-items: baseline; gap: 8px; margin-top: 4px;">
+                <span id="kpi-sold-pct" style="font-size: 20px; font-weight: 700; color: #38bdf8;">0%</span>
+                <span id="kpi-sold-units" style="font-size: 11px; color: #94a3b8;">0 sold</span>
+              </div>
+              <div style="width: 100%; height: 6px; background: rgba(255,255,255,0.1); border-radius: 3px; overflow: hidden; margin-top: 6px;">
+                <div id="kpi-sold-bar" style="width: 0%; height: 100%; background: #38bdf8; transition: width 0.3s;"></div>
+              </div>
+            </div>
+
+            <!-- Commercial Value Card (viewer hidden) -->
+            <div id="kpi-value-card" style="background: rgba(30, 41, 59, 0.5); border: 1px solid var(--border-color); border-radius: 6px; padding: 10px; grid-column: span 2; display: flex; flex-direction: column;">
+              <div style="font-size: 11px; color: #94a3b8; font-weight: 500; text-transform: uppercase;">Portfolio Commercial Value</div>
+              <div style="display: flex; align-items: baseline; gap: 8px; margin-top: 4px;">
+                <span id="kpi-total-value" style="font-size: 20px; font-weight: 700; color: #10b981;">--</span>
+              </div>
+            </div>
+
+            <!-- Gross Areas (Revit Areas vs Rooms) -->
+            <div style="background: rgba(30, 41, 59, 0.5); border: 1px solid var(--border-color); border-radius: 6px; padding: 10px;">
+              <div style="font-size: 11px; color: #94a3b8; font-weight: 500; text-transform: uppercase;">Revit Areas (GFA)</div>
+              <div id="kpi-gfa-area" style="font-size: 13px; font-weight: 600; color: #f8fafc; margin-top: 4px;">0 m²</div>
+              <div style="font-size: 9.5px; color: #64748b; margin-top: 2px;">Gross area schemes</div>
+            </div>
+
+            <div style="background: rgba(30, 41, 59, 0.5); border: 1px solid var(--border-color); border-radius: 6px; padding: 10px;">
+              <div style="font-size: 11px; color: #94a3b8; font-weight: 500; text-transform: uppercase;">Model Rooms Area</div>
+              <div id="kpi-rooms-area" style="font-size: 13px; font-weight: 600; color: #f8fafc; margin-top: 4px;">0 m²</div>
+              <div style="font-size: 9.5px; color: #64748b; margin-top: 2px;">Architectural spaces</div>
+            </div>
+
+            <!-- Health & Quality -->
+            <div style="background: rgba(30, 41, 59, 0.5); border: 1px solid var(--border-color); border-radius: 6px; padding: 10px; grid-column: span 2;">
+              <div style="display: flex; justify-content: space-between; align-items: center;">
+                <div style="font-size: 11px; color: #94a3b8; font-weight: 500; text-transform: uppercase;">BIM Quality & Health</div>
+                <div id="kpi-health-score" style="font-size: 15px; font-weight: 700; color: #22c55e;">100 / 100</div>
+              </div>
+              <div id="kpi-open-issues" style="font-size: 11px; color: #94a3b8; margin-top: 2px;">0 active issues</div>
+            </div>
+          </div>
+
+          <!-- 2. Data Completeness & Gaps Callout -->
+          <div id="kpi-data-gaps-box" style="background: rgba(245, 158, 11, 0.08); border: 1px solid rgba(245, 158, 11, 0.3); border-radius: 6px; padding: 10px;"></div>
+
+          <!-- 3. Tower Drill-Down Breakdown Table -->
+          <div>
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
+              <span style="font-size: 12px; font-weight: 600; color: #e2e8f0;">Tower Breakdown (Click row to isolate & frame in 3D)</span>
+            </div>
+            <div style="max-height: 220px; overflow-y: auto; border: 1px solid var(--border-color); border-radius: 6px; background: rgba(15, 23, 42, 0.5);">
+              <table style="width: 100%; border-collapse: collapse; font-size: 11px;">
+                <thead style="position: sticky; top: 0; background: #1e293b; z-index: 1;">
+                  <tr style="border-bottom: 1px solid var(--border-color); text-align: right; color: #94a3b8;">
+                    <th style="padding: 6px 8px; text-align: left;">Tower</th>
+                    <th style="padding: 6px 8px;">Units</th>
+                    <th style="padding: 6px 8px;">Area</th>
+                    <th style="padding: 6px 8px; color: #22c55e;">Avail</th>
+                    <th style="padding: 6px 8px; color: #3b82f6;">Sold</th>
+                    <th style="padding: 6px 8px; color: #6b7280;">Block</th>
+                    <th style="padding: 6px 8px;">Sold %</th>
+                  </tr>
+                </thead>
+                <tbody id="kpi-towers-table-body">
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- 4. Historical Trend Chart -->
+          <div>
+            <div style="font-size: 12px; font-weight: 600; color: #e2e8f0; margin-bottom: 6px;">Sales Trend (% Sold Over Snapshots)</div>
+            <div id="kpi-trend-container" style="background: rgba(15, 23, 42, 0.5); border: 1px solid var(--border-color); border-radius: 6px; min-height: 70px; display: flex; align-items: center;">
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Availability Matrix Modal -->
+    <div id="availability-modal" class="modal-backdrop" style="display: none;">
+      <div class="modal-card" style="max-width: 900px; max-height: 85vh; display: flex; flex-direction: column;">
+        <div class="modal-header">
+          <h3 style="margin: 0; font-size: 15px; font-weight: 600; color: #fff;">📊 Availability Matrix</h3>
+          <div style="display: flex; align-items: center; gap: 8px;">
+            <a id="availability-export-btn" class="app-btn app-btn-primary" style="padding: 4px 10px; font-size: 12px; text-decoration: none;" href="#" target="_blank">📥 Export Excel</a>
+            <button id="close-avail-btn" class="modal-close-btn" aria-label="Close">×</button>
+          </div>
+        </div>
+        <div style="flex: 1; overflow-y: auto; margin-top: 10px;">
+          <table style="width: 100%; border-collapse: collapse; font-size: 12px;">
+            <thead>
+              <tr style="border-bottom: 1px solid var(--border-color); text-align: left; color: #94a3b8;">
+                <th style="padding: 6px;">Building / Tower</th>
+                <th style="padding: 6px;">Typology</th>
+                <th style="padding: 6px; text-align: right; color: #22c55e;">Available</th>
+                <th style="padding: 6px; text-align: right; color: #f59e0b;">Reserved</th>
+                <th style="padding: 6px; text-align: right; color: #3b82f6;">Sold</th>
+                <th style="padding: 6px; text-align: right; color: #6b7280;">Blocked</th>
+                <th style="padding: 6px; text-align: right; color: #e2e8f0;">No status</th>
+                <th style="padding: 6px; text-align: right; color: #fff;">Total</th>
+                <th style="padding: 6px; text-align: right;">Internal Area</th>
+                <th style="padding: 6px; text-align: right;">Total Area</th>
+              </tr>
+            </thead>
+            <tbody id="availability-table-body">
+              <tr><td colspan="9" style="padding: 24px; text-align: center; color: #64748b;">Loading matrix...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- Commercial Import Modal -->
+    <div id="commercial-import-modal" class="modal-backdrop" style="display: none;">
+      <div class="modal-card" style="max-width: 580px;">
+        <div class="modal-header">
+          <h3 style="margin: 0; font-size: 15px; font-weight: 600; color: #fff;">📥 Commercial Data Import</h3>
+          <button id="close-commercial-btn" class="modal-close-btn" aria-label="Close">×</button>
+        </div>
+        <div style="margin-top: 10px; font-size: 12px; color: #cbd5e1;">
+          Upload a CSV or Excel file containing commercial statuses and prices (columns: <code>unit_key, status, price, view, notes</code>).
+        </div>
+        <div style="margin-top: 12px; display: flex; gap: 8px;">
+          <button id="commercial-preview-btn" class="app-btn app-btn-primary" style="flex: 1;">🔍 Preview (In-Memory)</button>
+          <button id="commercial-commit-btn" class="app-btn" style="flex: 1; background: #059669; border-color: #047857;">💾 Commit to DB</button>
+        </div>
+        <div id="commercial-import-report" style="margin-top: 12px; max-height: 260px; overflow-y: auto;"></div>
+      </div>
+    </div>
+
+    <!-- Design Options Studio link (REA Spacio is a separate local app; nothing is proxied through this server) -->
+    <div id="design-options-modal" class="modal-backdrop" style="display: none;">
+      <div class="modal-card" style="max-width: 720px;">
+        <div class="modal-header">
+          <div style="display: flex; align-items: center; gap: 10px;">
+            <h3 style="margin: 0; font-size: 15px; font-weight: 600; color: #fff;">Design Options Studio</h3>
+            <span class="badge" style="background: #1e293b; color: #38bdf8; font-size: 11px;">REA Spacio</span>
+          </div>
+          <button id="close-design-options-btn" class="modal-close-btn" aria-label="Close">&times;</button>
+        </div>
+        <div style="padding: 4px 0 10px; color: #cbd5e1; font-size: 13px; line-height: 1.6;">
+          Generate and compare early-stage massing options in the separate local studio, then bring the chosen option
+          back to Masterplan Twin as IFC and Excel.
+        </div>
+        <div id="design-studio-status" data-state="idle" style="margin: 6px 0 12px; padding: 10px 12px; border: 1px solid #334155; border-radius: 8px; background: #0f172a; color: #94a3b8; font-size: 12px;">
+          Checking studio configuration...
+        </div>
+        <div id="design-studio-url" style="margin: -4px 0 12px; color: #64748b; font-size: 11px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace;"></div>
+        <div style="display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 16px;">
+          <a id="open-design-studio-btn" class="app-btn app-btn-primary" href="#" target="_blank" rel="noopener noreferrer" style="text-decoration: none; padding: 7px 14px;">Open Design Options Studio &nearr;</a>
+          <button id="test-design-studio-btn" class="app-btn" style="padding: 7px 14px;">Test connection</button>
+          <button id="design-studio-upload-btn" class="app-btn" style="padding: 7px 14px;" title="Choose an IFC exported from the studio">Upload exported IFC</button>
+        </div>
+        <div style="display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 14px;">
+          <div style="padding: 10px; border: 1px solid #1e293b; border-radius: 8px; background: rgba(30, 41, 59, 0.45);"><div style="color:#38bdf8;font-weight:700;font-size:12px;">1</div><div style="color:#e2e8f0;font-size:12px;margin-top:4px;">Set the plot and brief</div><div style="color:#64748b;font-size:11px;margin-top:4px;">Boundary, NSA/GFA, height, use and setbacks.</div></div>
+          <div style="padding: 10px; border: 1px solid #1e293b; border-radius: 8px; background: rgba(30, 41, 59, 0.45);"><div style="color:#38bdf8;font-weight:700;font-size:12px;">2</div><div style="color:#e2e8f0;font-size:12px;margin-top:4px;">Generate options</div><div style="color:#64748b;font-size:11px;margin-top:4px;">Create and compare massing alternatives.</div></div>
+          <div style="padding: 10px; border: 1px solid #1e293b; border-radius: 8px; background: rgba(30, 41, 59, 0.45);"><div style="color:#38bdf8;font-weight:700;font-size:12px;">3</div><div style="color:#e2e8f0;font-size:12px;margin-top:4px;">Export the choice</div><div style="color:#64748b;font-size:11px;margin-top:4px;">Download IFC and the Excel metric sheet.</div></div>
+          <div style="padding: 10px; border: 1px solid #1e293b; border-radius: 8px; background: rgba(30, 41, 59, 0.45);"><div style="color:#38bdf8;font-weight:700;font-size:12px;">4</div><div style="color:#e2e8f0;font-size:12px;margin-top:4px;">Bring it back</div><div style="color:#64748b;font-size:11px;margin-top:4px;">Upload the IFC here for masterplan review.</div></div>
+        </div>
+        <div style="font-size: 11px; color: #64748b; line-height: 1.5;">
+          The studio is optional and runs separately at <span style="color:#94a3b8;">127.0.0.1:8777</span> by default. Set
+          <span style="font-family: ui-monospace, SFMono-Regular, Menlo, monospace; color:#94a3b8;">MT_DESIGN_STUDIO_URL</span>
+          if it runs on another port or office host. This link does not transfer project data automatically.
+        </div>
+      </div>
+    </div>
+
+    <script type="module" src="/src/main.ts"></script>
+    <div id="help-overlay" class="help-overlay" role="dialog" aria-modal="true" aria-labelledby="help-title">
+      <div class="help-card">
+        <h3 id="help-title">Keyboard shortcuts</h3>
+        <table>
+          <tr><td><kbd>F</kbd></td><td>Fit all models in view</td></tr>
+          <tr><td><kbd>T</kbd></td><td>Top view</td></tr>
+          <tr><td><kbd>/</kbd></td><td>Search spaces, storeys and models</td></tr>
+          <tr><td><kbd>Esc</kbd></td><td>Close menu or dialog, otherwise clear the selection</td></tr>
+          <tr><td><kbd>H</kbd></td><td>Hide the selected element</td></tr>
+          <tr><td><kbd>I</kbd></td><td>Isolate: show only the selected element's type</td></tr>
+          <tr><td><kbd>Shift</kbd>+<kbd>H</kbd></td><td>Show everything again</td></tr>
+          <tr><td><kbd>M</kbd></td><td>Open / close the measure tool</td></tr>
+          <tr><td><kbd>S</kbd></td><td>Open / close the section tool</td></tr>
+          <tr><td><kbd>?</kbd></td><td>Show / hide this help</td></tr>
+        </table>
+        <div style="margin-top: 14px; text-align: right;"><button id="close-help-btn" class="app-btn">Close</button></div>
+      </div>
+    </div>
+  </body>
+</html>

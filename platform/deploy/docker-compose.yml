@@ -1,0 +1,63 @@
+# The web platform on one server (or as a template for a managed host):
+#   account.<domain>  -> account service
+#   spacio.<domain>   -> REA Spacio (hosted mode)
+#   twin.<domain>     -> Masterplan Twin (hosted mode)
+# Caddy terminates HTTPS with automatic certificates. Secrets come from .env (never committed).
+services:
+  caddy:
+    image: caddy:2.8
+    ports: ["80:80", "443:443"]
+    volumes: ["./Caddyfile:/etc/caddy/Caddyfile:ro", "caddy_data:/data"]
+    environment: [DOMAIN]
+    depends_on: [account, spacio, twin]
+    restart: unless-stopped
+
+  db:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: rea
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD}
+      POSTGRES_DB: rea
+    volumes: ["pg_data:/var/lib/postgresql/data"]
+    restart: unless-stopped
+
+  account:
+    build: ../account
+    env_file: .env
+    environment:
+      BASE_URL: https://account.${DOMAIN}
+      APP_ORIGINS: https://spacio.${DOMAIN},https://twin.${DOMAIN}
+      COOKIE_DOMAIN: .${DOMAIN}
+      APP_INTERNAL_URLS: http://spacio:8080,http://twin:8000
+      DATABASE_URL: postgresql+psycopg://rea:${POSTGRES_PASSWORD}@db:5432/rea
+      TRUST_PROXY: "true"
+    depends_on: [db]
+    restart: unless-stopped
+
+  spacio:
+    build: { context: ../../../rea_spacio, dockerfile: ../masterplan_twin/platform/deploy/spacio.Dockerfile }
+    environment:
+      SPACIO_HOSTED: "1"
+      SPACIO_PUBLIC_ORIGIN: https://spacio.${DOMAIN}
+      ACCOUNT_URL: https://account.${DOMAIN}
+      ACCOUNT_INTERNAL_URL: http://account:8080
+      ACCOUNT_SERVICE_KEY: ${SERVICE_KEY:?set SERVICE_KEY}
+      SPACIO_DATA_DIR: /data
+      PORT: "8080"
+    volumes: ["spacio_data:/data"]
+    restart: unless-stopped
+
+  twin:
+    build: { context: ../.., dockerfile: platform/deploy/twin.Dockerfile }
+    environment:
+      MT_HOSTED: "1"
+      MT_AUTH_ENABLED: "true"
+      MT_PUBLIC_ORIGIN: https://twin.${DOMAIN}
+      ACCOUNT_URL: https://account.${DOMAIN}
+      ACCOUNT_INTERNAL_URL: http://account:8080
+      ACCOUNT_SERVICE_KEY: ${SERVICE_KEY:?set SERVICE_KEY}
+      MT_DATA_DIR: /data
+    volumes: ["twin_data:/data"]
+    restart: unless-stopped
+
+volumes: { caddy_data: {}, pg_data: {}, spacio_data: {}, twin_data: {} }

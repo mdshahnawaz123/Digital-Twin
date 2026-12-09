@@ -1,0 +1,10 @@
+target-version = "py311"
+line-length = 120
+
+[lint]
+select = ["E", "F", "W"]
+ignore = ["E501"]
+
+[lint.per-file-ignores]
+"backend/alembic/*" = ["E402", "W291", "W293"]
+"backend/app/cli.py" = ["E402"]

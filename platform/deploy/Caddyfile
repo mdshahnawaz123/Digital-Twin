@@ -1,0 +1,12 @@
+account.{$DOMAIN} {
+	reverse_proxy account:8080
+}
+spacio.{$DOMAIN} {
+	reverse_proxy spacio:8080
+}
+twin.{$DOMAIN} {
+	reverse_proxy twin:8000
+	request_body {
+		max_size 2GB
+	}
+}

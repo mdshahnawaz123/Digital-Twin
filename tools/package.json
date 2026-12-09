@@ -1,0 +1,17 @@
+{
+  "name": "masterplan-twin-tools",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "convert": "node ifc2frag.mjs",
+    "ifc2frag": "node ifc2frag.mjs",
+    "test": "node --test tests/ifc_space_frag.test.mjs"
+  },
+  "dependencies": {
+    "@thatopen/fragments": "3.6.1",
+    "flatbuffers": "25.2.10",
+    "pako": "2.1.0",
+    "web-ifc": "0.0.79"
+  }
+}

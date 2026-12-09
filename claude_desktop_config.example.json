@@ -1,0 +1,15 @@
+{
+  "mcpServers": {
+    "masterplan-twin": {
+      "command": "python",
+      "args": [
+        "C:/3EH/masterplan_twin/mcp_server.py"
+      ],
+      "env": {
+        "MT_API_URL": "http://127.0.0.1:8810",
+        "MT_API_TOKEN": "",
+        "SPACIO_API_URL": "http://127.0.0.1:8777"
+      }
+    }
+  }
+}
