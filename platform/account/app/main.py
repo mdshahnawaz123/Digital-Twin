@@ -95,7 +95,7 @@ def create_app(settings: Optional[Settings] = None, http: Optional[httpx.AsyncCl
 
     def safe_next(url: Optional[str]) -> str:
         """Only back to this service or to one of the apps: never to another site."""
-        default = s.app_origins[0] + "/" if s.app_origins else "/"
+        default = "/"                                    # the home page with both apps
         if not url:
             return default
         if url.startswith("/") and not url.startswith("//") and "\\" not in url:
@@ -309,8 +309,7 @@ def create_app(settings: Optional[Settings] = None, http: Optional[httpx.AsyncCl
 
     @app.get("/billing/done", response_class=HTMLResponse)
     def billing_done():
-        first = apps_list()[0] if apps_list() else ("your account", "/")
-        return pages.message("Thank you", "Your subscription is being set up; it is usually active within a minute.", (f"Back to {first[0]}", first[1]))
+        return pages.message("Thank you", "Your subscription is being set up; it is usually active within a minute.", ("Back to your apps", "/"))
 
     @app.post("/webhooks/paddle")
     async def paddle_webhook(request: Request, db: DB = Depends(get_db)):

@@ -35,7 +35,7 @@ def test_next_never_leaves_our_sites(client, fake):
     for bad in ("https://evil.example.net/phish", "//evil.com/x", "javascript:alert(1)", "https://spacio.example.com.evil.net/", "/\\evil.com"):
         client.cookies.delete("rea_session")
         loc, _ = sign_in(client, fake, next_url=bad)
-        assert loc == SPACIO + "/", (bad, loc)
+        assert loc == "/", (bad, loc)   # falls back to the home page on our own site
     client.cookies.delete("rea_session")
     assert sign_in(client, fake, next_url="/")[0] == "/"
 
@@ -150,3 +150,12 @@ def test_settings_validation():
         create_app(make_settings(service_key="short"))
     with pytest.raises(RuntimeError):
         create_app(make_settings(app_origins=("http://spacio.example.com",)))
+
+
+def test_home_shows_both_apps_after_one_sign_in(client, fake):
+    """No destination given: sign-in lands on the home page, which opens both apps."""
+    loc, _ = sign_in(client, fake, next_url="")
+    assert loc == "/"
+    page = client.get("/").text
+    assert page.count('class="tile"') == 2
+    assert "Open REA Spacio" in page and "Open Masterplan Twin" in page and "Sign out of both apps" in page

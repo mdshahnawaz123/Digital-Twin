@@ -1,3 +1,7 @@
+# The main address opens the shared home page: one sign-in, both apps.
+{$DOMAIN} {
+	redir https://account.{$DOMAIN}/ 302
+}
 account.{$DOMAIN} {
 	reverse_proxy account:8080
 }
