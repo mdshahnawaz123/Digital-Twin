@@ -1,5 +1,5 @@
 #!/bin/bash
-# Paste this whole file into Oracle Cloud → Create instance → Advanced options → Management → "Paste cloud-init
+# Paste this whole file into Oracle Cloud > Create instance > Advanced options > Management > "Paste cloud-init
 # script". The server then installs the REA platform by itself on first boot (about 15-25 minutes), with HTTPS.
 #
 # Fill in the two lines below before pasting:
