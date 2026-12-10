@@ -155,6 +155,28 @@ a.qa:hover{border-color:var(--ink)}a.qa svg{flex:none;margin-top:2px}a.qa b{disp
 @media (prefers-reduced-motion:reduce){.iso .rise,.iso .draw,.iso .fade,.iso .floor,.bar i{animation:none;stroke-dashoffset:0;opacity:1;transform:none}.iso .sweep,.iso .sun{animation:none}}
 """
 
+from . import feature_art as fa
+
+STYLE += fa.CSS + """
+/* public front page and sign-in: dark drafting-table hero */
+.lhero{background:var(--ink);color:var(--paper);background-image:linear-gradient(rgba(242,244,243,.06) 1px,transparent 1px),linear-gradient(90deg,rgba(242,244,243,.06) 1px,transparent 1px),linear-gradient(rgba(242,244,243,.03) 1px,transparent 1px),linear-gradient(90deg,rgba(242,244,243,.03) 1px,transparent 1px);background-size:96px 96px,96px 96px,24px 24px,24px 24px}
+.lhero header.top .mark,.lhero .nav-link{color:var(--paper)}.lhero .nav-link:hover{color:#fff}
+.lhero .hero{padding:24px 0 64px}.lhero h1.big{color:var(--paper)}.lhero .lede{color:#b8c4c9}.lhero .note{color:#93a3aa}
+.lhero .btn.solid{background:var(--plot);border-color:var(--plot);color:var(--ink)}.lhero .btn.solid:hover{background:#f2c35b;border-color:#f2c35b}
+.lhero .btn.quiet{background:transparent;border-color:rgba(242,244,243,.35);color:var(--paper)}.lhero .btn.quiet:hover{border-color:var(--paper);color:var(--paper)}
+.pair{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 26px}.pair span{font-size:13.5px;border:1px solid rgba(242,244,243,.22);border-radius:999px;padding:4px 12px;color:#d7dfe2}
+.toolkit{padding:72px 0 24px}.toolkit>h2{font:600 clamp(28px,3.6vw,44px)/1.08 var(--display);letter-spacing:-.03em;margin:0 0 10px;max-width:22ch}
+.toolkit>p{color:var(--muted);margin:0 0 36px;max-width:40em}
+.stage{display:grid;grid-template-columns:minmax(0,1fr);gap:16px;margin:0 0 44px}
+.stage-head{display:flex;align-items:baseline;justify-content:space-between;gap:16px;flex-wrap:wrap;border-top:1.5px solid var(--ink);padding-top:16px}
+.stage-head h3{font:600 26px/1.1 var(--display);letter-spacing:-.02em;margin:0}.stage-head p{color:var(--muted);margin:0;font-size:15.5px}
+.stage-head b{color:var(--plot-ink)}
+.shell .side .skyline{max-width:520px;margin:12px 0}.side-list{list-style:none;padding:0;margin:0 0 18px;display:grid;gap:8px}
+.side-list li{color:#d7dfe2;font-size:15px;padding-left:22px;position:relative}.side-list li::before{content:"";position:absolute;left:2px;top:8px;width:8px;height:8px;border:1.5px solid var(--plot);transform:rotate(45deg)}
+.home-kit{margin:48px 0 0}
+@media (max-width:860px){.shell .side .skyline{display:none}}
+"""
+
 ICONS = {"google": "G", "microsoft": "⊞", "facebook": "f", "github": "⌥"}
 
 APP_TEXT = {"REA Spacio": "Test a plot: massing, floor plans, landscape and the numbers, then export to IFC, DXF and Excel.",
@@ -233,24 +255,26 @@ def landing(product: str, free: int) -> str:
     """Public front page for visitors who are not signed in."""
     start = f'<a class="btn solid" href="/login?next=%2F">Start with {free} free credits</a>'
     return page(f"{product}: plot feasibility and BIM review in one place", f"""
+<main><div class="lhero">
 {_public_header(product)}
-<main>
 <section class="hero wrap">
 <div><h1 class="big">From plot to built model, in one place.</h1>
-<p class="lede">REA Spacio tests what a plot can hold. Masterplan Twin reviews the BIM model once it is designed. One sign-in opens both, in your browser.</p>
-<div class="actions">{start}<a class="btn quiet" href="/pricing">View pricing</a></div>
-<p class="note">Sign in with Google, Microsoft, Facebook or GitHub. No password to create, no card needed to start.</p></div>
-<div>{site_plan()}</div>
+<p class="lede">Test what a plot can hold in REA Spacio, then review, build and hand over the BIM model in Masterplan Twin. One sign-in opens both, in your browser.</p>
+<div class="pair"><span>Feasibility and massing</span><span>Floor plans</span><span>BIM review</span><span>4D and 5D</span><span>Handover</span></div>
+<div class="actions">{start}<a class="btn quiet" href="#toolkit">See what you can do</a></div>
+<p class="note">Sign in with an account you already have. No password to create, no card needed to start.</p></div>
+<div>{_skyline()}</div>
+</section></div>
+<section class="toolkit wrap" id="toolkit"><h2>Everything from the first plot sketch to the handover pack</h2>
+<p>Two apps, one project. Start a concept in REA Spacio, send it to Masterplan Twin, and keep working on the same buildings as the design becomes a built asset.</p>
+<div class="stage"><div class="stage-head"><h3>Concept in REA Spacio</h3><p><b>Plot</b>: test what it can hold, before anyone draws in Revit.</p></div>
+{fa.cards(fa.SPACIO)}</div>
+<div class="stage"><div class="stage-head"><h3>Delivery in Masterplan Twin</h3><p><b>Model</b>: review, build, cost and hand over the BIM model.</p></div>
+{fa.cards(fa.TWIN)}</div>
 </section>
 <section class="film wrap"><h2>Both apps in 30 seconds</h2><p>From a plot outline to massing, floor plans and exports, then BIM review, 4D progress and asset handover.</p>
 <video src="/media/intro.mp4" poster="/media/intro-poster.jpg" autoplay muted loop playsinline controls preload="metadata"
 aria-label="Animation: a plot is drawn, blocks rise into 3D massing, floor plans and daylight are checked, the model is exported, then reviewed in Masterplan Twin with schedules, 4D progress and an asset record."></video></section>
-<section class="apps wrap" aria-label="The two apps">
-<div class="app"><h2>REA Spacio</h2><p>Early-stage feasibility for a plot, from outline to exportable massing.</p>
-<ul><li>Import a plot from GIS or draw it</li><li>Massing with live area, GFA and coverage</li><li>Floor plans fitted with your home sizes</li><li>Daylight, sun and landscape checks</li><li>Export to IFC, DXF, SVG and Excel</li></ul></div>
-<div class="app"><h2>Masterplan Twin</h2><p>Review and coordinate the design model with your team and clients.</p>
-<ul><li>Open IFC models in 3D in the browser</li><li>Schedules, quantities and BOQ exports</li><li>Cost and cash flow, 4D construction progress</li><li>Walk and fly-through reviews</li><li>Handover packs and COBie</li></ul></div>
-</section>
 <section class="steps"><div class="wrap"><h2>Start free, pay only when you need more</h2>
 <ol><li><b>Sign in once</b><span>Use an account you already have. The same sign-in works in both apps.</span></li>
 <li><b>Use {free} free credits</b><span>Credits are spent only on heavy work such as analyses, exports and model uploads. Viewing and editing are free.</span></li>
@@ -266,8 +290,11 @@ def choose(product: str, req_id: str, providers: list[tuple[str, str]], free: in
     buttons = "".join(f'<a class="provider" href="/auth/login/{escape(p)}?req={escape(req_id)}"><i>{ICONS.get(p, "•")}</i>Continue with {escape(label)}</a>'
                       for p, label in providers) or "<p>No sign-in providers are set up yet.</p>"
     return page(f"Sign in to {product}", f"""<div class="shell">
-<aside class="side"><a class="mark" href="/">{MARK}<span>{escape(product)}</span></a>{site_plan(dark=True)}
-<p>One account for REA Spacio and Masterplan Twin.</p></aside>
+<aside class="side"><a class="mark" href="/">{MARK}<span>{escape(product)}</span></a>{_skyline()}
+<div><ul class="side-list"><li>REA Spacio: plot, massing, floor plans, daylight, cost and IFC export</li>
+<li>Masterplan Twin: 3D BIM, schedules, BOQ, 4D and 5D, clashes, COBie handover</li>
+<li>Work moves from one app to the other on the same project</li></ul>
+<p>One account for REA Spacio and Masterplan Twin.</p></div></aside>
 <main><div class="panel"><h1>Sign in to REA Spacio and Masterplan Twin</h1>
 <p>One sign-in opens both apps. We never see or store your password. New accounts get {free} free credits to use in either app.</p>
 {buttons}<p class="fine">By continuing you agree to the <a href="/terms">Terms</a> and <a href="/privacy">Privacy Policy</a>.</p></div></main></div>
@@ -397,6 +424,10 @@ def account(product: str, st: dict, csrf: str, billing_ready: bool, apps: list[t
 <div>{_skyline()}</div></div></section>
 <div class="launch2">{doors}</div>
 <div class="quick">{''.join(quick)}</div>
+<section class="home-kit"><div class="stage"><div class="stage-head"><h3>What you can do in REA Spacio</h3><p>Open a card to start in the app.</p></div>
+{fa.cards(fa.SPACIO, url.get("REA Spacio"))}</div>
+<div class="stage"><div class="stage-head"><h3>What you can do in Masterplan Twin</h3><p>Open a card to start in the app.</p></div>
+{fa.cards(fa.TWIN, url.get("Masterplan Twin"))}</div></section>
 <section class="acct"><div><h2>Your account</h2><p class="who">{who}{(', ' + escape(u['email'])) if u['email'] and u['name'] else ''}</p>
 <dl class="facts"><div><dt>Plan</dt><dd>{plan}</dd></div><div><dt>Covers</dt><dd>REA Spacio and Masterplan Twin</dd></div></dl></div>
 <div class="stack">{billing}
