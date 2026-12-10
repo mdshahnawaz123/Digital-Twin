@@ -14,7 +14,32 @@ STYLE = """
 body{margin:0;background:var(--paper);color:var(--ink);font:400 17px/1.55 var(--text)}
 a{color:inherit}a:focus-visible,button:focus-visible{outline:3px solid var(--plot);outline-offset:3px;border-radius:6px}
 .wrap{width:min(1160px,100% - 32px);margin:0 auto}
-header.top{display:flex;align-items:center;justify-content:space-between;padding:22px 0}
+header.top{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:22px 0;flex-wrap:wrap}
+.nav-right{display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+.nav-link{text-decoration:none;font:600 15px/1 var(--text);color:var(--muted);padding:8px 4px}
+.nav-link:hover{color:var(--ink)}
+.foot-links{display:flex;flex-wrap:wrap;gap:18px;align-items:center}
+.foot-links a{text-decoration:none}.foot-links a:hover{color:var(--ink);text-decoration:underline}
+/* legal, pricing, contact */
+.doc{padding:24px 0 64px;max-width:820px}
+.doc h1{font:600 clamp(32px,4.5vw,48px)/1.08 var(--display);letter-spacing:-.03em;margin:0 0 12px}
+.doc h2{font:600 22px/1.2 var(--display);letter-spacing:-.015em;margin:32px 0 10px;padding-top:18px;border-top:1px solid var(--line)}
+.doc p,.doc li{color:var(--muted);max-width:68ch}
+.doc ul{padding-left:20px;margin:8px 0 16px}.doc li{margin:6px 0}
+.doc strong,.doc b{color:var(--ink)}
+.draft-banner{background:#fff8e6;border:1.5px solid var(--plot);color:var(--plot-ink);padding:12px 16px;border-radius:6px;margin:0 0 24px;font-size:14px;font-weight:600}
+.tbc{display:inline-block;background:#fff8e6;border:1px dashed var(--plot);color:var(--plot-ink);padding:1px 7px;border-radius:4px;font-size:14px;font-weight:600}
+.plan-grid{display:grid;grid-template-columns:1fr 1fr;gap:20px;margin:24px 0 32px}
+.plan-card{background:var(--sheet);border:1.5px solid var(--line);border-radius:8px;padding:28px;display:flex;flex-direction:column;gap:12px}
+.plan-card.featured{border-color:var(--ink)}
+.plan-card h2{margin:0;padding:0;border:0;font-size:24px}
+.price-tag{font:600 clamp(28px,3.6vw,40px)/1.1 var(--display);color:var(--ink);letter-spacing:-.02em}
+.price-sub{font-size:14px;color:var(--muted)}
+.credit-grid{display:grid;grid-template-columns:1fr 1fr;gap:24px;margin:16px 0}
+.credit-box{background:var(--sheet);border:1px solid var(--line);border-radius:6px;padding:20px}
+.credit-box h3{margin:0 0 8px;font:600 18px/1.2 var(--display);color:var(--ink)}
+.contact-card{background:var(--sheet);border:1.5px solid var(--line);border-radius:8px;padding:28px;margin:20px 0}
+@media (max-width:720px){.plan-grid,.credit-grid{grid-template-columns:1fr}}
 .mark{display:flex;align-items:center;gap:10px;text-decoration:none;font:600 20px/1 var(--display);letter-spacing:-.01em}
 .mark svg{display:block}
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:46px;padding:0 20px;border-radius:8px;border:1.5px solid var(--ink);background:transparent;color:var(--ink);
@@ -84,6 +109,50 @@ a.door h2{font:600 28px/1.1 var(--display);letter-spacing:-.02em;margin:6px 0 0}
 @media (max-width:860px){.hero,.local,.acct{grid-template-columns:1fr;gap:32px}.apps,.launch{grid-template-columns:1fr}
 .app,.app+.app{padding:32px 0;border-left:0}.app+.app{border-top:1px solid var(--line)}
 .steps ol{grid-template-columns:1fr;gap:28px}.shell{grid-template-columns:1fr}.shell .side{padding:28px 24px;gap:20px}.shell .side .plan{display:none}}
+
+/* ---------- home after sign-in: drafting-table hero, isometric animations (CSS/SVG only, no scripts) ---------- */
+.hhero{position:relative;overflow:hidden;background:var(--ink);color:var(--paper);border-radius:10px;margin:8px 0 28px;
+background-image:linear-gradient(rgba(242,244,243,.06) 1px,transparent 1px),linear-gradient(90deg,rgba(242,244,243,.06) 1px,transparent 1px),
+linear-gradient(rgba(242,244,243,.03) 1px,transparent 1px),linear-gradient(90deg,rgba(242,244,243,.03) 1px,transparent 1px);
+background-size:96px 96px,96px 96px,24px 24px,24px 24px}
+.hhero-in{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:24px;align-items:center;padding:40px 40px 32px}
+.hhero h1{font:600 clamp(34px,4.6vw,54px)/1.02 var(--display);letter-spacing:-.035em;margin:0 0 12px}
+.hhero p{color:#b8c4c9;margin:0 0 22px;max-width:34em}
+.meter{background:rgba(242,244,243,.08);border:1px solid rgba(242,244,243,.16);border-radius:8px;padding:16px 18px;max-width:420px}
+.meter-top{display:flex;justify-content:space-between;align-items:baseline;gap:12px;margin-bottom:10px}
+.meter-top b{font:600 28px/1 var(--display);letter-spacing:-.02em}.meter-top span{color:#b8c4c9;font-size:14px}
+.bar{height:10px;border-radius:5px;background:rgba(242,244,243,.14);overflow:hidden}
+.bar i{display:block;height:100%;background:linear-gradient(90deg,var(--plot),#f2c35b);border-radius:5px;transform-origin:left;animation:grow 1.4s .3s cubic-bezier(.2,.7,.2,1) both}
+.meter small{display:block;color:#93a3aa;margin-top:8px;font-size:13px}
+.skyline{width:100%;height:auto;display:block}
+.iso .rise{transform-box:fill-box;transform-origin:50% 100%;animation:rise 1s var(--d,0s) cubic-bezier(.2,.8,.2,1) both}
+.iso .draw{stroke-dasharray:1200;stroke-dashoffset:1200;animation:draw 1.8s var(--d,0s) cubic-bezier(.6,.1,.2,1) forwards}
+.iso .fade{animation:fadein .8s var(--d,0s) ease-out both}
+.iso .floor{animation:floorin .45s var(--d,0s) cubic-bezier(.2,.8,.2,1) both}
+.iso .sweep{animation:sweep 7s 4.6s ease-in-out infinite alternate;transform-box:view-box}
+.iso .sun{animation:sunarc 14s 1s linear infinite;transform-box:view-box;transform-origin:50% 100%}
+@keyframes rise{from{transform:scaleY(0);opacity:.2}to{transform:scaleY(1);opacity:1}}
+@keyframes draw{to{stroke-dashoffset:0}}
+@keyframes fadein{from{opacity:0}to{opacity:1}}
+@keyframes floorin{from{opacity:0;transform:translateY(-14px)}to{opacity:1;transform:none}}
+@keyframes sweep{from{transform:translateY(0)}to{transform:translateY(-92px)}}
+@keyframes sunarc{0%{transform:rotate(-58deg)}100%{transform:rotate(58deg)}}
+@keyframes grow{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+.launch2{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+.launch2 a.door{display:grid;grid-template-rows:auto auto 1fr auto;gap:8px;padding:0 0 26px;background:var(--sheet);border:1.5px solid var(--line);border-radius:10px;text-decoration:none;overflow:hidden}
+.launch2 a.door:hover{border-color:var(--ink)}.launch2 a.door:hover .go{background:var(--ink);color:var(--paper)}
+.launch2 a.door .art{background:#f7f9f8;border-bottom:1px solid var(--line);
+background-image:linear-gradient(var(--line) 1px,transparent 1px),linear-gradient(90deg,var(--line) 1px,transparent 1px);background-size:32px 32px;background-position:-1px -1px}
+.launch2 a.door .art svg{display:block;width:100%;height:auto}
+.launch2 a.door h2,.launch2 a.door p,.launch2 a.door .tags,.launch2 a.door .go{margin-left:28px;margin-right:28px}
+.launch2 a.door h2{font:600 28px/1.1 var(--display);letter-spacing:-.02em;margin-top:18px;margin-bottom:0}
+.launch2 a.door p{color:var(--muted);margin-top:0;margin-bottom:0;font-size:16px}
+.tags{display:flex;flex-wrap:wrap;gap:6px;align-content:start}.tags span{font-size:12.5px;color:var(--survey);border:1px solid var(--survey-soft);background:#f4f8f8;border-radius:999px;padding:3px 10px}
+.quick{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin:22px 0 0}
+a.qa{display:flex;gap:14px;align-items:flex-start;padding:16px 18px;border:1px solid var(--line);border-radius:8px;background:var(--sheet);text-decoration:none}
+a.qa:hover{border-color:var(--ink)}a.qa svg{flex:none;margin-top:2px}a.qa b{display:block;font-size:15.5px}a.qa span{color:var(--muted);font-size:14px}
+@media (max-width:900px){.hhero-in{grid-template-columns:1fr;padding:28px 22px}.launch2,.quick{grid-template-columns:1fr}}
+@media (prefers-reduced-motion:reduce){.iso .rise,.iso .draw,.iso .fade,.iso .floor,.bar i{animation:none;stroke-dashoffset:0;opacity:1;transform:none}.iso .sweep,.iso .sun{animation:none}}
 """
 
 ICONS = {"google": "G", "microsoft": "⊞", "facebook": "f", "github": "⌥"}
@@ -130,16 +199,46 @@ def _top(product: str, right: str) -> str:
     return f'<header class="top wrap"><a class="mark" href="/">{MARK}<span>{escape(product)}</span></a>{right}</header>'
 
 
+def _footer(product: str, extra: str = "") -> str:
+    links = (
+        '<nav class="foot-links" aria-label="Site links">'
+        '<a href="/pricing">Pricing</a>'
+        '<a href="/terms">Terms</a>'
+        '<a href="/refund-policy">Refund policy</a>'
+        '<a href="/privacy">Privacy</a>'
+        '<a href="/contact">Contact</a>'
+        + (extra if extra else "")
+        + "</nav>"
+    )
+    return f'<footer class="foot wrap"><span>{escape(product)}: REA Spacio and Masterplan Twin</span>{links}</footer>'
+
+
+def _val(value: str | int | None, label: str) -> str:
+    if value is None or str(value).strip() == "":
+        return f'<span class="tbc">To be completed by the owner ({escape(label)})</span>'
+    return escape(str(value).strip())
+
+
+def _draft_note(reviewed: bool) -> str:
+    if reviewed:
+        return ""
+    return '<div class="draft-banner" role="note">Draft: to be reviewed before taking payments.</div>'
+
+
+def _public_header(product: str) -> str:
+    return _top(product, '<div class="nav-right"><a class="nav-link" href="/pricing">Pricing</a><a class="btn quiet" href="/login?next=%2F">Sign in</a></div>')
+
+
 def landing(product: str, free: int) -> str:
     """Public front page for visitors who are not signed in."""
     start = f'<a class="btn solid" href="/login?next=%2F">Start with {free} free credits</a>'
     return page(f"{product}: plot feasibility and BIM review in one place", f"""
-{_top(product, '<a class="btn quiet" href="/login?next=%2F">Sign in</a>')}
+{_public_header(product)}
 <main>
 <section class="hero wrap">
 <div><h1 class="big">From plot to built model, in one place.</h1>
 <p class="lede">REA Spacio tests what a plot can hold. Masterplan Twin reviews the BIM model once it is designed. One sign-in opens both, in your browser.</p>
-<div class="actions">{start}</div>
+<div class="actions">{start}<a class="btn quiet" href="/pricing">View pricing</a></div>
 <p class="note">Sign in with Google, Microsoft, Facebook or GitHub. No password to create, no card needed to start.</p></div>
 <div>{site_plan()}</div>
 </section>
@@ -160,7 +259,7 @@ aria-label="Animation: a plot is drawn, blocks rise into 3D massing, floor plans
 <div><p>Save a project in your account to open it anywhere, or keep it only in this browser or in a folder on your computer. Projects kept locally never reach our servers.</p>
 <p>Payments are handled by Paddle. We never see your card details or your password.</p></div></section>
 </main>
-<footer class="foot wrap"><span>{escape(product)}: REA Spacio and Masterplan Twin</span><a href="/login?next=%2F">Sign in</a></footer>""")
+{_footer(product, '<a href="/login?next=%2F">Sign in</a>')}""")
 
 
 def choose(product: str, req_id: str, providers: list[tuple[str, str]], free: int) -> str:
@@ -171,33 +270,356 @@ def choose(product: str, req_id: str, providers: list[tuple[str, str]], free: in
 <p>One account for REA Spacio and Masterplan Twin.</p></aside>
 <main><div class="panel"><h1>Sign in to REA Spacio and Masterplan Twin</h1>
 <p>One sign-in opens both apps. We never see or store your password. New accounts get {free} free credits to use in either app.</p>
-{buttons}<p class="fine">By continuing you agree to the terms and privacy policy.</p></div></main></div>""")
+{buttons}<p class="fine">By continuing you agree to the <a href="/terms">Terms</a> and <a href="/privacy">Privacy Policy</a>.</p></div></main></div>
+{_footer(product)}""")
+
+
+
+# ---------- isometric drawing helpers for the home page (plain SVG, animated by CSS) ----------
+_C, _S = 0.866, 0.5
+
+
+def _iso(x: float, y: float, z: float = 0.0, ox: float = 0, oy: float = 0, k: float = 1.0) -> str:
+    return f"{ox + (x - y) * _C * k:.1f},{oy + (x + y) * _S * k - z * k:.1f}"
+
+
+def _block(x, y, w, d, h, ox, oy, k, top, left, right, stroke, cls="rise", delay=0.0) -> str:
+    """One extruded box: right face (x=x+w), left face (y=y+d), top. Animated with a CSS class and delay."""
+    P = lambda a, b, c: _iso(a, b, c, ox, oy, k)
+    x1, y1 = x + w, y + d
+    fr = f'{P(x1,y,0)} {P(x1,y1,0)} {P(x1,y1,h)} {P(x1,y,h)}'
+    fl = f'{P(x,y1,0)} {P(x1,y1,0)} {P(x1,y1,h)} {P(x,y1,h)}'
+    tp = f'{P(x,y,h)} {P(x1,y,h)} {P(x1,y1,h)} {P(x,y1,h)}'
+    return (f'<g class="{cls}" style="--d:{delay:.2f}s"><polygon points="{fr}" fill="{right}" stroke="{stroke}" stroke-width="1"/>'
+            f'<polygon points="{fl}" fill="{left}" stroke="{stroke}" stroke-width="1"/>'
+            f'<polygon points="{tp}" fill="{top}" stroke="{stroke}" stroke-width="1"/></g>')
+
+
+def _skyline() -> str:
+    """Dark hero: a plot drawn in saffron, then a small district rising block by block, with a sun moving along its arc."""
+    ox, oy, k = 330, 120, 3.1
+    plot = " ".join(_iso(a, b, 0, ox, oy, k) for a, b in ((0, 0), (78, -4), (84, 60), (6, 66)))
+    blocks = [(6, 4, 14, 12, 40), (24, 2, 12, 12, 26), (42, 0, 18, 12, 58), (64, 2, 12, 14, 22),
+              (8, 22, 12, 16, 18), (26, 20, 20, 14, 34), (52, 20, 12, 12, 46), (68, 22, 10, 16, 16),
+              (10, 44, 16, 14, 24), (32, 42, 14, 16, 70), (54, 40, 18, 14, 30)]
+    blocks.sort(key=lambda b: b[0] + b[1])
+    g = "".join(_block(x, y, w, d, h, ox, oy, k, "#26404c", "#1b2f39", "#2f5463", "#6f9aa6", delay=0.9 + i * 0.12)
+                for i, (x, y, w, d, h) in enumerate(blocks))
+    road = " ".join(_iso(a, b, 0, ox, oy, k) for a, b in ((-8, 70), (92, 64), (92, 72), (-8, 78)))
+    return f"""<svg class="skyline iso" viewBox="0 0 660 470" role="img" aria-label="A plot outline is drawn, then a district of buildings rises on it">
+<g class="sun"><circle cx="560" cy="90" r="14" fill="#e3a21a"/></g>
+<path d="M120 360 Q330 -40 600 300" fill="none" stroke="#e3a21a" stroke-opacity=".35" stroke-width="1.4" stroke-dasharray="4 8" class="fade" style="--d:.5s"/>
+<polygon points="{road}" fill="rgba(242,244,243,.05)"/>
+<polygon class="draw" points="{plot}" fill="rgba(227,162,26,.06)" stroke="#e3a21a" stroke-width="2.6" stroke-linejoin="round"/>
+{g}</svg>"""
+
+
+def _art_spacio() -> str:
+    """REA Spacio card: plot outline draws, setback appears, massing rises with a tower."""
+    ox, oy, k = 262, 78, 2.2
+    plot = " ".join(_iso(a, b, 0, ox, oy, k) for a, b in ((0, 0), (64, -2), (70, 46), (4, 50)))
+    setback = " ".join(_iso(a, b, 0, ox, oy, k) for a, b in ((5, 4), (60, 3), (65, 42), (9, 45)))
+    g = (_block(8, 6, 50, 14, 8, ox, oy, k, "#eef3f3", "#c9d6d7", "#dbe5e5", "#15232c", delay=1.5)
+         + _block(10, 26, 20, 14, 10, ox, oy, k, "#eef3f3", "#c9d6d7", "#dbe5e5", "#15232c", delay=1.75)
+         + _block(36, 24, 22, 16, 8, ox, oy, k, "#eef3f3", "#c9d6d7", "#dbe5e5", "#15232c", delay=1.9)
+         + _block(40, 6, 14, 12, 30, ox, oy, k, "#f7e7c1", "#e3a21a", "#efc566", "#15232c", delay=2.2))
+    return f"""<svg class="iso" viewBox="0 0 500 230" role="img" aria-label="Plot outline, setback line, then massing and a tower rising">
+<polygon class="draw" points="{plot}" fill="rgba(227,162,26,.07)" stroke="#e3a21a" stroke-width="2.4" stroke-linejoin="round"/>
+<polygon class="fade" style="--d:1.1s" points="{setback}" fill="none" stroke="#e3a21a" stroke-width="1.2" stroke-dasharray="6 6"/>
+{g}
+<g class="fade" style="--d:2.8s" font-family="Segoe UI,sans-serif" font-size="12" fill="#15232c"><text x="22" y="34">GFA</text><text x="22" y="52" font-size="17" font-weight="700">live</text>
+<text x="22" y="82">Coverage</text><text x="22" y="100" font-size="17" font-weight="700">checked</text></g></svg>"""
+
+
+def _art_twin() -> str:
+    """Masterplan Twin card: a BIM tower builds floor by floor (4D), then a section plane sweeps through it."""
+    ox, oy, k = 262, 102, 2.2
+    floors = []
+    for i in range(9):
+        z = i * 4.6
+        col = ("#9fb4bc", "#3c6a78", "#7fa0aa") if i % 3 else ("#c9d4d1", "#9fb4bc", "#b5c5c2")
+        floors.append(_block(22, 10, 26, 22, 3.8, ox, oy - z * k, k, col[0], col[1], col[2], "#15232c", cls="floor", delay=1.0 + i * 0.22))
+    podium = _block(10, 0, 50, 44, 6, ox, oy + 6 * k, k, "#eef3f3", "#c9d6d7", "#dbe5e5", "#15232c", delay=0.6)
+    plane = " ".join(_iso(a, b, 6, ox, oy + 6 * k, k) for a, b in ((4, -6), (66, -6), (66, 50), (4, 50)))
+    return f"""<svg class="iso" viewBox="0 0 500 230" role="img" aria-label="A building model is built floor by floor, then a section plane moves through it">
+{podium}{''.join(floors)}
+<polygon class="sweep" points="{plane}" fill="rgba(227,162,26,.18)" stroke="#e3a21a" stroke-width="1.6"/>
+<g class="fade" style="--d:4s" font-family="Segoe UI,sans-serif" font-size="12" fill="#15232c"><text x="22" y="34">4D progress</text>
+<text x="22" y="52" font-size="17" font-weight="700">floor by floor</text><text x="22" y="82">Schedules</text><text x="22" y="100" font-size="17" font-weight="700">quantities, cost</text></g></svg>"""
+
+
+_Q_ICON = {
+    "plot": '<svg width="30" height="30" viewBox="0 0 30 30" aria-hidden="true"><path d="M3 22 L10 5 L27 9 L24 26 Z" fill="none" stroke="#e3a21a" stroke-width="2.2" stroke-linejoin="round"/><rect x="11" y="11" width="7" height="9" fill="#15232c"/></svg>',
+    "model": '<svg width="30" height="30" viewBox="0 0 30 30" aria-hidden="true"><path d="M15 3 L27 9 L27 21 L15 27 L3 21 L3 9 Z M3 9 L15 15 L27 9 M15 15 L15 27" fill="none" stroke="#3c6a78" stroke-width="2" stroke-linejoin="round"/></svg>',
+    "play": '<svg width="30" height="30" viewBox="0 0 30 30" aria-hidden="true"><circle cx="15" cy="15" r="12" fill="none" stroke="#15232c" stroke-width="2"/><path d="M12 10 L21 15 L12 20 Z" fill="#e3a21a"/></svg>',
+}
+
+_APP_TAGS = {"REA Spacio": ["Plot from GIS", "Massing + KPIs", "Floor plans", "Daylight", "Parking", "IFC · DXF · Excel"],
+             "Masterplan Twin": ["IFC in 3D", "Schedules", "BOQ + cost", "4D progress", "Issues + clashes", "COBie handover"]}
 
 
 def account(product: str, st: dict, csrf: str, billing_ready: bool, apps: list[tuple[str, str]]) -> str:
-    """Home after sign-in: both apps side by side, then plan, billing and account controls."""
+    """Home after sign-in: animated hero with the credit meter, both apps with their own animated drawings,
+    quick starts, then plan, billing and account controls."""
     u, sub = st["user"], st["subscription"]
     plan = ("Subscription active" + (f" until {escape(sub['period_end'][:10])}" if sub["period_end"] and sub["status"] != "active" else "")) if sub["active"] \
         else f"{st['credits']} of {st['free_credits']} free credits left"
     who = escape(u["name"] or u["email"] or "Signed in")
-    doors = "".join(f'<a class="door" href="{escape(url)}"><h2>{escape(name)}</h2><p>{escape(APP_TEXT.get(name, ""))}</p><span class="go">Open {escape(name)}</span></a>'
-                    for name, url in apps) or "<p>No apps are set up yet.</p>"
+    credits, free = int(st.get("credits") or 0), max(int(st.get("free_credits") or 1), 1)
+    if sub["active"]:
+        meter = '<div class="meter"><div class="meter-top"><b>Unlimited</b><span>monthly plan active</span></div><div class="bar"><i style="width:100%"></i></div><small>Both apps are covered by your subscription.</small></div>'
+    else:
+        pct = max(0, min(100, round(100 * credits / free)))
+        meter = (f'<div class="meter"><div class="meter-top"><b>{credits}</b><span>of {free} free credits left</span></div>'
+                 f'<div class="bar"><i style="width:{pct}%"></i></div><small>Credits are used only for heavy work such as analyses, exports and model uploads.</small></div>')
+    art = {"REA Spacio": _art_spacio(), "Masterplan Twin": _art_twin()}
+    url = dict(apps)
+    doors = "".join(
+        f'<a class="door" href="{escape(u_)}"><div class="art">{art.get(name, "")}</div><h2>{escape(name)}</h2>'
+        f'<p>{escape(APP_TEXT.get(name, ""))}</p><div class="tags">{"".join(f"<span>{escape(t)}</span>" for t in _APP_TAGS.get(name, []))}</div>'
+        f'<span class="go">Open {escape(name)}</span></a>'
+        for name, u_ in apps) or "<p>No apps are set up yet.</p>"
+    quick = []
+    if "REA Spacio" in url:
+        quick.append(f'<a class="qa" href="{escape(url["REA Spacio"])}">{_Q_ICON["plot"]}<div><b>Test a plot</b><span>Draw or import a plot and see what it can hold.</span></div></a>')
+    if "Masterplan Twin" in url:
+        quick.append(f'<a class="qa" href="{escape(url["Masterplan Twin"])}">{_Q_ICON["model"]}<div><b>Review a BIM model</b><span>Upload an IFC model and open it in 3D.</span></div></a>')
+    quick.append(f'<a class="qa" href="/media/intro.mp4">{_Q_ICON["play"]}<div><b>Watch the 30-second tour</b><span>From plot to built model, both apps.</span></div></a>')
     billing = ""
     if billing_ready:
         billing = ('<a class="btn quiet block" href="/billing/portal">Manage subscription (card, invoices, cancel)</a>' if sub["status"] != "none" else "") + \
                   ("" if sub["active"] else '<a class="btn solid block" href="/billing/subscribe">Subscribe monthly</a>')
     signout = f'<form method="post" action="/logout"><input type="hidden" name="csrf" value="{escape(csrf)}"><button class="btn quiet" type="submit">Sign out of both apps</button></form>'
     return page(f"{product} home", f"""{_top(product, signout)}
-<main class="wrap"><section class="welcome"><h1>Welcome, {who}</h1><p>Choose an app. You stay signed in to both, and they share one credit balance.</p></section>
-<div class="launch">{doors}</div>
+<main class="wrap">
+<section class="hhero"><div class="hhero-in"><div><h1>Welcome, {who}</h1>
+<p>From plot to built model. Pick up a concept in REA Spacio or review the BIM model in Masterplan Twin: you stay signed in to both.</p>{meter}</div>
+<div>{_skyline()}</div></div></section>
+<div class="launch2">{doors}</div>
+<div class="quick">{''.join(quick)}</div>
 <section class="acct"><div><h2>Your account</h2><p class="who">{who}{(', ' + escape(u['email'])) if u['email'] and u['name'] else ''}</p>
 <dl class="facts"><div><dt>Plan</dt><dd>{plan}</dd></div><div><dt>Covers</dt><dd>REA Spacio and Masterplan Twin</dd></div></dl></div>
 <div class="stack">{billing}
 <form method="post" action="/account/delete"><input type="hidden" name="csrf" value="{escape(csrf)}"><button class="btn danger block" type="submit">Delete my account</button></form></div></section>
 <p class="note">Cloud projects are stored in your account. Projects saved in your browser or a folder on your computer never reach our servers.</p></main>
-<footer class="foot wrap"><span>{escape(product)}</span><span>Signed in as {who}</span></footer>""")
+{_footer(product, f'<span>Signed in as {who}</span>')}""")
 
 
-def message(title: str, text: str, link: tuple[str, str] | None = None) -> str:
+def message(title: str, text: str, link: tuple[str, str] | None = None, product: str = "REA") -> str:
     extra = f'<a class="btn solid" href="{escape(link[1])}">{escape(link[0])}</a>' if link else ""
-    return page(title, f'<div class="solo"><div class="panel"><h1>{escape(title)}</h1><p>{escape(text)}</p>{extra}</div></div>')
+    return page(title, f'<div class="solo"><div class="panel"><h1>{escape(title)}</h1><p>{escape(text)}</p>{extra}</div></div>{_footer(product)}')
+
+
+def pricing_page(s) -> str:
+    """Public pricing page for Paddle domain approval and visitor clarity."""
+    if s.plan_price and s.plan_currency:
+        price_html = f'<div class="price-tag">{escape(s.plan_price)} {escape(s.plan_currency)}</div><div class="price-sub">per month · covers both apps · cancel any time</div>'
+    else:
+        price_html = f'<div class="price-tag">{_val(None, "monthly price and currency")}</div><div class="price-sub">One monthly plan covers both apps · cancel any time</div>'
+
+    return page(f"Pricing — {s.product_name}", f"""
+{_public_header(s.product_name)}
+<main class="wrap doc">
+<h1>Simple pricing for both apps</h1>
+<p class="lede">One account and one plan cover both <strong>REA Spacio</strong> (plot feasibility, massing and floor plans) and <strong>Masterplan Twin</strong> (3D BIM review, quantities, 4D progress and handover).</p>
+
+<div class="plan-grid">
+  <div class="plan-card">
+    <h2>Starter (Free credits)</h2>
+    <div class="price-tag">{s.free_credits} free credits</div>
+    <div class="price-sub">Included on every new account · no card required</div>
+    <ul>
+      <li>Full access to REA Spacio and Masterplan Twin in the browser</li>
+      <li>Viewing, editing, saving and in-browser renders are always free</li>
+      <li>Spend 1 credit only when running heavy analyses, exports or IFC uploads</li>
+    </ul>
+    <a class="btn quiet" href="/login?next=%2F">Start with {s.free_credits} free credits</a>
+  </div>
+  <div class="plan-card featured">
+    <h2>Monthly Subscription</h2>
+    {price_html}
+    <ul>
+      <li>Unlimited heavy actions across both REA Spacio and Masterplan Twin</li>
+      <li>Cloud project storage linked to your account (plus local browser/folder save)</li>
+      <li>Cancel any time from your account billing portal; keep access until the period ends</li>
+    </ul>
+    <a class="btn solid" href="/login?next=%2Fbilling%2Fsubscribe">Sign in to subscribe</a>
+  </div>
+</div>
+
+<h2>What uses a credit (heavy actions only)</h2>
+<p>Opening projects, navigating 3D models, editing layouts, reviewing issues, saving projects and running in-browser renders do <strong>not</strong> use credits. Only the server-side heavy actions below spend 1 credit each (or 0 credits on an active monthly subscription):</p>
+
+<div class="credit-grid">
+  <div class="credit-box">
+    <h3>Masterplan Twin</h3>
+    <ul>
+      <li><strong>IFC model upload</strong> (converting and indexing an IFC building model)</li>
+      <li><strong>BOQ export</strong> (bill of quantities spreadsheet)</li>
+      <li><strong>Materials export</strong> (material take-off spreadsheet)</li>
+      <li><strong>Schedule export</strong> (door, window, room or element schedule)</li>
+      <li><strong>COBie export</strong> (handover workbook)</li>
+      <li><strong>Weekly management report export</strong> (PDF / Excel)</li>
+      <li><strong>GIS export</strong> (IFC + GeoPackage for ArcGIS / QGIS)</li>
+    </ul>
+  </div>
+  <div class="credit-box">
+    <h3>REA Spacio</h3>
+    <ul>
+      <li><strong>Analysis runs</strong> (daylight, sun, wind, circulation or compliance analysis)</li>
+      <li><strong>Exports</strong> (IFC, Excel, DXF, Rhino, image, concept package, drawing DXF/SVG)</li>
+      <li><strong>Layout generation</strong> (generating towers, floor plans or fixed-size homes)</li>
+    </ul>
+  </div>
+</div>
+
+<h2>Billing, cancellation and refunds</h2>
+<p>Payments, tax invoicing and subscription renewals are handled by <strong>Paddle</strong> as our merchant of record. You can cancel your subscription at any time from your account home page without contacting support. See our <a href="/refund-policy">Refund Policy</a> and <a href="/terms">Terms and Conditions</a> for details.</p>
+</main>
+{_footer(s.product_name)}""")
+
+
+def terms_page(s) -> str:
+    """Terms and Conditions page (required by Paddle domain approval and OAuth consent screens)."""
+    business = _val(s.business_name, "business name")
+    country = _val(s.business_country, "country of registration")
+    contact = f'<a href="mailto:{escape(s.contact_email)}">{escape(s.contact_email)}</a>' if s.contact_email else _val(None, "contact email")
+    price_line = f"{escape(s.plan_price)} {escape(s.plan_currency)} per month" if (s.plan_price and s.plan_currency) else _val(None, "monthly price and currency")
+
+    return page(f"Terms and Conditions — {s.product_name}", f"""
+{_public_header(s.product_name)}
+<main class="wrap doc">
+{_draft_note(s.legal_reviewed)}
+<h1>Terms and Conditions</h1>
+<p>These Terms and Conditions govern your use of <strong>{escape(s.product_name)}</strong>, consisting of the web applications <strong>REA Spacio</strong> and <strong>Masterplan Twin</strong>, operated by <strong>{business}</strong> (registered in {country}).</p>
+
+<h2>1. The service</h2>
+<p>{escape(s.product_name)} provides browser-based tools for early-stage architectural plot feasibility (REA Spacio) and 3D BIM model review, quantity take-off, 4D coordination and handover (Masterplan Twin). Outputs and analyses are engineering and design aids; you remain responsible for verifying all drawings, quantities, compliance checks and decisions before construction or regulatory submission.</p>
+
+<h2>2. Accounts and access</h2>
+<ul>
+  <li>You sign in using a third-party identity provider (Google, Microsoft, Facebook or GitHub). We do not create or store passwords.</li>
+  <li>New accounts receive {s.free_credits} free credits (subject to anti-abuse device limits) to test heavy actions across both applications.</li>
+  <li>You must keep your identity-provider account secure and must not attempt to bypass credit limits, access other users' projects or disrupt the service.</li>
+</ul>
+
+<h2>3. Subscriptions, billing and Paddle as Merchant of Record</h2>
+<p>Paid subscriptions are offered as one monthly plan covering both REA Spacio and Masterplan Twin at {price_line}. Subscriptions renew monthly unless cancelled before the renewal date via your account's Manage Subscription portal.</p>
+<p>Our order process is conducted by our online reseller <strong>Paddle.com</strong>. <strong>Paddle is the Merchant of Record</strong> for all our orders. Paddle provides customer service inquiries and handles returns and taxes. By purchasing a subscription, you also agree to Paddle's Buyer Terms: <a href="https://www.paddle.com/legal/invoiced-consumer-terms">https://www.paddle.com/legal/invoiced-consumer-terms</a>.</p>
+
+<h2>4. Refunds and cancellation</h2>
+<p>You may cancel your subscription at any time from your account page. Refunds are governed by our <a href="/refund-policy">Refund Policy</a> and Paddle's Buyer Terms.</p>
+
+<h2>5. Your projects and intellectual property</h2>
+<p>You retain full ownership of all plots, IFC models, project data and exported files you upload or generate. We process your cloud-saved projects solely to provide the service to you. Projects saved locally in your browser or a local folder never leave your device.</p>
+
+<h2>6. Availability and liability</h2>
+<p>We aim to keep the service reliable but provide it "as is" without warranties of uninterrupted availability. To the maximum extent permitted by applicable law in {country}, {business} is not liable for indirect or consequential losses arising from use of the service.</p>
+
+<h2>7. Contact</h2>
+<p>Questions about these terms can be sent to {contact}.</p>
+</main>
+{_footer(s.product_name)}""")
+
+
+def refund_page(s) -> str:
+    """Refund Policy page (required by Paddle domain approval)."""
+    business = _val(s.business_name, "business name")
+    window = f"{s.refund_days} days" if s.refund_days else _val(None, "refund window in days")
+    contact = f'<a href="mailto:{escape(s.contact_email)}">{escape(s.contact_email)}</a>' if s.contact_email else _val(None, "contact email")
+
+    return page(f"Refund Policy — {s.product_name}", f"""
+{_public_header(s.product_name)}
+<main class="wrap doc">
+{_draft_note(s.legal_reviewed)}
+<h1>Refund Policy</h1>
+<p>This Refund Policy applies to paid subscriptions for <strong>{escape(s.product_name)}</strong> (REA Spacio and Masterplan Twin), offered by <strong>{business}</strong>.</p>
+
+<h2>1. Free credits before you pay</h2>
+<p>Every new account includes {s.free_credits} free credits with no payment card required, so you can evaluate both REA Spacio and Masterplan Twin before subscribing.</p>
+
+<h2>2. Merchant of Record (Paddle)</h2>
+<p>All payments and refunds are processed by <strong>Paddle.com</strong>, which acts as the <strong>Merchant of Record</strong> for all orders. Purchases are also covered by Paddle's Buyer Terms: <a href="https://www.paddle.com/legal/invoiced-consumer-terms">https://www.paddle.com/legal/invoiced-consumer-terms</a>.</p>
+
+<h2>3. Refund window</h2>
+<p>You may request a full refund within <strong>{window}</strong> of your initial subscription purchase or renewal charge if the service did not meet your needs or you were charged in error.</p>
+
+<h2>4. How to cancel</h2>
+<p>You can cancel your monthly subscription at any time from your account home page by clicking <strong>Manage subscription</strong>. Cancellation stops future renewals immediately, and your access continues until the end of the current paid billing period.</p>
+
+<h2>5. How to request a refund</h2>
+<p>To request a refund, use the support link in your Paddle payment receipt email or contact us at {contact} with your account email and Paddle transaction ID.</p>
+</main>
+{_footer(s.product_name)}""")
+
+
+def privacy_page(s) -> str:
+    """Privacy Policy page — describes strictly what platform/account/app/db.py and the apps actually store."""
+    business = _val(s.business_name, "business name")
+    country = _val(s.business_country, "country of registration")
+    contact = f'<a href="mailto:{escape(s.contact_email)}">{escape(s.contact_email)}</a>' if s.contact_email else _val(None, "contact email")
+
+    return page(f"Privacy Policy — {s.product_name}", f"""
+{_public_header(s.product_name)}
+<main class="wrap doc">
+{_draft_note(s.legal_reviewed)}
+<h1>Privacy Policy</h1>
+<p>This Privacy Policy explains what personal data <strong>{business}</strong> (registered in {country}) collects and stores when you use <strong>{escape(s.product_name)}</strong> (REA Spacio and Masterplan Twin), and how you can delete it.</p>
+
+<h2>1. What data we store</h2>
+<p>We keep only the data required to sign you in, track your credits and subscription, and store cloud projects you choose to save:</p>
+<ul>
+  <li><strong>Account profile and sign-in identity:</strong> your display name, verified email address and sign-in provider identifier (Google, Microsoft, Facebook or GitHub). We never see or store your password.</li>
+  <li><strong>Sessions and cookies:</strong> an HttpOnly session cookie (<code>rea_session</code>), stored on the server <strong>only as a SHA-256 hash</strong>, together with a device cookie (<code>rea_device</code>, used to enforce the free-credit limit per device), your browser user-agent string, and audit log timestamps / IP addresses for sign-in and account actions.</li>
+  <li><strong>Credit ledger:</strong> records of credit grants and counted heavy actions (app name, action name, timestamp and remaining balance).</li>
+  <li><strong>Billing identifiers:</strong> your Paddle customer ID, subscription ID, subscription status and current period end date. <strong>Your payment card details never reach our servers</strong> — payment processing is handled solely by Paddle.</li>
+  <li><strong>Project data:</strong> if you choose to save a project in your cloud account, it is stored in an isolated space for your account only. <strong>Projects saved locally in your browser (IndexedDB) or in a folder on your computer never reach our servers.</strong></li>
+</ul>
+
+<h2>2. How we use your data</h2>
+<ul>
+  <li>To authenticate you across REA Spacio and Masterplan Twin with a single sign-in.</li>
+  <li>To enforce free credit allowances, process subscriptions through Paddle, and prevent abuse.</li>
+  <li>To operate, secure and troubleshoot the service. We do not sell your personal data or share your projects with advertisers or third-party AI providers.</li>
+</ul>
+
+<h2>3. Third-party processors</h2>
+<ul>
+  <li><strong>Sign-in providers</strong> (Google, Microsoft, Facebook, GitHub): used only when you choose to sign in with them.</li>
+  <li><strong>Paddle.com</strong>: Merchant of Record for billing, invoicing and tax compliance.</li>
+</ul>
+
+<h2>4. How to delete your account and data</h2>
+<p>You can delete your account at any time from your <a href="/">account home page</a> by clicking <strong>Delete my account</strong> (if you have an active subscription, cancel it first in <strong>Manage subscription</strong> so you are not billed again).</p>
+<p>Deleting your account immediately removes your sign-in provider links, revokes all active sessions, erases your name and email address from our account database, and triggers our deletion hook (<code>/internal/delete-user</code>) on connected apps (REA Spacio and Masterplan Twin) to delete your cloud-saved projects. Projects saved only in your browser or on your computer can be removed directly from your browser or local folder.</p>
+
+<h2>5. Contact</h2>
+<p>For privacy questions or data deletion assistance, contact {contact}.</p>
+</main>
+{_footer(s.product_name)}""")
+
+
+def contact_page(s) -> str:
+    """Public contact page."""
+    business = _val(s.business_name, "business name")
+    country = _val(s.business_country, "country of registration")
+    email_html = f'<a href="mailto:{escape(s.contact_email)}">{escape(s.contact_email)}</a>' if s.contact_email else _val(None, "contact email")
+
+    return page(f"Contact — {s.product_name}", f"""
+{_public_header(s.product_name)}
+<main class="wrap doc">
+<h1>Contact</h1>
+<p class="lede">Get in touch regarding <strong>{escape(s.product_name)}</strong> (REA Spacio and Masterplan Twin), account access, privacy requests or billing support.</p>
+
+<div class="contact-card">
+  <dl class="facts">
+    <div><dt>Business name</dt><dd>{business}</dd></div>
+    <div><dt>Country of registration</dt><dd>{country}</dd></div>
+    <div><dt>Support email</dt><dd>{email_html}</dd></div>
+  </dl>
+</div>
+
+<h2>Billing and refunds</h2>
+<p>Subscription payments and invoices are processed by <strong>Paddle</strong> as Merchant of Record. To update your card, download invoices or cancel your subscription, sign in and open <strong>Manage subscription</strong> from your <a href="/">account home page</a>. For refund requests, see our <a href="/refund-policy">Refund Policy</a>.</p>
+</main>
+{_footer(s.product_name)}""")

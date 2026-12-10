@@ -39,9 +39,9 @@ class ProviderSpec:
     pkce: bool
 
 
-def specs(microsoft_tenant: str = "common") -> dict[str, ProviderSpec]:
+def specs(microsoft_tenant: str = "common", include_fake: bool = False) -> dict[str, ProviderSpec]:
     t = microsoft_tenant
-    return {
+    out = {
         "google": ProviderSpec("google", "Google", "https://accounts.google.com/o/oauth2/v2/auth", "https://oauth2.googleapis.com/token",
                                "openid email profile", True),
         "microsoft": ProviderSpec("microsoft", "Microsoft", f"https://login.microsoftonline.com/{t}/oauth2/v2.0/authorize",
@@ -51,6 +51,9 @@ def specs(microsoft_tenant: str = "common") -> dict[str, ProviderSpec]:
         "github": ProviderSpec("github", "GitHub", "https://github.com/login/oauth/authorize", "https://github.com/login/oauth/access_token",
                                "read:user user:email", False),
     }
+    if include_fake:
+        out["fake"] = ProviderSpec("fake", "Test Account", "/auth/test-fake/authorize", "", "openid email profile", True)
+    return out
 
 
 def authorize_url(spec: ProviderSpec, client_id: str, redirect_uri: str, state: str, challenge: Optional[str]) -> str:

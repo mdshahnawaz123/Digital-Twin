@@ -10,12 +10,13 @@ from __future__ import annotations
 
 import hashlib
 import hmac
+import os
 import re
 from contextlib import asynccontextmanager
 from datetime import timedelta
 from pathlib import Path
 from typing import Optional
-from urllib.parse import quote, urlsplit
+from urllib.parse import quote, urlencode, urlsplit
 
 import httpx
 from fastapi import Depends, FastAPI, Form, Header, HTTPException, Request
@@ -61,7 +62,7 @@ def create_app(settings: Optional[Settings] = None, http: Optional[httpx.AsyncCl
     s.validate()
     engine = make_engine(s.database_url)
     SessionLocal = make_sessionmaker(engine)
-    specs = prov.specs(s.microsoft_tenant)
+    specs = prov.specs(s.microsoft_tenant, include_fake=s.test_fake_oauth)
     limiter = RateLimiter(s.rate_limit_per_min)
     csrf_key = hashlib.sha256(("csrf:" + s.service_key).encode()).digest()
 
@@ -161,7 +162,7 @@ def create_app(settings: Optional[Settings] = None, http: Optional[httpx.AsyncCl
         rid = random_token(32)
         db.add(LoginRequest(id=rid, next_url=dest, binding_hash=sha256_hex(bind), expires_at=now() + timedelta(minutes=10)))
         db.commit()
-        avail = [(n, specs[n].label) for n in prov.specs() if n in s.providers]
+        avail = [(n, specs[n].label) for n in specs if n in s.providers]
         resp = HTMLResponse(pages.choose(s.product_name, rid, avail, s.free_credits))
         resp.set_cookie(BIND_COOKIE, bind, max_age=600, httponly=True, secure=s.https, samesite="lax", path="/auth")
         return resp
@@ -181,6 +182,14 @@ def create_app(settings: Optional[Settings] = None, http: Optional[httpx.AsyncCl
         return RedirectResponse(prov.authorize_url(specs[provider], s.providers[provider].client_id, f"{s.base_url}/auth/callback/{provider}",
                                                    state, pkce_challenge(verifier)), 302)
 
+    if s.test_fake_oauth:
+        @app.get("/auth/test-fake/authorize")
+        def test_fake_authorize(state: str = "", redirect_uri: str = ""):
+            expected = f"{s.base_url}/auth/callback/fake"
+            if redirect_uri != expected or not state:
+                raise HTTPException(400, "Bad fake authorize request.")
+            return RedirectResponse(f"{expected}?{urlencode({'state': state, 'code': 'fake-ok'})}", 302)
+
     @app.get("/auth/callback/{provider}")
     async def provider_callback(provider: str, request: Request, state: str = "", code: str = "", error: str = "", db: DB = Depends(get_db)):
         lr = db.scalar(select(LoginRequest).where(LoginRequest.oauth_state_hash == sha256_hex(state))) if state else None
@@ -192,8 +201,19 @@ def create_app(settings: Optional[Settings] = None, http: Optional[httpx.AsyncCl
             return HTMLResponse(pages.message("Sign-in cancelled", "Nothing was changed.", ("Try again", "/login")), status_code=400)
         spec, cfg = specs[provider], s.providers[provider]
         try:
-            at = await prov.exchange(request.app.state.http, spec, cfg.client_id, cfg.client_secret, code, f"{s.base_url}/auth/callback/{provider}", lr.provider_verifier)
-            p = await prov.profile(request.app.state.http, spec, at)
+            if provider == "fake" and s.test_fake_oauth:
+                if code != "fake-ok":
+                    raise prov.ProviderError("Bad fake code.")
+                p = prov.Profile(
+                    provider="fake",
+                    subject=os.environ.get("ACCOUNT_TEST_FAKE_SUB", "fake-user-1"),
+                    email=os.environ.get("ACCOUNT_TEST_FAKE_EMAIL", "test@rea.test"),
+                    email_verified=True,
+                    name=os.environ.get("ACCOUNT_TEST_FAKE_NAME", "Test Architect"),
+                )
+            else:
+                at = await prov.exchange(request.app.state.http, spec, cfg.client_id, cfg.client_secret, code, f"{s.base_url}/auth/callback/{provider}", lr.provider_verifier)
+                p = await prov.profile(request.app.state.http, spec, at)
         except (prov.ProviderError, httpx.HTTPError, KeyError, ValueError):
             db.commit()
             return HTMLResponse(pages.message("Sign-in failed", f"{spec.label} did not confirm the sign-in.", ("Try again", "/login")), status_code=502)
@@ -400,8 +420,29 @@ def create_app(settings: Optional[Settings] = None, http: Optional[httpx.AsyncCl
             raise HTTPException(404, "Not found.")
         return FileResponse(MEDIA_DIR / name, media_type=MEDIA[name])
 
+    # ------------------------------------------------------------------ public legal, pricing & contact pages
+    @app.get("/pricing", response_class=HTMLResponse)
+    def pricing_view():
+        return pages.pricing_page(s)
+
+    @app.get("/terms", response_class=HTMLResponse)
+    def terms_view():
+        return pages.terms_page(s)
+
+    @app.get("/refund-policy", response_class=HTMLResponse)
+    def refund_view():
+        return pages.refund_page(s)
+
+    @app.get("/privacy", response_class=HTMLResponse)
+    def privacy_view():
+        return pages.privacy_page(s)
+
+    @app.get("/contact", response_class=HTMLResponse)
+    def contact_view():
+        return pages.contact_page(s)
+
     @app.get("/healthz")
     def health():
-        return {"ok": True}
+        return {"ok": True, "legal_pages_complete": s.legal_pages_complete}
 
     return app

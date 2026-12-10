@@ -17,6 +17,13 @@ def _int(name: str, default: int) -> int:
     return int(v) if v is not None else default
 
 
+def _is_local_test_origin(url: str) -> bool:
+    """True only for non-HTTPS loopback or RFC 6761 .test origins (never routable in production)."""
+    u = urlsplit(url)
+    host = (u.hostname or "").lower()
+    return u.scheme == "http" and (host in ("127.0.0.1", "localhost") or host.endswith(".test"))
+
+
 @dataclass
 class Provider:
     client_id: str
@@ -46,6 +53,28 @@ class Settings:
     trust_proxy: bool = False
     product_name: str = "REA"
     app_internal_urls: tuple = ()                        # apps' internal addresses, told when an account is deleted
+    business_name: Optional[str] = None
+    contact_email: Optional[str] = None
+    business_country: Optional[str] = None
+    plan_price: Optional[str] = None
+    plan_currency: Optional[str] = None
+    refund_days: Optional[int] = None
+    legal_reviewed: bool = False
+    test_fake_oauth: bool = False
+
+    @property
+    def legal_pages_complete(self) -> bool:
+        return all(
+            bool(v)
+            for v in (
+                self.business_name,
+                self.contact_email,
+                self.business_country,
+                self.plan_price,
+                self.plan_currency,
+                self.refund_days,
+            )
+        )
 
     @property
     def paddle_api_base(self) -> str:
@@ -71,8 +100,15 @@ class Settings:
             raise RuntimeError("PADDLE_ENV must be 'sandbox' or 'live'.")
         if self.paddle_env == "live" and not self.https:
             raise RuntimeError("Live payments need BASE_URL on https.")
+        if self.test_fake_oauth:
+            if self.paddle_env == "live" or self.https or not _is_local_test_origin(self.base_url):
+                raise RuntimeError("ACCOUNT_TEST_FAKE_OAUTH is only allowed on non-HTTPS loopback or .test hosts with PADDLE_ENV=sandbox.")
+            for o in self.app_origins:
+                if not _is_local_test_origin(o):
+                    raise RuntimeError(f"ACCOUNT_TEST_FAKE_OAUTH requires loopback or .test APP_ORIGINS (got {o}).")
         for o in self.app_origins:
-            if not (o.startswith("https://") or o.startswith("http://127.0.0.1") or o.startswith("http://localhost")):
+            allowed_http = o.startswith("http://127.0.0.1") or o.startswith("http://localhost") or (self.test_fake_oauth and _is_local_test_origin(o))
+            if not (o.startswith("https://") or allowed_http):
                 raise RuntimeError(f"APP_ORIGINS must be https (got {o}).")
 
 
@@ -85,6 +121,9 @@ def load_settings() -> Settings:
         cid, sec = _env(f"{p.upper()}_CLIENT_ID"), _env(f"{p.upper()}_CLIENT_SECRET")
         if cid and sec:
             providers[p] = Provider(cid, sec)
+    test_fake_oauth = (_env("ACCOUNT_TEST_FAKE_OAUTH", "0") or "").strip() == "1"
+    if test_fake_oauth:
+        providers["fake"] = Provider("fake-test-client", "fake-test-secret")
     s = Settings(
         base_url=(_env("BASE_URL", "http://127.0.0.1:8080") or "").rstrip("/"),
         app_origins=tuple(o.strip().rstrip("/") for o in (_env("APP_ORIGINS", "") or "").split(",") if o.strip()),
@@ -107,6 +146,14 @@ def load_settings() -> Settings:
         trust_proxy=(_env("TRUST_PROXY", "false") or "").lower() in ("1", "true", "yes"),
         product_name=_env("PRODUCT_NAME", "REA"),
         app_internal_urls=tuple(o.strip().rstrip("/") for o in (_env("APP_INTERNAL_URLS", "") or "").split(",") if o.strip()),
+        business_name=_env("BUSINESS_NAME"),
+        contact_email=_env("CONTACT_EMAIL"),
+        business_country=_env("BUSINESS_COUNTRY"),
+        plan_price=_env("PLAN_PRICE"),
+        plan_currency=_env("PLAN_CURRENCY"),
+        refund_days=int(_env("REFUND_DAYS")) if (_env("REFUND_DAYS") or "").isdigit() and int(_env("REFUND_DAYS")) > 0 else None,
+        legal_reviewed=(_env("LEGAL_REVIEWED", "false") or "").strip().lower() == "true",
+        test_fake_oauth=test_fake_oauth,
     )
     s.validate()
     return s
