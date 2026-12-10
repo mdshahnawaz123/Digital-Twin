@@ -33,8 +33,8 @@ apt-get update -y
 apt-get install -y git curl ca-certificates openssl
 
 # Oracle Ubuntu images block web ports in iptables: open 80 and 443 (the VCN security list allows them too)
-iptables -C INPUT -p tcp --dport 80 -j ACCEPT 2>/dev/null || iptables -I INPUT 6 -m state --state NEW -p tcp --dport 80 -j ACCEPT
-iptables -C INPUT -p tcp --dport 443 -j ACCEPT 2>/dev/null || iptables -I INPUT 6 -m state --state NEW -p tcp --dport 443 -j ACCEPT
+N=$(iptables -L INPUT -n --line-numbers | awk '$2=="REJECT"{print $1; exit}'); N=${N:-1}   # insert before the image's REJECT rule
+for p in 443 80; do iptables -C INPUT -m state --state NEW -p tcp --dport $p -j ACCEPT 2>/dev/null || iptables -I INPUT "$N" -m state --state NEW -p tcp --dport $p -j ACCEPT; done
 netfilter-persistent save || true
 command -v docker || (curl -fsSL https://get.docker.com | sh)
 

@@ -4,6 +4,8 @@ WORKDIR /w
 COPY web/package*.json ./
 RUN npm ci
 COPY web ./
+# small servers (1 GB): let the build use swap instead of hitting Node's default heap limit
+ENV NODE_OPTIONS=--max-old-space-size=3072
 RUN npx vite build
 
 FROM python:3.11-slim
