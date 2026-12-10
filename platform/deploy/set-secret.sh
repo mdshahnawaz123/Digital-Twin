@@ -19,7 +19,10 @@ open(p,"w").write(s)' "$ENVF" "$k"
 ask() { local prompt="$1" hidden="$2" v; if [ "$hidden" = 1 ]; then read -r -s -p "$prompt: " v; echo >&2; else read -r -p "$prompt: " v; fi; v="$(printf %s "$v" | tr -d '\r' | sed 's/^ *//;s/ *$//')"; [ -n "$v" ] || { echo "Empty, nothing changed."; exit 1; }; printf %s "$v"; }
 case "${1:-}" in
   GOOGLE|MICROSOFT|FACEBOOK|GITHUB)
-    id=$(ask "$1 client ID" 0); sec=$(ask "$1 client secret (hidden)" 1)
+    id=$(ask "$1 client ID" 0); sec=$(ask "$1 client secret (hidden, paste ONCE then Enter)" 1)
+    echo "Secret received: ${#sec} characters."
+    if [ "$1" = GOOGLE ] && { [ "${sec#GOCSPX-}" = "$sec" ] || [ ${#sec} -gt 45 ]; }; then
+      echo "A Google client secret starts with GOCSPX- and is about 35 characters. Nothing changed: run again and paste it once."; exit 1; fi
     printf %s "$id" | setv "${1}_CLIENT_ID"; printf %s "$sec" | setv "${1}_CLIENT_SECRET" ;;
   PADDLE)
     envv=$(ask "Paddle environment (sandbox or live)" 0); key=$(ask "Paddle API key (hidden)" 1)
