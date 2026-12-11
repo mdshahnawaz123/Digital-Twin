@@ -1,0 +1,26 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- REA-for-Revit-Setup.exe: per-user installer. .NET Framework 4.8 is part of Windows 10/11, so it runs everywhere. -->
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net48</TargetFramework>
+    <LangVersion>latest</LangVersion>
+    <Nullable>enable</Nullable>
+    <UseWindowsForms>true</UseWindowsForms>
+    <EnableWindowsTargeting>true</EnableWindowsTargeting>
+    <AssemblyName>REA-for-Revit-Setup</AssemblyName>
+    <RootNamespace>REA.Revit.Setup</RootNamespace>
+    <Version>1.0.0</Version>
+    <Company>REA</Company>
+    <Product>REA for Revit</Product>
+    <AssemblyTitle>REA for Revit setup</AssemblyTitle>
+    <ApplicationIcon>rea.ico</ApplicationIcon>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+  </PropertyGroup>
+  <ItemGroup>
+    <Reference Include="System.IO.Compression" />
+    <Reference Include="System.IO.Compression.FileSystem" />
+  </ItemGroup>
+  <ItemGroup Condition="Exists('payload.zip')">
+    <EmbeddedResource Include="payload.zip" LogicalName="payload.zip" />
+  </ItemGroup>
+</Project>

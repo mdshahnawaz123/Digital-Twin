@@ -48,6 +48,17 @@ class UsageIn(BaseModel):
     request_id: str
 
 
+class UsageByUserIn(BaseModel):
+    """A charge the app settles later (deferred or retried) without holding the user's session token."""
+    user_id: str = Field(min_length=32, max_length=32)
+    app: str
+    action: str
+    request_id: str
+
+
+USER_ID_RE = re.compile(r"^[a-f0-9]{32}$")
+
+
 class AdjustIn(BaseModel):
     delta: int = Field(ge=-100000, le=100000)
     note: str = Field(min_length=3, max_length=300)
@@ -129,13 +140,14 @@ def create_app(settings: Optional[Settings] = None, http: Optional[httpx.AsyncCl
 
     @app.middleware("http")
     async def guard(req: Request, call_next):
-        if not req.url.path.startswith(("/internal/", "/media/")) and not limiter.allow(f"{ip_of(req)}:{req.url.path.split('/')[1]}"):
+        if not req.url.path.startswith(("/internal/", "/media/", "/downloads/")) and not limiter.allow(f"{ip_of(req)}:{req.url.path.split('/')[1]}"):
             return JSONResponse({"detail": "Too many requests. Try again in a minute."}, status_code=429)
         resp = await call_next(req)
         resp.headers["X-Content-Type-Options"] = "nosniff"
         resp.headers["X-Frame-Options"] = "DENY"
         resp.headers["Referrer-Policy"] = "strict-origin-when-cross-origin"
-        resp.headers["Cache-Control"] = "public, max-age=86400" if req.url.path.startswith("/media/") and resp.status_code in (200, 206) else "no-store"
+        cacheable = (req.url.path.startswith("/media/") or (req.url.path.startswith("/downloads/") and req.url.path.endswith(".exe"))) and resp.status_code in (200, 206)
+        resp.headers["Cache-Control"] = "public, max-age=3600" if cacheable else "no-store"
         resp.headers["Content-Security-Policy"] = ("default-src 'none'; style-src 'unsafe-inline'; img-src 'self'; media-src 'self'; "
                                                    "form-action 'self'; frame-ancestors 'none'; base-uri 'none'")
         if s.https:
@@ -371,6 +383,23 @@ def create_app(settings: Optional[Settings] = None, http: Optional[httpx.AsyncCl
             return JSONResponse(out, status_code=402)
         return out
 
+    @app.post("/internal/usage-by-user", dependencies=[Depends(require_service)])
+    def internal_usage_by_user(body: UsageByUserIn, db: DB = Depends(get_db)):
+        """Settle a charge for work that already succeeded, by account id (service key only).
+        The same request_id is never charged twice; disabled or deleted accounts are refused."""
+        if (not USER_ID_RE.match(body.user_id) or not APP_RE.match(body.app) or not ACTION_RE.match(body.action)
+                or not REQUEST_RE.match(body.request_id)):
+            raise HTTPException(400, "Bad user, app, action or request id.")
+        user = db.get(User, body.user_id)
+        if not user or user.disabled:
+            raise HTTPException(404, "No such account.")
+        r = use_credit(db, user, body.app, body.action, body.request_id)
+        db.commit()
+        out = {**r, **status(user, s)}
+        if not r["allowed"]:
+            return JSONResponse(out, status_code=402)
+        return out
+
     # ------------------------------------------------------------------ admin
     def admin_user(request: Request, db: DB = Depends(get_db)) -> User:
         found = signed_in(request, db)
@@ -419,6 +448,32 @@ def create_app(settings: Optional[Settings] = None, http: Optional[httpx.AsyncCl
         if name not in MEDIA:
             raise HTTPException(404, "Not found.")
         return FileResponse(MEDIA_DIR / name, media_type=MEDIA[name])
+
+    # ------------------------------------------------------------------ REA for Revit: installer and update list
+    REVIT_DIR = MEDIA_DIR / "downloads" / "rea-revit"
+    REVIT_NAME = re.compile(r"^(REA-for-Revit-Setup(-\d{1,4}\.\d{1,4}\.\d{1,5})?\.exe|latest\.json)$")
+
+    @app.get("/downloads/rea-revit/{name}")
+    def rea_revit_download(name: str):
+        """The installer (stable name and versioned names, used by automatic updates) and latest.json."""
+        path = REVIT_DIR / name
+        if not REVIT_NAME.match(name) or not path.is_file():
+            raise HTTPException(404, "Not found.")
+        if name == "latest.json":
+            resp = FileResponse(path, media_type="application/json")
+            resp.headers["Access-Control-Allow-Origin"] = "*"       # public version info, read by REA Spacio
+            return resp
+        return FileResponse(path, media_type="application/vnd.microsoft.portable-executable", filename=name)
+
+    @app.get("/revit", response_class=HTMLResponse)
+    def revit_view():
+        version = None
+        try:
+            import json as _json
+            version = _json.loads((REVIT_DIR / "latest.json").read_text())["version"]
+        except Exception:
+            pass
+        return HTMLResponse(pages.revit_page(s.product_name, version))
 
     # ------------------------------------------------------------------ public legal, pricing & contact pages
     @app.get("/pricing", response_class=HTMLResponse)

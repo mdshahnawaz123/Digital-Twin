@@ -1,0 +1,25 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Tests for REA for Revit that do not need Revit: handoff reader, plan geometry, sync keys, live link, updater, installer. -->
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <RollForward>Major</RollForward>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="..\REA.Revit\Rea\ReaHandoff.cs" Link="Linked\ReaHandoff.cs" />
+    <Compile Include="..\REA.Revit\Rea\ReaGeometry.cs" Link="Linked\ReaGeometry.cs" />
+    <Compile Include="..\REA.Revit\Rea\ReaSync.cs" Link="Linked\ReaSync.cs" />
+    <Compile Include="..\REA.Revit\Rea\ReaLinkServer.cs" Link="Linked\ReaLinkServer.cs" />
+    <Compile Include="..\REA.Revit\ReaUpdater.cs" Link="Linked\ReaUpdater.cs" />
+    <Compile Include="..\REA.Revit.Setup\InstallerCore.cs" Link="Linked\InstallerCore.cs" />
+    <None Include="fixtures\**\*" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.11.1" />
+    <PackageReference Include="xunit" Version="2.9.2" />
+    <PackageReference Include="xunit.runner.visualstudio" Version="2.8.2" />
+    <PackageReference Include="Newtonsoft.Json" Version="13.0.3" />
+  </ItemGroup>
+</Project>

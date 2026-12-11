@@ -412,6 +412,7 @@ def account(product: str, st: dict, csrf: str, billing_ready: bool, apps: list[t
     if "Masterplan Twin" in url:
         quick.append(f'<a class="qa" href="{escape(url["Masterplan Twin"])}">{_Q_ICON["model"]}<div><b>Review a BIM model</b><span>Upload an IFC model and open it in 3D.</span></div></a>')
     quick.append(f'<a class="qa" href="/media/intro.mp4">{_Q_ICON["play"]}<div><b>Watch the 30-second tour</b><span>From plot to built model, both apps.</span></div></a>')
+    quick.append(f'<a class="qa" href="/revit">{_Q_ICON["model"]}<div><b>Link REA Spacio to Revit</b><span>Install REA for Revit; your design follows live in Revit.</span></div></a>')
     billing = ""
     if billing_ready:
         billing = ('<a class="btn quiet block" href="/billing/portal">Manage subscription (card, invoices, cancel)</a>' if sub["status"] != "none" else "") + \
@@ -628,6 +629,35 @@ def privacy_page(s) -> str:
 <p>For privacy questions or data deletion assistance, contact {contact}.</p>
 </main>
 {_footer(s.product_name)}""")
+
+
+def revit_page(product: str, version: str | None) -> str:
+    """Public page: what REA for Revit does, the download, and the three install steps."""
+    ver = f" {escape(version)}" if version else ""
+    download = ('<a class="btn solid" href="/downloads/rea-revit/REA-for-Revit-Setup.exe">Download REA for Revit' + ver + '</a>'
+                if version else '<p class="note">The installer is being prepared. Check back soon.</p>')
+    return page(f"REA for Revit — {product}", f"""
+{_public_header(product)}
+<main class="wrap doc">
+<h1>REA for Revit</h1>
+<p class="lede">Link REA Spacio to Revit. Your design is built in Revit as native levels, grids, floors, walls, rooms, windows and doors, and every change you make in REA Spacio follows in Revit within seconds. Each update is one undo step, and anything you change in Revit yourself is kept.</p>
+<p>{download}</p>
+<p class="note">Windows 10 or 11 · Revit 2022 to 2027 · installs for your Windows user only, no administrator rights · updates install automatically.</p>
+
+<h2>Install in three steps</h2>
+<ol>
+<li><b>Download and run the installer.</b> Windows may say it protected your PC because the publisher is new; choose <b>More info › Run anyway</b>.</li>
+<li><b>Tick your Revit versions and press Install.</b> If Revit is open, restart it.</li>
+<li><b>In REA Spacio, choose Live link to Revit.</b> Revit asks you to allow the link and shows a code; check it matches the code in your browser and press <b>Allow</b>.</li>
+</ol>
+
+<h2>What stays private</h2>
+<p>The link runs only on your own computer: REA Spacio in your browser talks to Revit on the same PC. Your design is not sent to our servers to reach Revit.</p>
+
+<h2>Remove it</h2>
+<p>Windows Settings › Apps › Installed apps › REA for Revit › Uninstall.</p>
+</main>
+{_footer(product)}""")
 
 
 def contact_page(s) -> str:

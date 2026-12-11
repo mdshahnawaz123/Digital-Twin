@@ -1,0 +1,39 @@
+# REA for Revit
+
+A separate Revit add-in (not part of B-Lab) that links REA Spacio to Revit live. The user chooses **Live link to Revit**
+in REA Spacio, presses **Allow** in Revit, and the design is built as native Revit elements; every later change in REA
+Spacio is applied in Revit (only what changed, one undo step each, edits made in Revit are kept).
+
+| Folder | What it is |
+|---|---|
+| `REA.Revit/` | The add-in: REA ribbon tab (Live Link, About), live link listener, "Allow?" prompt, model builder and sync, automatic updates. Builds for Revit 2022–2024 (net48), 2025–2026 (net8), 2027 (net10). |
+| `REA.Revit.Setup/` | `REA-for-Revit-Setup.exe`: per-user installer (no admin), versioned folders, uninstall in Windows Settings › Apps. `/quiet`, `/uninstall`. |
+| `REA.Revit.Tests/` | 55 tests that need no Revit: handoff reader, plan geometry, sync keys, live link (pairing by approval, typed code, sessions, origins), updater safety checks, installer. |
+| `tools/package.sh` | Builds everything and writes the installer and `latest.json` to `platform/account/app/static/downloads/rea-revit/`. |
+
+## How it fits together
+- **Install:** `https://account.reaspacio.duckdns.org/revit` (download + three steps). Files go to
+  `%LOCALAPPDATA%\REA\RevitAddin\<version>\<target>\` and `%APPDATA%\Autodesk\Revit\Addins\<year>\REA.addin`.
+- **Live link:** when Revit starts, the add-in listens on `127.0.0.1:47110–47113` (loopback only). REA Spacio:
+  `GET /rea/ping` (finds Revit, shows version and open project) → `POST /rea/pair` with a 6-digit code it also shows →
+  Revit asks **Allow?** with the same code → session key → `POST /rea/handoff` with `X-REA-Session` for each change,
+  `GET /rea/status` for what Revit applied. Allowed origins: `https://spacio.reaspacio.duckdns.org`,
+  `http://127.0.0.1:8777`, `http://localhost:8777`. Full protocol: `REA.Revit/Rea/ReaLinkServer.cs`.
+- **Sync rule** (`REA.Revit/Rea/ReaModelBuilder.cs`): each element stores its REA id, a hash of what REA asked for and a
+  fingerprint of what the add-in wrote (Extensible Storage `REA_ForRevit_v1`). Same hash → left alone; changed and not
+  touched in Revit → updated in place (walls moved so hosted windows stay) or replaced (floors, grids); edited in Revit →
+  kept and reported; removed in REA → deleted unless edited in Revit.
+- **Updates:** shortly after Revit starts (at most every 12 h) the add-in reads `latest.json`; a newer version is
+  downloaded from the same site over https, its SHA-256 checked, and installed quietly into a new folder. It loads at the
+  next Revit start. About › Check for updates now forces a check.
+
+## Release a new version
+1. Raise `<Version>` in both `REA.Revit/REA.Revit.csproj` and `REA.Revit.Setup/REA.Revit.Setup.csproj` (same number).
+2. `bash tools/package.sh "What changed"` (needs the .NET 10 SDK).
+3. `dotnet test REA.Revit.Tests`.
+4. Commit and update the server (`update-server.sh account`). Installed add-ins update within 12 hours.
+
+## Not yet done
+- First run inside Revit on a real project (all tests run without Revit).
+- Code signing: the installer is unsigned, so Windows SmartScreen warns on download until a certificate is used
+  (see the owner's choice of certificate) and the download has built reputation.
