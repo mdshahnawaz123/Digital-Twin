@@ -6,6 +6,7 @@ Look: a drafting-table palette (plan paper, slate ink, survey teal) with one saf
 from __future__ import annotations
 
 import os
+import json
 from html import escape
 
 STYLE = """
@@ -456,6 +457,26 @@ def _plan_lines(s) -> tuple[str, str]:
     monthly = f"{escape(s.plan_price)} {escape(s.plan_currency)} per month" if (s.plan_price and s.plan_currency) else _val(None, "monthly price and currency")
     yearly = f"{escape(s.plan_price_yearly)} {escape(s.plan_currency)} per year" if (s.plan_price_yearly and s.plan_currency) else ""
     return monthly, yearly
+
+
+def checkout_page(product: str, client_token: str, env: str, success_url: str, nonce: str) -> str:
+    """Opens Paddle's payment form for the transaction named in ?_ptxn= (Paddle.js reads it itself)."""
+    cfg = json.dumps({"token": client_token, "sandbox": env != "live", "successUrl": success_url})
+    return page(f"Checkout — {product}", f"""<div class="solo"><div class="panel"><h1>Secure checkout</h1>
+<p id="co-msg">Opening the payment form from Paddle, our payment provider...</p>
+<a class="btn quiet" href="/">Back to your account</a></div></div>
+<script nonce="{nonce}" src="https://cdn.paddle.com/paddle/v2/paddle.js"></script>
+<script nonce="{nonce}">
+(function () {{
+  var cfg = {cfg};
+  var msg = document.getElementById("co-msg");
+  if (!window.Paddle) {{ msg.textContent = "The payment form could not load. Check your connection or ad blocker, then reload this page."; return; }}
+  if (cfg.sandbox) Paddle.Environment.set("sandbox");
+  Paddle.Initialize({{ token: cfg.token, checkout: {{ settings: {{ displayMode: "overlay", successUrl: cfg.successUrl }} }},
+    eventCallback: function (e) {{ if (e && e.name === "checkout.closed") msg.textContent = "The payment form was closed. You can go back to your account and subscribe again."; }} }});
+  if (!/[?&]_ptxn=/.test(location.search)) msg.textContent = "Start from Subscribe on your account page.";
+}})();
+</script>{_footer(product)}""")
 
 
 def message(title: str, text: str, link: tuple[str, str] | None = None, product: str = "REA") -> str:

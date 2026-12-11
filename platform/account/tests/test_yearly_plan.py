@@ -58,3 +58,22 @@ def test_pricing_without_yearly_has_one_paid_card(make_client):
         pricing = c.get("/pricing").text
         assert "Yearly Subscription" not in pricing and "10 USD" in pricing
         assert "per year" not in c.get("/terms").text
+
+
+def test_checkout_page_opens_paddle_js_with_a_strict_policy(make_client):
+    with make_client(paddle_client_token="test_0123456789abcdef0123") as c:
+        r = c.get("/billing/checkout?_ptxn=txn_123")
+        assert r.status_code == 200
+        assert "https://cdn.paddle.com/paddle/v2/paddle.js" in r.text and "test_0123456789abcdef0123" in r.text
+        assert '"sandbox": true' in r.text and "/billing/done" in r.text
+        csp = r.headers["content-security-policy"]
+        assert "script-src 'nonce-" in csp and "https://cdn.paddle.com" in csp and "sandbox-buy.paddle.com" in csp
+        nonce = csp.split("'nonce-")[1].split("'")[0]
+        assert r.text.count(f'nonce="{nonce}"') == 2
+        # other pages keep the strict policy without scripts
+        assert "script-src" not in c.get("/pricing").headers["content-security-policy"]
+
+
+def test_checkout_page_without_client_token_says_not_set_up(make_client):
+    with make_client() as c:
+        assert c.get("/billing/checkout").status_code == 503

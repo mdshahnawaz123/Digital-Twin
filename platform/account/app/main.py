@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import hashlib
 import hmac
+import secrets
 import os
 import re
 from contextlib import asynccontextmanager
@@ -148,8 +149,16 @@ def create_app(settings: Optional[Settings] = None, http: Optional[httpx.AsyncCl
         resp.headers["Referrer-Policy"] = "strict-origin-when-cross-origin"
         cacheable = (req.url.path.startswith("/media/") or (req.url.path.startswith("/downloads/") and req.url.path.endswith(".exe"))) and resp.status_code in (200, 206)
         resp.headers["Cache-Control"] = "public, max-age=3600" if cacheable else "no-store"
-        resp.headers["Content-Security-Policy"] = ("default-src 'none'; style-src 'unsafe-inline'; img-src 'self'; media-src 'self'; "
-                                                   "form-action 'self'; frame-ancestors 'none'; base-uri 'none'")
+        nonce = getattr(req.state, "csp_nonce", None)
+        if nonce:   # the Paddle checkout page: Paddle.js and its payment frame, nothing else from outside
+            resp.headers["Content-Security-Policy"] = (
+                f"default-src 'none'; script-src 'nonce-{nonce}' https://cdn.paddle.com; "
+                "style-src 'unsafe-inline' https://cdn.paddle.com; img-src 'self' data: https://*.paddle.com; "
+                "frame-src https://buy.paddle.com https://sandbox-buy.paddle.com; "
+                "connect-src https://*.paddle.com; form-action 'self'; frame-ancestors 'none'; base-uri 'none'")
+        else:
+            resp.headers["Content-Security-Policy"] = ("default-src 'none'; style-src 'unsafe-inline'; img-src 'self'; media-src 'self'; "
+                                                       "form-action 'self'; frame-ancestors 'none'; base-uri 'none'")
         if s.https:
             resp.headers["Strict-Transport-Security"] = "max-age=31536000; includeSubDomains"
         return resp
@@ -349,6 +358,16 @@ def create_app(settings: Optional[Settings] = None, http: Optional[httpx.AsyncCl
             return RedirectResponse(await billing.portal_url(request.app.state.http, s, found[1]), 303)
         except billing.BillingError as e:
             return HTMLResponse(pages.message("Nothing to manage yet", str(e), ("Back", "/")), status_code=409)
+
+    @app.get("/billing/checkout", response_class=HTMLResponse)
+    def billing_checkout(request: Request):
+        """Paddle's "default payment link": Paddle sends the buyer here with ?_ptxn=txn_..., and Paddle.js opens the
+        payment form for that transaction. Paddle handles the card; nothing about it reaches this server."""
+        if not s.paddle_client_token:
+            return HTMLResponse(pages.message("Payments not available", "Payments are not set up on this server yet.", ("Back", "/")), status_code=503)
+        nonce = secrets.token_urlsafe(16)
+        request.state.csp_nonce = nonce
+        return pages.checkout_page(s.product_name, s.paddle_client_token, s.paddle_env, f"{s.base_url}/billing/done", nonce)
 
     @app.get("/billing/done", response_class=HTMLResponse)
     def billing_done():

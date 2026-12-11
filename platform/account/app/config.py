@@ -49,6 +49,7 @@ class Settings:
     paddle_webhook_secret: Optional[str] = None
     paddle_price_id: Optional[str] = None               # monthly plan
     paddle_price_id_yearly: Optional[str] = None        # yearly plan (optional)
+    paddle_client_token: Optional[str] = None           # Paddle.js client-side token (public by design: test_... / live_...)
     paddle_tolerance_s: int = 60
     rate_limit_per_min: int = 120
     trust_proxy: bool = False
@@ -152,6 +153,7 @@ def load_settings() -> Settings:
         paddle_webhook_secret=_env("PADDLE_WEBHOOK_SECRET"),
         paddle_price_id=_env("PADDLE_PRICE_ID"),
         paddle_price_id_yearly=_env("PADDLE_PRICE_ID_YEARLY"),
+        paddle_client_token=_env("PADDLE_CLIENT_TOKEN"),
         paddle_tolerance_s=_int("PADDLE_SIGNATURE_TOLERANCE_SECONDS", 60),
         rate_limit_per_min=_int("RATE_LIMIT_PER_MINUTE", 120),
         trust_proxy=(_env("TRUST_PROXY", "false") or "").lower() in ("1", "true", "yes"),

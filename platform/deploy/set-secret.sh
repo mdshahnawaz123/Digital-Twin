@@ -2,7 +2,7 @@
 # Put sign-in or payment keys into the server's .env without them appearing on screen, in chat or in shell history,
 # then restart the account service.  Run on the server:  sudo bash /tmp/set-secret.sh GOOGLE
 # Names: GOOGLE, MICROSOFT, FACEBOOK, GITHUB (asks for client id + secret), PADDLE (asks for API key,
-# webhook secret, monthly and yearly price ids and environment) or BUSINESS (the details shown on the pricing,
+# webhook secret, client-side token, monthly and yearly price ids and environment) or BUSINESS (the details shown on the pricing,
 # terms, refund, privacy and contact pages: business name, country, support email, prices, currency, refund days).
 set -euo pipefail
 ENVF=/opt/rea/masterplan_twin/platform/deploy/.env
@@ -28,11 +28,12 @@ case "${1:-}" in
   PADDLE)
     envv=$(ask "Paddle environment (sandbox or live)" 0); key=$(ask "Paddle API key (hidden)" 1)
     wh=$(ask "Paddle webhook secret (hidden)" 1); price=$(ask "Paddle MONTHLY price id (pri_...)" 0)
+    ctok=$(ask "Paddle client-side token (test_... or live_..., from Developer tools > Authentication)" 0)
     read -r -p "Paddle YEARLY price id (pri_..., or press Enter for none): " yprice; yprice="$(printf %s "$yprice" | tr -d '\r ' )"
     case "$envv" in sandbox|live) ;; *) echo "Environment must be sandbox or live. Nothing changed."; exit 1 ;; esac
     printf %s "$envv" | setv PADDLE_ENV; printf %s "$key" | setv PADDLE_API_KEY
     printf %s "$wh" | setv PADDLE_WEBHOOK_SECRET; printf %s "$price" | setv PADDLE_PRICE_ID
-    printf %s "$yprice" | setv PADDLE_PRICE_ID_YEARLY ;;
+    printf %s "$yprice" | setv PADDLE_PRICE_ID_YEARLY; printf %s "$ctok" | setv PADDLE_CLIENT_TOKEN ;;
   BUSINESS)
     n=$(ask "Business name as it should appear in the Terms" 0); c=$(ask "Country of registration" 0)
     e=$(ask "Support email shown on the site" 0); pm=$(ask "Monthly price (number, e.g. 10)" 0)
