@@ -5,6 +5,7 @@ Look: a drafting-table palette (plan paper, slate ink, survey teal) with one saf
 """
 from __future__ import annotations
 
+import os
 from html import escape
 
 STYLE = """
@@ -182,6 +183,9 @@ ICONS = {"google": "G", "microsoft": "⊞", "facebook": "f", "github": "⌥"}
 APP_TEXT = {"REA Spacio": "Test a plot: massing, floor plans, landscape and the numbers, then export to IFC, DXF and Excel.",
             "Masterplan Twin": "Review the built model: 3D BIM, schedules, quantities, cost, 4D progress and handover."}
 
+# Name shown next to the logo (the product name stays in page titles and text).
+BRAND = os.environ.get("BRAND_NAME", "BIM Digital Design")
+
 MARK = """<svg width="28" height="28" viewBox="0 0 28 28" aria-hidden="true"><path d="M3 22 L9 4 L25 8 L22 24 Z" fill="none" stroke="#e3a21a" stroke-width="2.4" stroke-linejoin="round"/>
 <rect x="10" y="10" width="7" height="9" fill="currentColor"/></svg>"""
 
@@ -218,7 +222,7 @@ def page(title: str, body: str) -> str:
 
 
 def _top(product: str, right: str) -> str:
-    return f'<header class="top wrap"><a class="mark" href="/">{MARK}<span>{escape(product)}</span></a>{right}</header>'
+    return f'<header class="top wrap"><a class="mark" href="/">{MARK}<span>{escape(BRAND)}</span></a>{right}</header>'
 
 
 def _footer(product: str, extra: str = "") -> str:
@@ -290,7 +294,7 @@ def choose(product: str, req_id: str, providers: list[tuple[str, str]], free: in
     buttons = "".join(f'<a class="provider" href="/auth/login/{escape(p)}?req={escape(req_id)}"><i>{ICONS.get(p, "•")}</i>Continue with {escape(label)}</a>'
                       for p, label in providers) or "<p>No sign-in providers are set up yet.</p>"
     return page(f"Sign in to {product}", f"""<div class="shell">
-<aside class="side"><a class="mark" href="/">{MARK}<span>{escape(product)}</span></a>{_skyline()}
+<aside class="side"><a class="mark" href="/">{MARK}<span>{escape(BRAND)}</span></a>{_skyline()}
 <div><ul class="side-list"><li>REA Spacio: plot, massing, floor plans, daylight, cost and IFC export</li>
 <li>Masterplan Twin: 3D BIM, schedules, BOQ, 4D and 5D, clashes, COBie handover</li>
 <li>Work moves from one app to the other on the same project</li></ul>
