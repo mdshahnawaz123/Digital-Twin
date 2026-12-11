@@ -113,6 +113,8 @@ namespace REA.Revit
         [JsonProperty("id")] public string Id { get; set; } = "";
         [JsonProperty("start")] public double[] Start { get; set; } = new double[2];
         [JsonProperty("end")] public double[] End { get; set; } = new double[2];
+        [JsonProperty("outer_start")] public double[]? OuterStart { get; set; }
+        [JsonProperty("outer_end")] public double[]? OuterEnd { get; set; }
         [JsonProperty("length_m")] public double? Length { get; set; }
         [JsonProperty("height_m")] public double Height { get; set; }
         [JsonProperty("thickness_m")] public double Thickness { get; set; }

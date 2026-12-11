@@ -39,6 +39,7 @@ namespace REA.Revit
             app.ViewActivated += (s, e) => hub.ActiveDocument = e.Document?.Title;
             app.ControlledApplication.DocumentOpened += (s, e) => hub.ActiveDocument = e.Document?.Title;
             app.ControlledApplication.DocumentClosing += (s, e) => { if (e.Document?.Title == hub.ActiveDocument) hub.ActiveDocument = null; };
+            app.ControlledApplication.DocumentChanged += (s, e) => hub.OnDocumentChanged(e.GetDocument());
 
             _ = Task.Run(async () => { await Task.Delay(TimeSpan.FromSeconds(30)).ConfigureAwait(false); await ReaUpdater.RunAsync(Version).ConfigureAwait(false); });
             return Result.Succeeded;

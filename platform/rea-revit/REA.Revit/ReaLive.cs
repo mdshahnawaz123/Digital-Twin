@@ -1,8 +1,11 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Threading.Tasks;
 using System.Windows.Interop;
+using Autodesk.Revit.DB;
 using Autodesk.Revit.UI;
+using Newtonsoft.Json;
 
 namespace REA.Revit
 {
@@ -59,7 +62,9 @@ namespace REA.Revit
                 var s = ReaLinkServer.Start();
                 s.Version = version;
                 s.DocumentTitle = () => live.ActiveDocument;
-                s.StatusJson = () => live.Handler.StatusJson(s.ReceivedCount);
+                s.StatusJson = () => live.Handler.StatusJson(s.ReceivedCount, live.ChangeCount);
+                s.ChangesJson = live.ChangesJson;
+                s.Restore = live.Restore;
                 s.Approve = live.AskInRevit;
                 s.Received += live.OnReceived;
                 s.Paired += origin => { live.Logged?.Invoke($"Linked to {origin}."); live.Changed?.Invoke(); };
@@ -87,17 +92,59 @@ namespace REA.Revit
         /// <summary>Loads a handoff file opened in the window.</summary>
         public void Load(ReaHandoff h) { Latest = h; LatestOrigin = "file"; Changed?.Invoke(); }
 
-        public void QueueBuild(bool rebuild)
+        public void QueueBuild(bool rebuild, HashSet<string>? forceRestore = null)
         {
             if (Latest == null) return;
             var o = Options.Clone();
             o.Rebuild = rebuild;
+            o.ForceRestore = forceRestore;
             Handler.Queue(Latest, o);
             if (!Handler.Busy) _build.Raise();
             Changed?.Invoke();
         }
 
         public void EndSession() { Server?.EndSession(); Changed?.Invoke(); }
+
+        // ------------------------------------------------------------------ changes made in Revit, offered to REA Spacio
+        private readonly object _changesLock = new object();
+        private List<ReaChange> _changes = new List<ReaChange>();
+
+        public List<ReaChange> Changes { get { lock (_changesLock) return _changes.ToList(); } }
+        public int ChangeCount { get { lock (_changesLock) return _changes.Count; } }
+
+        /// <summary>Revit's thread, after any change to the linked project: compare the REA elements with what REA asked for.</summary>
+        public void OnDocumentChanged(Document doc)
+        {
+            var h = Handler.LastApplied;
+            if (h == null || doc == null || !Handler.IsLinkedDoc(doc)) return;
+            List<ReaChange> now;
+            try { now = ReaChangeScanner.Scan(doc, h); }
+            catch (Exception) { return; }
+            string before, after;
+            lock (_changesLock)
+            {
+                before = string.Join("|", _changes.Select(c => c.Id + c.Summary));
+                _changes = now;
+                after = string.Join("|", now.Select(c => c.Id + c.Summary));
+            }
+            if (before == after) return;
+            if (now.Count > 0) Logged?.Invoke(now.Count == 1 ? "1 change made in Revit is waiting in REA Spacio: " + now[0].Summary + "."
+                                                              : $"{now.Count} changes made in Revit are waiting in REA Spacio.");
+            Changed?.Invoke();
+        }
+
+        public string ChangesJson() => JsonConvert.SerializeObject(new { ok = true, changes = Changes });
+
+        /// <summary>REA Spacio said "keep REA's version" for these changes: put those elements back on the next update.</summary>
+        public bool Restore(string[] changeIds)
+        {
+            var prefixes = ReaChanges.RestorePrefixes(Changes, changeIds);
+            if (prefixes.Count == 0) return false;
+            if (Latest == null) Latest = Handler.LastApplied;
+            QueueBuild(rebuild: false, forceRestore: prefixes);
+            Logged?.Invoke("REA Spacio kept its version: putting back what was changed in Revit.");
+            return true;
+        }
 
         // ------------------------------------------------------------------ "Allow REA Spacio?" in Revit
         private Task<bool> AskInRevit(ReaPairRequest req)

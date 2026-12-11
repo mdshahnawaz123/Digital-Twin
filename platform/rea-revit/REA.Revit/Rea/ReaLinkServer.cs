@@ -78,6 +78,10 @@ namespace REA.Revit
         public Func<string>? StatusJson;
         /// <summary>The open Revit project's title, for REA Spacio to show ("Revit: Tower A").</summary>
         public Func<string?>? DocumentTitle;
+        /// <summary>The changes made in Revit to REA elements (GET /rea/changes), as a JSON object.</summary>
+        public Func<string>? ChangesJson;
+        /// <summary>"Keep REA's version" for these change ids (POST /rea/changes/restore); false = none of them is pending.</summary>
+        public Func<string[], bool>? Restore;
         /// <summary>Status lines (refused page, wrong code, session ended…).</summary>
         public event Action<string>? Status;
 
@@ -209,6 +213,26 @@ namespace REA.Revit
                     await Respond(stream, 200, allow, StatusJson?.Invoke() ?? "{\"ok\":true}").ConfigureAwait(false);
                     return;
                 }
+                if (req.Method == "GET" && req.Path == "/rea/changes" && inSession)
+                {
+                    lock (_lock) _lastSeen = DateTime.UtcNow;
+                    string json;
+                    try { json = ChangesJson?.Invoke() ?? "{\"ok\":true,\"changes\":[]}"; }
+                    catch (Exception) { json = "{\"ok\":true,\"changes\":[]}"; }
+                    await Respond(stream, 200, allow, json).ConfigureAwait(false);
+                    return;
+                }
+                if (req.Method == "POST" && req.Path == "/rea/changes/restore" && inSession)
+                {
+                    string[] ids;
+                    try { ids = ParseIds(Encoding.UTF8.GetString(req.Body)); }
+                    catch (Exception) { await Respond(stream, 400, allow, "{\"error\":\"Send {\\\"ids\\\": [...]} with the changes to undo.\"}").ConfigureAwait(false); return; }
+                    lock (_lock) _lastSeen = DateTime.UtcNow;
+                    bool ok = false;
+                    try { ok = Restore?.Invoke(ids) ?? false; } catch (Exception) { ok = false; }
+                    await Respond(stream, ok ? 202 : 404, allow, ok ? "{\"ok\":true}" : "{\"error\":\"Those changes are no longer waiting in Revit.\"}").ConfigureAwait(false);
+                    return;
+                }
                 if (req.Method == "POST" && req.Path == "/rea/handoff" && inSession)
                 {
                     ReaHandoff upd;
@@ -303,6 +327,16 @@ namespace REA.Revit
             Status?.Invoke($"Linked to {origin}.");
             Paired?.Invoke(origin);
             Received?.Invoke(h, origin);
+        }
+
+        /// <summary>{"ids": ["level:LVL-02", "facade:B1:W3"]}: at most 200 short ids.</summary>
+        internal static string[] ParseIds(string body)
+        {
+            var o = Newtonsoft.Json.Linq.JObject.Parse(body);
+            var arr = o["ids"] as Newtonsoft.Json.Linq.JArray ?? throw new FormatException("ids missing");
+            var ids = arr.Select(t => t.Type == Newtonsoft.Json.Linq.JTokenType.String ? (string)t! : throw new FormatException("ids must be text")).ToArray();
+            if (ids.Length == 0 || ids.Length > 200 || ids.Any(i => i.Length == 0 || i.Length > 200)) throw new FormatException("bad ids");
+            return ids;
         }
 
         private static bool FixedEquals(string a, string b)

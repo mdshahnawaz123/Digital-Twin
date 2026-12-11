@@ -23,6 +23,13 @@ Spacio is applied in Revit (only what changed, one undo step each, edits made in
   fingerprint of what the add-in wrote (Extensible Storage `REA_ForRevit_v1`). Same hash → left alone; changed and not
   touched in Revit → updated in place (walls moved so hosted windows stay) or replaced (floors, grids); edited in Revit →
   kept and reported; removed in REA → deleted unless edited in Revit.
+- **Revit → REA Spacio** (1.1.0): after every change in the linked project the add-in compares the REA levels and
+  facade walls with what REA asked for (`Rea/ReaChangeScanner.cs`, pure logic in `Rea/ReaChanges.cs`). A level moved,
+  or a facade wall moved or turned (sliding along its own line is a wall join and is ignored), becomes a change:
+  `GET /rea/changes` lists them, `/rea/status` carries the count. REA Spacio's **Changes from Revit** panel then
+  **uses it in the design** (the next update adopts the Revit element instead of overwriting it) or **keeps REA's
+  version** (`POST /rea/changes/restore` → the next update puts those elements back). A level moved in Revit is kept
+  and used for the walls on it (before 1.1.0 a duplicate level was made).
 - **Updates:** shortly after Revit starts (at most every 12 h) the add-in reads `latest.json`; a newer version is
   downloaded from the same site over https, its SHA-256 checked, and installed quietly into a new folder. It loads at the
   next Revit start. About › Check for updates now forces a check.

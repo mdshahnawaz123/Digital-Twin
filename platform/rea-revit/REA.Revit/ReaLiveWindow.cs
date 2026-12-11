@@ -129,6 +129,9 @@ namespace REA.Revit
                 _status.Text = $"● Live with REA Spacio · {s.ReceivedCount} versions received · {_live.Handler.Applied} applied";
                 _status.Foreground = Ui.Hex("#1F6B3A");
                 _hint.Text = _live.Handler.State == "waiting" || _live.Handler.State == "error" ? _live.Handler.Message : (_live.LatestOrigin ?? "");
+                int n = _live.ChangeCount;
+                if (n > 0) _hint.Text = (n == 1 ? "1 change you made in Revit is" : $"{n} changes you made in Revit are") +
+                                        " waiting in REA Spacio: accept it there to make it part of the design, or keep REA's version.";
             }
             else
             {

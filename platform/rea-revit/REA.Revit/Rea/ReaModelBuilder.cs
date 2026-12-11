@@ -19,6 +19,8 @@ namespace REA.Revit
         public bool Rebuild = false;
         public double ExteriorThickness = 0;           // 0 = use the thickness in the scheme
         public double PartyWallThickness = 0.20, PartitionThickness = 0.10, CoreWallThickness = 0.25, SlabThickness = 0.20;
+        /// <summary>REA ids (or "prefix:" groups) to put back as REA has them even though they were changed in Revit ("Keep REA's version").</summary>
+        public HashSet<string>? ForceRestore;
 
         public ReaBuildOptions Clone() => (ReaBuildOptions)MemberwiseClone();
     }
@@ -28,7 +30,7 @@ namespace REA.Revit
         public readonly SortedDictionary<string, int> Created = new SortedDictionary<string, int>();
         public readonly SortedDictionary<string, int> Updated = new SortedDictionary<string, int>();
         public readonly List<string> Notes = new List<string>();
-        public int Removed, Unchanged, KeptRevitEdits, KeptRemoved, WarningsHidden, UnboundedRooms, OpeningsSkipped;
+        public int Removed, Unchanged, KeptRevitEdits, KeptRemoved, WarningsHidden, UnboundedRooms, OpeningsSkipped, AcceptedRevitEdits, Restored;
         public bool FirstBuild;
 
         public void Add(string what, int n = 1) { Created.TryGetValue(what, out var c); Created[what] = c + n; }
@@ -53,7 +55,9 @@ namespace REA.Revit
             if (Updated.Count > 0) lines.Add("Updated: " + string.Join(", ", Updated.Select(kv => $"{kv.Value} {kv.Key}")) + ".");
             if (Removed > 0) lines.Add($"Removed {Removed} elements that are no longer in the REA scheme.");
             if (Unchanged > 0) lines.Add($"{Unchanged} elements were already up to date.");
-            if (KeptRevitEdits > 0) lines.Add($"{KeptRevitEdits} elements were changed in Revit, so REA left them as they are.");
+            if (KeptRevitEdits > 0) lines.Add($"{KeptRevitEdits} elements were changed in Revit, so REA left them as they are (REA Spacio can accept or undo these changes).");
+            if (AcceptedRevitEdits > 0) lines.Add($"{AcceptedRevitEdits} changes made in Revit are now part of the REA design.");
+            if (Restored > 0) lines.Add($"{Restored} elements changed in Revit were put back as REA has them.");
             if (KeptRemoved > 0) lines.Add($"{KeptRemoved} elements are no longer in REA but were changed in Revit, so they were kept.");
             if (UnboundedRooms > 0) lines.Add($"{UnboundedRooms} rooms are not fully enclosed; check them in the room schedule.");
             if (OpeningsSkipped > 0) lines.Add($"{OpeningsSkipped} windows/doors were skipped (no exterior wall within 1 m, or no family loaded).");
@@ -73,7 +77,7 @@ namespace REA.Revit
     public sealed class ReaModelBuilder
     {
         private const double M = 0.3048;
-        private static readonly Guid SchemaGuid = new Guid("4d1c8e2b-97a3-4b6f-8e05-c3a9f1d27b64");   // REA for Revit element tags
+        internal static readonly Guid SchemaGuid = new Guid("4d1c8e2b-97a3-4b6f-8e05-c3a9f1d27b64");   // REA for Revit element tags
 
         private readonly Document _doc;
         private readonly ReaHandoff _h;
@@ -193,19 +197,26 @@ namespace REA.Revit
         /// The one rule for every element: create it, leave it, update it in place, or replace it,
         /// and never overwrite an element someone changed in Revit.
         /// </summary>
-        private T? Upsert<T>(string sourceId, string kind, string hash, Func<T?> create, Func<T, bool>? update = null, bool hostWasTouched = false) where T : Element
+        private T? Upsert<T>(string sourceId, string kind, string hash, Func<T?> create, Func<T, bool>? update = null, bool hostWasTouched = false,
+                             Func<T, bool>? matches = null) where T : Element
         {
             _seen.Add(sourceId);
             if (_existing.TryGetValue(sourceId, out var e) && e.IsValidObject && e is T cur)
             {
-                if (Field(e, "Hash") == hash) { _r.Unchanged++; return cur; }
                 bool editedInRevit = !hostWasTouched && Fp(e) != Field(e, "Fp");
-                if (editedInRevit) { _r.KeptRevitEdits++; return cur; }
+                bool forced = editedInRevit && ReaChanges.MatchesPrefix(_o.ForceRestore, sourceId);
+                if (Field(e, "Hash") == hash && !forced) { _r.Unchanged++; return cur; }
+                if (editedInRevit && !forced)
+                {
+                    // REA now asks for what Revit already shows (the change was accepted in REA Spacio): adopt it
+                    if (matches != null && matches(cur)) { _pendingTags.Add((cur, sourceId, kind, hash)); _r.AcceptedRevitEdits++; return cur; }
+                    _r.KeptRevitEdits++; return cur;
+                }
                 if (update != null && update(cur))
                 {
                     _touched.Add(cur.Id);
                     _pendingTags.Add((cur, sourceId, kind, hash));
-                    _r.Upd(kind + (kind.EndsWith("s") ? "" : "s"));
+                    if (forced) _r.Restored++; else _r.Upd(kind + (kind.EndsWith("s") ? "" : "s"));
                     return cur;
                 }
                 _doc.Delete(e.Id);
@@ -303,19 +314,34 @@ namespace REA.Revit
             void Resolve(string id, string name, double elevation)
             {
                 _seen.Add(id);
-                var lv = Find(elevation);
-                if (lv == null && _existing.TryGetValue(id, out var mine) && mine is Level reaLevel && reaLevel.IsValidObject)
+                Level? lv = null;
+                if (_existing.TryGetValue(id, out var mine) && mine is Level reaLevel && reaLevel.IsValidObject)
                 {
-                    // a level REA made earlier for this datum: move it (everything on it moves with it)
-                    if (Fp(reaLevel) == Field(reaLevel, "Fp"))
+                    // the level REA made earlier for this datum
+                    bool edited = Fp(reaLevel) != Field(reaLevel, "Fp");
+                    bool forced = edited && ReaChanges.MatchesPrefix(_o.ForceRestore, id);
+                    bool atTarget = Math.Abs(reaLevel.Elevation - F(elevation)) < tol;
+                    if (!edited || forced)
                     {
-                        reaLevel.Elevation = F(elevation);
+                        if (!atTarget || forced)
+                        {
+                            reaLevel.Elevation = F(elevation);          // everything on it moves with it
+                            TryName(reaLevel, $"REA {name} +{elevation:0.00}");
+                            _pendingTags.Add((reaLevel, id, "level", ReaSync.Hash(elevation)));
+                            if (forced) _r.Restored++; else _r.Upd("levels");
+                        }
+                    }
+                    else if (atTarget)
+                    {
+                        // moved in Revit and REA now asks for the same height (accepted in REA Spacio)
                         TryName(reaLevel, $"REA {name} +{elevation:0.00}");
                         _pendingTags.Add((reaLevel, id, "level", ReaSync.Hash(elevation)));
-                        _r.Upd("levels");
-                        lv = reaLevel;
+                        _r.AcceptedRevitEdits++;
                     }
+                    else _r.KeptRevitEdits++;                          // moved in Revit: keep it and its contents where the user put them
+                    lv = reaLevel;
                 }
+                lv ??= Find(elevation);
                 if (lv == null && _o.Levels)
                 {
                     lv = Level.Create(_doc, F(elevation));
@@ -324,7 +350,7 @@ namespace REA.Revit
                     _pendingTags.Add((lv, id, "level", ReaSync.Hash(elevation)));
                     _r.Add("levels");
                 }
-                if (lv != null) _levels[id] = lv;
+                if (lv != null) { _levels[id] = lv; _levelByAsked[Math.Round(elevation, 3)] = lv; }
             }
 
             foreach (var rl in _h.Levels.OrderBy(l => l.Elevation)) Resolve(rl.Id, rl.Name, rl.Elevation);
@@ -337,8 +363,12 @@ namespace REA.Revit
                     }
         }
 
+        /// <summary>The Revit level for a height REA asked for (also when that level was moved in Revit and kept there).</summary>
         private Level? LevelAt(double elevationMetres) =>
-            _levels.Values.Distinct().FirstOrDefault(l => Math.Abs(l.Elevation - F(elevationMetres)) < F(0.001));
+            _levelByAsked.TryGetValue(Math.Round(elevationMetres, 3), out var asked) && asked.IsValidObject ? asked
+            : _levels.Values.Distinct().FirstOrDefault(l => Math.Abs(l.Elevation - F(elevationMetres)) < F(0.001));
+
+        private readonly Dictionary<double, Level> _levelByAsked = new Dictionary<double, Level>();
 
         private void CreateViews()
         {
@@ -539,7 +569,14 @@ namespace REA.Revit
                     Constrain(w);
                     after?.Invoke(w);
                     return true;
-                });
+                },
+                matches: w => w.Location is LocationCurve cur && ReaChanges.SameLine(s, SegOf(cur.Curve)));
+        }
+
+        private static Seg SegOf(Curve c)
+        {
+            var a = c.GetEndPoint(0); var b = c.GetEndPoint(1);
+            return new Seg(a.X * M, a.Y * M, b.X * M, b.Y * M);
         }
 
         private void CreateExteriorWalls(Dictionary<(string b, int lv, int w), Wall> hosts)

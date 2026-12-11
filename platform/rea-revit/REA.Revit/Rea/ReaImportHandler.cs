@@ -30,6 +30,15 @@ namespace REA.Revit
         public string State { get; private set; } = "idle";   // idle | updating | waiting | error
         public string Message { get; private set; } = "";
         public bool Busy { get; private set; }
+        /// <summary>The scheme as last applied to Revit (what REA asked for), to compare Revit edits with.</summary>
+        public ReaHandoff? LastApplied { get; private set; }
+
+        public bool IsLinkedDoc(Autodesk.Revit.DB.Document doc)
+        {
+            if (DocKey == null || doc == null || doc.IsFamilyDocument) return false;
+            var key = string.IsNullOrEmpty(doc.PathName) ? doc.Title : doc.PathName;
+            return key == DocKey;
+        }
 
         /// <summary>Called on Revit's thread after each run: report (null if nothing ran), text, success.</summary>
         public Action<ReaBuildReport?, string, bool>? Done;
@@ -70,6 +79,7 @@ namespace REA.Revit
                 State = "updating";
                 var report = new ReaModelBuilder(doc, h, o).Build(Applied == 0 ? "REA import" : "REA live update");
                 DocKey ??= key; DocTitle = doc.Title;
+                LastApplied = h;
                 Applied++;
                 State = "idle"; Message = report.Short();
                 Done?.Invoke(report, report.ToString(), true);
@@ -92,10 +102,10 @@ namespace REA.Revit
         }
 
         /// <summary>The answer to GET /rea/status, so REA Spacio can show what Revit has applied.</summary>
-        public string StatusJson(int received)
+        public string StatusJson(int received, int changes = 0)
         {
             string E(string s) => s.Replace("\\", "\\\\").Replace("\"", "\\\"").Replace("\r", " ").Replace("\n", " ");
-            return $"{{\"ok\":true,\"state\":\"{State}\",\"received\":{received},\"applied\":{Applied},\"message\":\"{E(Message)}\",\"document\":\"{E(DocTitle)}\"}}";
+            return $"{{\"ok\":true,\"state\":\"{State}\",\"received\":{received},\"applied\":{Applied},\"changes\":{changes},\"message\":\"{E(Message)}\",\"document\":\"{E(DocTitle)}\"}}";
         }
 
         public string GetName() => "REA for Revit";
