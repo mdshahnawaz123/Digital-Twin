@@ -439,7 +439,7 @@ namespace REA.Revit
             {
                 var basic = all.FirstOrDefault(t => t.Kind == WallKind.Basic) ?? throw new InvalidOperationException("The project has no basic wall type to copy.");
                 wt = (WallType)basic.Duplicate(name);
-                wt.SetCompoundStructure(CompoundStructure.CreateSingleLayerCompoundStructure(fn, F(thicknessM), MaterialFor(label)));
+                SetSingleLayer(wt, fn, F(thicknessM), MaterialFor(label), name);
                 _r.Add("wall types");
             }
             return _types[name] = wt.Id;
@@ -455,10 +455,43 @@ namespace REA.Revit
             {
                 var src = all.FirstOrDefault() ?? throw new InvalidOperationException("The project has no floor type to copy.");
                 ft = (FloorType)src.Duplicate(name);
-                ft.SetCompoundStructure(CompoundStructure.CreateSingleLayerCompoundStructure(MaterialFunctionAssignment.Structure, F(thicknessM), MaterialFor("Concrete")));
+                SetSingleLayer(ft, MaterialFunctionAssignment.Structure, F(thicknessM), MaterialFor("Concrete"), name);
                 _r.Add("floor types");
             }
             return _types[name] = ft.Id;
+        }
+
+        /// <summary>
+        /// Gives a copied wall or floor type one layer of the REA thickness. Starts from the type's own structure, so the
+        /// settings Revit checks for that kind of type (end caps, wrapping) stay valid; a new structure is the fallback.
+        /// If Revit refuses both, the type keeps the copied structure and the report says so.
+        /// </summary>
+        private void SetSingleLayer(HostObjAttributes type, MaterialFunctionAssignment fn, double widthFt, ElementId material, string name)
+        {
+            var old = type.GetCompoundStructure();
+            if (old != null)
+            {
+                try
+                {
+                    var cs = type.GetCompoundStructure();
+                    cs.SetLayers(new List<CompoundStructureLayer> { new CompoundStructureLayer(widthFt, fn, material) });
+                    try { cs.SetNumberOfShellLayers(ShellLayerType.Exterior, 0); cs.SetNumberOfShellLayers(ShellLayerType.Interior, 0); } catch { }
+                    if (fn == MaterialFunctionAssignment.Structure) { try { cs.StructuralMaterialIndex = 0; } catch { } }
+                    type.SetCompoundStructure(cs);
+                    return;
+                }
+                catch (Exception) { /* try a new structure below */ }
+            }
+            try
+            {
+                var fresh = CompoundStructure.CreateSingleLayerCompoundStructure(fn, widthFt, material);
+                if (old != null) { try { fresh.EndCap = old.EndCap; } catch { } try { fresh.OpeningWrapping = old.OpeningWrapping; } catch { } }
+                type.SetCompoundStructure(fresh);
+            }
+            catch (Exception)
+            {
+                _r.Note($"Revit did not accept a one-layer structure for \"{name}\", so it keeps the structure of the type it was copied from.");
+            }
         }
 
         private ElementId MaterialFor(string hint)

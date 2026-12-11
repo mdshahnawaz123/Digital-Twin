@@ -1,6 +1,6 @@
 {
-  "version": "1.1.0",
-  "url": "https://account.reaspacio.duckdns.org/downloads/rea-revit/REA-for-Revit-Setup-1.1.0.exe",
-  "sha256": "d0c7dd4af67fa81ca7b0f5bf90b9fa48bae2c56289c87c4b8664832c0cc56b6a",
-  "notes": "Revit to REA Spacio: changes you make in Revit (facade walls, levels) can be used in the REA Spacio design or undone. A level moved in Revit no longer creates a duplicate level."
+  "version": "1.1.1",
+  "url": "https://account.reaspacio.duckdns.org/downloads/rea-revit/REA-for-Revit-Setup-1.1.1.exe",
+  "sha256": "1da87a1036617e6f5e03cf73b26d38ceabc669368de469e5302c1567449c9bba",
+  "notes": "Fixes 'Input compound structure has wrong EndCap condition' when REA makes its wall and floor types. REA no longer builds into cloud or shared (workshared) models: open a new project instead. Includes Revit to REA Spacio changes (1.1.0)."
 }

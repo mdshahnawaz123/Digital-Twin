@@ -9,7 +9,7 @@
     <EnableWindowsTargeting>true</EnableWindowsTargeting>
     <AssemblyName>REA-for-Revit-Setup</AssemblyName>
     <RootNamespace>REA.Revit.Setup</RootNamespace>
-    <Version>1.1.0</Version>
+    <Version>1.1.1</Version>
     <Company>REA</Company>
     <Product>REA for Revit</Product>
     <AssemblyTitle>REA for Revit setup</AssemblyTitle>

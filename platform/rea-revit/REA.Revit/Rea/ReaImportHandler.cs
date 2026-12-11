@@ -69,6 +69,16 @@ namespace REA.Revit
                     return;
                 }
                 var key = string.IsNullOrEmpty(doc.PathName) ? doc.Title : doc.PathName;
+                if (DocKey == null && (IsCloud(doc) || doc.IsWorkshared))
+                {
+                    // never write a concept into a shared or cloud model (often a client's or a team's live model)
+                    Requeue(h, o);
+                    State = "waiting";
+                    Message = $"\"{doc.Title}\" is a {(IsCloud(doc) ? "cloud" : "shared (workshared)")} model, so REA will not build in it. " +
+                              "In Revit open a new project (File › New › Project) or a local copy, then press Build in the REA window.";
+                    Done?.Invoke(null, Message, false);
+                    return;
+                }
                 if (DocKey != null && key != DocKey)
                 {
                     Requeue(h, o);
@@ -94,6 +104,11 @@ namespace REA.Revit
                 Busy = false;
                 if (HasPending) MoreQueued?.Invoke();
             }
+        }
+
+        private static bool IsCloud(Autodesk.Revit.DB.Document doc)
+        {
+            try { return doc.IsModelInCloud; } catch { return false; }
         }
 
         private void Requeue(ReaHandoff h, ReaBuildOptions o)

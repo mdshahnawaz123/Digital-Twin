@@ -10,7 +10,7 @@
     <PlatformTarget>x64</PlatformTarget>
     <RootNamespace>REA.Revit</RootNamespace>
     <AssemblyName>REA.Revit</AssemblyName>
-    <Version>1.1.0</Version>
+    <Version>1.1.1</Version>
     <Company>REA</Company>
     <Product>REA for Revit</Product>
     <Copyright>REA</Copyright>
