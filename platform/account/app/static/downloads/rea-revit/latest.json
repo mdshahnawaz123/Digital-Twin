@@ -1,0 +1,6 @@
+{
+  "version": "1.0.0",
+  "url": "https://account.reaspacio.duckdns.org/downloads/rea-revit/REA-for-Revit-Setup-1.0.0.exe",
+  "sha256": "9c9ee750af9b98c0da57d7eb82a2af4268076f3e25ad4afa95aa7d8ac1bfba73",
+  "notes": "First release: live link from REA Spacio, approve in Revit, automatic updates."
+}

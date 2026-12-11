@@ -450,7 +450,8 @@ def create_app(settings: Optional[Settings] = None, http: Optional[httpx.AsyncCl
         return FileResponse(MEDIA_DIR / name, media_type=MEDIA[name])
 
     # ------------------------------------------------------------------ REA for Revit: installer and update list
-    REVIT_DIR = MEDIA_DIR / "downloads" / "rea-revit"
+    # REA_REVIT_DOWNLOADS lets tests use a temporary folder (never the real installer files)
+    REVIT_DIR = Path(os.environ.get("REA_REVIT_DOWNLOADS") or MEDIA_DIR / "downloads" / "rea-revit")
     REVIT_NAME = re.compile(r"^(REA-for-Revit-Setup(-\d{1,4}\.\d{1,4}\.\d{1,5})?\.exe|latest\.json)$")
 
     @app.get("/downloads/rea-revit/{name}")
