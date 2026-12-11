@@ -22,7 +22,21 @@ for s in "${SERVICES[@]}"; do
   echo "Building $s ..."
   docker compose -f docker-compose.small.yml build "$s"
 done
-docker compose -f docker-compose.small.yml up -d "${SERVICES[@]}"
+# An update that was interrupted while recreating a container leaves the old one renamed
+# "<id>_deploy-<service>-1", and the next "up" then fails with "container name already in use".
+# Those leftovers hold no data (the data is in the named volumes), so remove them first.
+clear_leftovers() {
+  docker ps -a --format '{{.ID}} {{.Names}}' | awk '$2 ~ /^[0-9a-f]{12}_deploy-/ {print $1, $2}' | while read -r id name; do
+    echo "Removing leftover container $name from an interrupted update"
+    docker rm -f "$id" >/dev/null || true
+  done
+}
+clear_leftovers
+if ! docker compose -f docker-compose.small.yml up -d "${SERVICES[@]}"; then
+  echo "Starting the services failed once; clearing leftovers and trying again ..."
+  clear_leftovers
+  docker compose -f docker-compose.small.yml up -d --force-recreate "${SERVICES[@]}"
+fi
 sleep 8
 docker compose -f docker-compose.small.yml ps
 if [[ " ${SERVICES[*]} " == *" account "* ]]; then
