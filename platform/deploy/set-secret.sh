@@ -17,7 +17,19 @@ pat=re.compile(r"^"+re.escape(k)+r"=.*$", re.M)
 s=pat.sub(lambda m: line, s) if pat.search(s) else s.rstrip("\n")+"\n"+line+"\n"
 open(p,"w").write(s)' "$ENVF" "$k"
 }
-ask() { local prompt="$1" hidden="$2" v; if [ "$hidden" = 1 ]; then read -r -s -p "$prompt: " v; echo >&2; else read -r -p "$prompt: " v; fi; v="$(printf %s "$v" | tr -d '\r' | sed 's/^ *//;s/ *$//')"; [ -n "$v" ] || { echo "Empty, nothing changed."; exit 1; }; printf %s "$v"; }
+ask() {  # prompt until something is entered (3 tries); messages go to the screen, the answer to the caller
+  local prompt="$1" hidden="$2" v n
+  for n in 1 2 3; do
+    if [ "$hidden" = 1 ]; then read -r -s -p "$prompt: " v </dev/tty; echo >&2; else read -r -p "$prompt: " v </dev/tty; fi
+    v="$(printf %s "$v" | tr -d '\r' | sed 's/^ *//;s/ *$//')"
+    if [ -n "$v" ]; then
+      [ "$hidden" = 1 ] && echo "  received ${#v} characters" >&2
+      printf %s "$v"; return 0
+    fi
+    echo "  Nothing was pasted. Copy it again in Paddle, then right-click here to paste and press Enter." >&2
+  done
+  echo "Nothing changed (no answer after 3 tries)." >&2; exit 1
+}
 case "${1:-}" in
   GOOGLE|MICROSOFT|FACEBOOK|GITHUB)
     id=$(ask "$1 client ID" 0); sec=$(ask "$1 client secret (hidden, paste ONCE then Enter)" 1)
