@@ -389,6 +389,7 @@ export interface IssueCommentRead {
   markup_json?: any;
   viewpoint_data?: any;
   snapshot_png_base64?: string | null;
+  snapshot_url?: string | null;
 }
 
 export interface LinkedElementItem {
@@ -433,6 +434,7 @@ export interface IssueResponse {
   viewpoint_data?: any;
   linked_elements?: LinkedElementItem[];
   snapshot_png_base64?: string | null;
+  snapshot_url?: string | null;
   markup_json?: any;
   concept_version_id?: number | null;
   comments: IssueCommentRead[];

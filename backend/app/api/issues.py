@@ -1,3 +1,4 @@
+import base64
 import json
 import uuid
 from typing import List, Optional
@@ -31,7 +32,35 @@ def _parse_json_dict(raw: Optional[str]):
         return None
 
 
-def _serialize_comment(c: IssueComment) -> IssueCommentRead:
+def _decode_snapshot_bytes(raw: Optional[str]):
+    """Decode stored base64 PNG/JPEG snapshot string into (bytes, media_type) or (None, None)."""
+    if not raw:
+        return None, None
+    s = raw.strip()
+    media = "image/png"
+    if s.startswith("data:image/jpeg;base64,"):
+        media = "image/jpeg"
+        b64 = s.split(",", 1)[1]
+    elif s.startswith("data:image/png;base64,"):
+        media = "image/png"
+        b64 = s.split(",", 1)[1]
+    else:
+        b64 = s
+    try:
+        data = base64.b64decode(b64, validate=False)
+    except Exception:
+        return None, None
+    if not data:
+        return None, None
+    if data[:3] == b"\xff\xd8\xff":
+        media = "image/jpeg"
+    elif data[:8] == b"\x89PNG\r\n\x1a\n":
+        media = "image/png"
+    return data, media
+
+
+def _serialize_comment(c: IssueComment, include_snapshots: bool = True) -> IssueCommentRead:
+    has_snap = bool(getattr(c, "snapshot_png_base64", None))
     return IssueCommentRead(
         id=c.id,
         guid=c.guid,
@@ -42,15 +71,17 @@ def _serialize_comment(c: IssueComment) -> IssueCommentRead:
         modified_date=c.modified_date,
         markup_json=_parse_json_dict(getattr(c, "markup_json", None)),
         viewpoint_data=_parse_json_dict(getattr(c, "viewpoint_data", None)),
-        snapshot_png_base64=getattr(c, "snapshot_png_base64", None),
+        snapshot_png_base64=getattr(c, "snapshot_png_base64", None) if include_snapshots else None,
+        snapshot_url=f"/api/issues/{c.issue_id}/comments/{c.id}/snapshot" if has_snap else None,
     )
 
 
-def _serialize_issue(issue: Issue, change_id: Optional[int] = None) -> IssueRead:
-    comments = [_serialize_comment(c) for c in (issue.comments or [])]
+def _serialize_issue(issue: Issue, change_id: Optional[int] = None, include_snapshots: bool = True) -> IssueRead:
+    comments = [_serialize_comment(c, include_snapshots=include_snapshots) for c in (issue.comments or [])]
 
     vp_data = _parse_json_dict(issue.viewpoint_data)
     markup_data = _parse_json_dict(getattr(issue, "markup_json", None))
+    has_snap = bool(issue.snapshot_png_base64)
 
     linked = None
     if issue.linked_elements:
@@ -77,7 +108,8 @@ def _serialize_issue(issue: Issue, change_id: Optional[int] = None) -> IssueRead
         due_date=issue.due_date,
         viewpoint_data=vp_data,
         linked_elements=linked,
-        snapshot_png_base64=issue.snapshot_png_base64,
+        snapshot_png_base64=issue.snapshot_png_base64 if include_snapshots else None,
+        snapshot_url=f"/api/issues/{issue.id}/snapshot" if has_snap else None,
         markup_json=markup_data,
         concept_version_id=getattr(issue, "concept_version_id", None),
         comments=comments,
@@ -174,6 +206,7 @@ def list_issues(
     assigned_to: Optional[str] = None,
     concept_version_id: Optional[int] = None,
     has_markup: Optional[bool] = None,
+    include_snapshots: bool = Query(False),
     db: Session = Depends(get_db),
     _user=Depends(require_authenticated),
 ):
@@ -196,7 +229,55 @@ def list_issues(
         query = query.filter(Issue.markup_json.is_(None))
 
     issues = query.order_by(Issue.creation_date.desc()).all()
-    return [_serialize_issue(i) for i in issues]
+    return [_serialize_issue(i, include_snapshots=include_snapshots) for i in issues]
+
+
+@router.get("/api/issues/{issue_id}/snapshot")
+def get_issue_snapshot(
+    issue_id: int,
+    db: Session = Depends(get_db),
+    _user=Depends(require_authenticated),
+):
+    issue = db.query(Issue).filter(Issue.id == issue_id).first()
+    if not issue or not issue.snapshot_png_base64:
+        raise HTTPException(status_code=404, detail="Snapshot not found")
+    data, media = _decode_snapshot_bytes(issue.snapshot_png_base64)
+    if not data:
+        raise HTTPException(status_code=404, detail="Snapshot not found")
+    return Response(
+        content=data,
+        media_type=media,
+        headers={
+            "X-Content-Type-Options": "nosniff",
+            "Cache-Control": "private, max-age=3600",
+        },
+    )
+
+
+@router.get("/api/issues/{issue_id}/comments/{comment_id}/snapshot")
+def get_comment_snapshot(
+    issue_id: int,
+    comment_id: int,
+    db: Session = Depends(get_db),
+    _user=Depends(require_authenticated),
+):
+    c = db.query(IssueComment).filter(
+        IssueComment.id == comment_id,
+        IssueComment.issue_id == issue_id,
+    ).first()
+    if not c or not getattr(c, "snapshot_png_base64", None):
+        raise HTTPException(status_code=404, detail="Snapshot not found")
+    data, media = _decode_snapshot_bytes(c.snapshot_png_base64)
+    if not data:
+        raise HTTPException(status_code=404, detail="Snapshot not found")
+    return Response(
+        content=data,
+        media_type=media,
+        headers={
+            "X-Content-Type-Options": "nosniff",
+            "Cache-Control": "private, max-age=3600",
+        },
+    )
 
 
 @router.get(

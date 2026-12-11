@@ -249,6 +249,8 @@ ROLE_MATRIX = {
     ("GET", "/api/design-options/config"): "viewer",
     ("GET", "/api/design-options/status"): "viewer",
     ("GET", "/api/issues/{issue_id}"): "viewer",
+    ("GET", "/api/issues/{issue_id}/snapshot"): "viewer",
+    ("GET", "/api/issues/{issue_id}/comments/{comment_id}/snapshot"): "viewer",
     ("GET", "/api/llm/status"): "viewer",
     ("GET", "/api/llm/providers"): "viewer",
     ("GET", "/api/llm/mcp-config"): "viewer",

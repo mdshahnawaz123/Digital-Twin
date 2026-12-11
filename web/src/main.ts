@@ -3880,9 +3880,9 @@ async function loadAndRenderIssueDetail(issueId: number) {
       </div>
 
       <!-- Snapshot & Restore Viewpoint -->
-      ${issue.snapshot_png_base64 ? `
+      ${snapshotSrc(issue.snapshot_url || issue.snapshot_png_base64) ? `
         <div style="position: relative; border-radius: 4px; overflow: hidden; border: 1px solid var(--border-color); background: #000; text-align: center;">
-          <img src="${snapshotSrc(issue.snapshot_png_base64)}" alt="Issue snapshot" style="max-height: 160px; max-width: 100%; object-fit: contain; display: block; margin: 0 auto;" />
+          <img src="${snapshotSrc(issue.snapshot_url || issue.snapshot_png_base64)}" alt="Issue snapshot" style="max-height: 160px; max-width: 100%; object-fit: contain; display: block; margin: 0 auto;" />
         </div>
       ` : ""}
 
@@ -3918,7 +3918,7 @@ async function loadAndRenderIssueDetail(issueId: number) {
                 <span>${new Date(c.date).toLocaleString()}</span>
               </div>
               <div style="color: #e2e8f0; white-space: pre-wrap;">${escapeHtml(c.comment)}</div>
-              ${snapshotSrc(c.snapshot_png_base64) ? `<img src="${snapshotSrc(c.snapshot_png_base64)}" alt="Markup snapshot" style="margin-top:4px;max-height:90px;max-width:100%;border-radius:3px;border:1px solid var(--border-color);" />` : ""}
+              ${snapshotSrc(c.snapshot_url || c.snapshot_png_base64) ? `<img src="${snapshotSrc(c.snapshot_url || c.snapshot_png_base64)}" alt="Markup snapshot" style="margin-top:4px;max-height:90px;max-width:100%;border-radius:3px;border:1px solid var(--border-color);" />` : ""}
               ${isValidMarkupDocument(c.markup_json) ? `<div style="margin-top:4px;"><button type="button" class="app-btn open-comment-markup-btn" data-comment-idx="${idx}" style="padding:2px 8px;font-size:10px;">✏️ Open Comment Markup</button></div>` : ""}
             </div>
           `).join("")}
@@ -4872,6 +4872,7 @@ function renderSpacesTable() {
  * data: prefix); anything else gives "" so nothing from an issue or comment can break out of the attribute. */
 function snapshotSrc(v: string | null | undefined): string {
   if (!v) return "";
+  if (/^\/api\/issues\/\d+(?:\/comments\/\d+)?\/snapshot$/.test(v)) return v;
   const m = /^(data:image\/(png|jpeg);base64,)?([A-Za-z0-9+/\r\n]+={0,2})$/.exec(v);
   if (!m) return "";
   return m[1] ? v : `data:image/png;base64,${m[3]}`;

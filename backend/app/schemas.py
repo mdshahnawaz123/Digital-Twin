@@ -329,6 +329,7 @@ class IssueCommentCreate(BaseModel):
     markup_json: Optional[Dict[str, Any]] = None
     viewpoint_data: Optional[Dict[str, Any]] = None
     snapshot_png_base64: Optional[str] = None
+    snapshot_url: Optional[str] = None
 
 
     @field_validator("snapshot_png_base64")
@@ -353,6 +354,7 @@ class IssueCommentRead(BaseModel):
     markup_json: Optional[Dict[str, Any]] = None
     viewpoint_data: Optional[Dict[str, Any]] = None
     snapshot_png_base64: Optional[str] = None
+    snapshot_url: Optional[str] = None
 
 
 class LinkedElementItem(BaseModel):
@@ -374,6 +376,7 @@ class IssueCreate(BaseModel):
     viewpoint_data: Optional[Dict[str, Any]] = None
     linked_elements: Optional[List[LinkedElementItem]] = None
     snapshot_png_base64: Optional[str] = None
+    snapshot_url: Optional[str] = None
     markup_json: Optional[Dict[str, Any]] = None
     concept_version_id: Optional[int] = None
 
@@ -401,6 +404,7 @@ class IssueUpdate(BaseModel):
     viewpoint_data: Optional[Dict[str, Any]] = None
     linked_elements: Optional[List[LinkedElementItem]] = None
     snapshot_png_base64: Optional[str] = None
+    snapshot_url: Optional[str] = None
     markup_json: Optional[Dict[str, Any]] = None
     concept_version_id: Optional[int] = None
 
@@ -435,6 +439,7 @@ class IssueRead(BaseModel):
     viewpoint_data: Optional[Dict[str, Any]] = None
     linked_elements: Optional[List[LinkedElementItem]] = None
     snapshot_png_base64: Optional[str] = None
+    snapshot_url: Optional[str] = None
     markup_json: Optional[Dict[str, Any]] = None
     concept_version_id: Optional[int] = None
     comments: List[IssueCommentRead] = []

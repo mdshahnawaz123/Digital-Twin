@@ -275,3 +275,62 @@ def test_bridge_markups_endpoint_respects_token_and_confidentiality(two_firms): 
     assert hit["markup_shape_count"] == 3
     assert hit["is_sheet_markup"] is False
     assert str(hit["snapshot_png_base64"]).startswith("data:image/png;base64,")
+
+
+def test_issue_and_comment_snapshot_urls_and_lightweight_list(two_firms):  # noqa: F811
+    a, b = two_firms["A"], two_firms["B"]
+    ca, ha = _client(a["users"]["admin"])
+    cb, hb = _client(b["users"]["admin"])
+    pid = a["project"]
+
+    r_iss = ca.post(
+        f"/api/projects/{pid}/issues",
+        json={
+            "title": "Snapshot URL test",
+            "snapshot_png_base64": f"data:image/png;base64,{SAMPLE_MARKUP_PNG}",
+            "markup_json": SAMPLE_MARKUP_JSON,
+        },
+        headers=ha,
+    )
+    assert r_iss.status_code == 201, r_iss.text
+    iss = r_iss.json()
+    iid = iss["id"]
+    assert iss["snapshot_url"] == f"/api/issues/{iid}/snapshot"
+
+    r_cmt = ca.post(
+        f"/api/issues/{iid}/comments",
+        json={
+            "comment": "Comment with markup snapshot",
+            "snapshot_png_base64": f"data:image/png;base64,{SAMPLE_MARKUP_PNG}",
+            "markup_json": SAMPLE_MARKUP_JSON,
+        },
+        headers=ha,
+    )
+    assert r_cmt.status_code == 201, r_cmt.text
+    cid = r_cmt.json()["id"]
+    assert r_cmt.json()["snapshot_url"] == f"/api/issues/{iid}/comments/{cid}/snapshot"
+
+    # Default list endpoint omits base64 blobs on both issues and comments, keeping snapshot_url
+    rows = ca.get(f"/api/projects/{pid}/issues", headers=ha).json()
+    row = next(x for x in rows if x["id"] == iid)
+    assert row["snapshot_png_base64"] is None
+    assert row["snapshot_url"] == f"/api/issues/{iid}/snapshot"
+    assert row["comments"][0]["snapshot_png_base64"] is None
+    assert row["comments"][0]["snapshot_url"] == f"/api/issues/{iid}/comments/{cid}/snapshot"
+
+    # Explicit include_snapshots=true restores inline base64
+    rows_full = ca.get(f"/api/projects/{pid}/issues?include_snapshots=true", headers=ha).json()
+    row_full = next(x for x in rows_full if x["id"] == iid)
+    assert SAMPLE_MARKUP_PNG in (row_full["snapshot_png_base64"] or "")
+
+    # Dedicated snapshot endpoints serve binary PNG with nosniff
+    for url in (f"/api/issues/{iid}/snapshot", f"/api/issues/{iid}/comments/{cid}/snapshot"):
+        resp = ca.get(url, headers=ha)
+        assert resp.status_code == 200
+        assert resp.headers["content-type"].startswith("image/png")
+        assert resp.headers["x-content-type-options"] == "nosniff"
+        assert resp.content[:8] == b"\x89PNG\r\n\x1a\n"
+
+        # Cross-firm caller is blocked by firm_guard
+        other = cb.get(url, headers=hb)
+        assert other.status_code in (403, 404)
