@@ -116,6 +116,7 @@ ROLE_MATRIX = {
     ("GET", "/api/bridge/ping"): "viewer",
     ("GET", "/api/bridge/models"): "viewer",
     ("GET", "/api/bridge/models/{model_id}/concept-outline"): "viewer",
+    ("GET", "/api/bridge/markups"): "viewer",
     ("GET", "/api/projects/{project_id}/concepts/{concept_id}"): "viewer",
     ("GET", "/api/projects/{project_id}/concepts/{concept_id}/compare"): "viewer",
     ("GET", "/api/projects/{project_id}/concepts/{concept_id}/file"): "editor",

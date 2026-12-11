@@ -269,7 +269,8 @@ def create_app(settings: Optional[Settings] = None, http: Optional[httpx.AsyncCl
         if not found:
             return HTMLResponse(pages.landing(s.product_name, s.free_credits))   # public front page; no account data
         _, user = found
-        return pages.account(s.product_name, status(user, s), csrf_for(request.cookies[SESSION_COOKIE]), bool(s.paddle_api_key and s.paddle_price_id), apps_list())
+        return pages.account(s.product_name, status(user, s), csrf_for(request.cookies[SESSION_COOKIE]), bool(s.paddle_api_key and s.paddle_price_id), apps_list(),
+                             plans=_plan_labels())
 
     @app.post("/account/delete")
     async def delete_account(request: Request, csrf: str = Form(""), db: DB = Depends(get_db)):
@@ -315,19 +316,27 @@ def create_app(settings: Optional[Settings] = None, http: Optional[httpx.AsyncCl
         return [{"at": aware(r.created_at).isoformat(), "delta": r.delta, "balance": r.balance_after, "reason": r.reason, "app": r.app, "action": r.action} for r in rows]
 
     # ------------------------------------------------------------------ billing
+    def _plan_labels() -> dict:
+        cur = s.plan_currency or ""
+        out = {"monthly": f"{s.plan_price} {cur}".strip()} if s.plan_price else {}
+        if s.yearly_offered:
+            out["yearly"] = f"{s.plan_price_yearly} {cur}".strip()
+        return out
+
     @app.get("/billing/subscribe")
-    async def subscribe(request: Request, db: DB = Depends(get_db)):
+    async def subscribe(request: Request, plan: str = "monthly", db: DB = Depends(get_db)):
+        plan = plan if plan in billing.PLANS else "monthly"
         found = signed_in(request, db)
         if not found:
-            return to_login("/billing/subscribe")
+            return to_login("/billing/subscribe" + ("?plan=yearly" if plan == "yearly" else ""))
         _, user = found
         if user.sub_status in ("active", "trialing"):
             return RedirectResponse("/", 303)
         try:
-            url = await billing.checkout_url(request.app.state.http, s, db, user)
+            url = await billing.checkout_url(request.app.state.http, s, db, user, plan)
         except billing.BillingError as e:
             return HTMLResponse(pages.message("Payments not available", str(e), ("Back", "/")), status_code=503)
-        audit(db, "checkout_started", user.id)
+        audit(db, "checkout_started", user.id, plan=plan)
         db.commit()
         return RedirectResponse(url, 303)
 

@@ -163,3 +163,24 @@ def test_sign_in_off_sees_everything(two_firms, monkeypatch):
     monkeypatch.setenv("MT_AUTH_ENABLED", "false")
     ids = {p["id"] for p in TestClient(app).get("/api/projects").json()}
     assert {two_firms["A"]["project"], two_firms["B"]["project"]} <= ids
+
+
+def test_bridge_lists_stay_in_the_callers_firm(two_firms):
+    """The read-only model bridge lists (models, review markups) take no id in the path, so the router guard cannot
+    see which project they read: they must filter to the caller's firm (and guest projects) themselves."""
+    a, b = two_firms["A"], two_firms["B"]
+    db = get_session_factory()()
+    try:
+        for key in ("A", "B"):
+            db.add(Issue(guid=uuid.uuid4().hex, project_id=two_firms[key]["project"], title=f"Markup {key}",
+                         markup_json='{"schema": "mt-markup/1.0", "shapes": []}'))
+        db.commit()
+    finally:
+        db.close()
+    c, h = _client(a["users"]["viewer"])
+    models = c.get("/api/bridge/models", headers=h).json()
+    assert {m["project_id"] for m in models} == {a["project"]}
+    assert c.get(f"/api/bridge/models?project_id={b['project']}", headers=h).json() == []
+    markups = c.get("/api/bridge/markups", headers=h).json()
+    assert {m["title"] for m in markups} == {"Markup A"}
+    assert c.get(f"/api/bridge/markups?project_id={b['project']}", headers=h).json() == []

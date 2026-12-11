@@ -106,6 +106,13 @@ def validate_mapping(mapping: Dict[str, Any]) -> None:
         for key in ("number_pattern", "storey_pattern", "building_pattern", "target_storey_pattern", "type_pattern"):
             if key in r:
                 re.compile(r[key])
+        if r.get("kind") == "room_number" and r.get("key_format"):
+            groups = set(re.compile(r["number_pattern"]).groupindex)
+            try:
+                r["key_format"].format(**{g: "x" for g in groups})
+            except (KeyError, IndexError, ValueError) as exc:
+                raise ValueError(f"key_format {r['key_format']!r} must use only the named groups of number_pattern "
+                                 f"({sorted(groups)})") from exc
 
 
 # --------------------------------------------------------------------------------------------------- rooms
@@ -156,13 +163,17 @@ def load_rooms(db: Session, project_id: int, mapping: Dict[str, Any]) -> Tuple[L
         .all()
     )
     props: Dict[str, Dict[str, Tuple[Optional[str], Optional[float]]]] = defaultdict(dict)
+    # the fields a project's mapping names (e.g. a Revit 2011 export's "PSet_Revit_Identity Data.Number") are read too
+    wanted = set(FIELDS_NEEDED) | {mapping.get("type_field") or "", mapping.get("name_field") or ""}
+    wanted |= set(mapping.get("number_fields") or []) | set(mapping.get("area_fields") or [])
+    wanted = {f for f in wanted if "." in f}
     if els:
         q = (
             db.query(PropertyRecord.global_id, PropertyRecord.pset, PropertyRecord.name, PropertyRecord.value_text,
                      PropertyRecord.value_num)
             .filter(PropertyRecord.model_id.in_(list(models)))
-            .filter(PropertyRecord.pset.in_({f.split(".", 1)[0] for f in FIELDS_NEEDED}))
-            .filter(PropertyRecord.name.in_({f.split(".", 1)[1] for f in FIELDS_NEEDED}))
+            .filter(PropertyRecord.pset.in_({f.split(".", 1)[0] for f in wanted}))
+            .filter(PropertyRecord.name.in_({f.split(".", 1)[1] for f in wanted}))
         )
         gids = {e.global_id for e in els}
         for gid, pset, name, vt, vn in q:
@@ -298,14 +309,17 @@ def compute_units(db: Session, project_id: int, mapping: Optional[Dict[str, Any]
             scope = [r for r in scope if re.search(rule["storey_pattern"], r.storey)]
 
         if kind == "room_number":
+            # one unit per room Number; with `key_format` the rooms whose Numbers give the same key form one unit,
+            # e.g. number_pattern "^(?P<home>[AB])[12]\d\d$" + key_format "Home {home}" (rooms A101..A205 = Home A)
             groups: Dict[str, List[Room]] = defaultdict(list)
             for r in scope:
-                if r.number and re.search(rule["number_pattern"], r.number):
-                    groups[r.number].append(r)
+                m = re.search(rule["number_pattern"], r.number) if r.number else None
+                if m:
+                    groups[rule["key_format"].format(**m.groupdict()) if rule.get("key_format") else r.number].append(r)
             for key, rs in sorted(groups.items()):
                 storey = _most_common(r.storey for r in rs)
                 u = _new_unit(key, rule.get("building") or _most_common(r.building for r in rs), storey,
-                              _most_common(r.type for r in rs if not r.is_balcony) or _most_common(r.type for r in rs),
+                              rule.get("unit_type") or _most_common(r.type for r in rs if not r.is_balcony) or _most_common(r.type for r in rs),
                               rs, "model-explicit", "model-explicit (room Number)", rs[0].model_id)
                 units.append(u)
                 explicit_by_storey[(rs[0].model_id, storey)].append(u)

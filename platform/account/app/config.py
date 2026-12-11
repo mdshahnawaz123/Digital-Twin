@@ -47,7 +47,8 @@ class Settings:
     paddle_env: str = "sandbox"
     paddle_api_key: Optional[str] = None
     paddle_webhook_secret: Optional[str] = None
-    paddle_price_id: Optional[str] = None
+    paddle_price_id: Optional[str] = None               # monthly plan
+    paddle_price_id_yearly: Optional[str] = None        # yearly plan (optional)
     paddle_tolerance_s: int = 60
     rate_limit_per_min: int = 120
     trust_proxy: bool = False
@@ -56,7 +57,8 @@ class Settings:
     business_name: Optional[str] = None
     contact_email: Optional[str] = None
     business_country: Optional[str] = None
-    plan_price: Optional[str] = None
+    plan_price: Optional[str] = None                    # monthly price shown on the pricing and legal pages
+    plan_price_yearly: Optional[str] = None             # yearly price (optional)
     plan_currency: Optional[str] = None
     refund_days: Optional[int] = None
     legal_reviewed: bool = False
@@ -75,6 +77,14 @@ class Settings:
                 self.refund_days,
             )
         )
+
+    @property
+    def yearly_offered(self) -> bool:
+        """A yearly plan is sold only when it has both a Paddle price and a price shown to the visitor."""
+        return bool(self.paddle_price_id_yearly and self.plan_price_yearly)
+
+    def price_id_for(self, plan: str) -> Optional[str]:
+        return self.paddle_price_id_yearly if plan == "yearly" else self.paddle_price_id
 
     @property
     def paddle_api_base(self) -> str:
@@ -141,6 +151,7 @@ def load_settings() -> Settings:
         paddle_api_key=_env("PADDLE_API_KEY"),
         paddle_webhook_secret=_env("PADDLE_WEBHOOK_SECRET"),
         paddle_price_id=_env("PADDLE_PRICE_ID"),
+        paddle_price_id_yearly=_env("PADDLE_PRICE_ID_YEARLY"),
         paddle_tolerance_s=_int("PADDLE_SIGNATURE_TOLERANCE_SECONDS", 60),
         rate_limit_per_min=_int("RATE_LIMIT_PER_MINUTE", 120),
         trust_proxy=(_env("TRUST_PROXY", "false") or "").lower() in ("1", "true", "yes"),
@@ -150,6 +161,7 @@ def load_settings() -> Settings:
         contact_email=_env("CONTACT_EMAIL"),
         business_country=_env("BUSINESS_COUNTRY"),
         plan_price=_env("PLAN_PRICE"),
+        plan_price_yearly=_env("PLAN_PRICE_YEARLY"),
         plan_currency=_env("PLAN_CURRENCY"),
         refund_days=int(_env("REFUND_DAYS")) if (_env("REFUND_DAYS") or "").isdigit() and int(_env("REFUND_DAYS")) > 0 else None,
         legal_reviewed=(_env("LEGAL_REVIEWED", "false") or "").strip().lower() == "true",

@@ -1,8 +1,9 @@
 #!/bin/bash
 # Put sign-in or payment keys into the server's .env without them appearing on screen, in chat or in shell history,
 # then restart the account service.  Run on the server:  sudo bash /tmp/set-secret.sh GOOGLE
-# Names: GOOGLE, MICROSOFT, FACEBOOK, GITHUB (asks for client id + secret) or PADDLE (asks for API key,
-# webhook secret, price id and environment).
+# Names: GOOGLE, MICROSOFT, FACEBOOK, GITHUB (asks for client id + secret), PADDLE (asks for API key,
+# webhook secret, monthly and yearly price ids and environment) or BUSINESS (the details shown on the pricing,
+# terms, refund, privacy and contact pages: business name, country, support email, prices, currency, refund days).
 set -euo pipefail
 ENVF=/opt/rea/masterplan_twin/platform/deploy/.env
 [ -f "$ENVF" ] || { echo "No .env at $ENVF"; exit 1; }
@@ -26,10 +27,21 @@ case "${1:-}" in
     printf %s "$id" | setv "${1}_CLIENT_ID"; printf %s "$sec" | setv "${1}_CLIENT_SECRET" ;;
   PADDLE)
     envv=$(ask "Paddle environment (sandbox or live)" 0); key=$(ask "Paddle API key (hidden)" 1)
-    wh=$(ask "Paddle webhook secret (hidden)" 1); price=$(ask "Paddle price id (pri_...)" 0)
+    wh=$(ask "Paddle webhook secret (hidden)" 1); price=$(ask "Paddle MONTHLY price id (pri_...)" 0)
+    read -r -p "Paddle YEARLY price id (pri_..., or press Enter for none): " yprice; yprice="$(printf %s "$yprice" | tr -d '\r ' )"
+    case "$envv" in sandbox|live) ;; *) echo "Environment must be sandbox or live. Nothing changed."; exit 1 ;; esac
     printf %s "$envv" | setv PADDLE_ENV; printf %s "$key" | setv PADDLE_API_KEY
-    printf %s "$wh" | setv PADDLE_WEBHOOK_SECRET; printf %s "$price" | setv PADDLE_PRICE_ID ;;
-  *) echo "Usage: sudo bash set-secret.sh GOOGLE|MICROSOFT|FACEBOOK|GITHUB|PADDLE"; exit 1 ;;
+    printf %s "$wh" | setv PADDLE_WEBHOOK_SECRET; printf %s "$price" | setv PADDLE_PRICE_ID
+    printf %s "$yprice" | setv PADDLE_PRICE_ID_YEARLY ;;
+  BUSINESS)
+    n=$(ask "Business name as it should appear in the Terms" 0); c=$(ask "Country of registration" 0)
+    e=$(ask "Support email shown on the site" 0); pm=$(ask "Monthly price (number, e.g. 10)" 0)
+    read -r -p "Yearly price (number, e.g. 100, or Enter for none): " py; py="$(printf %s "$py" | tr -d '\r ')"
+    cur=$(ask "Currency (e.g. USD)" 0); rd=$(ask "Refund window in days (e.g. 15)" 0)
+    printf %s "$n" | setv BUSINESS_NAME; printf %s "$c" | setv BUSINESS_COUNTRY; printf %s "$e" | setv CONTACT_EMAIL
+    printf %s "$pm" | setv PLAN_PRICE; printf %s "$py" | setv PLAN_PRICE_YEARLY; printf %s "$cur" | setv PLAN_CURRENCY
+    printf %s "$rd" | setv REFUND_DAYS ;;
+  *) echo "Usage: sudo bash set-secret.sh GOOGLE|MICROSOFT|FACEBOOK|GITHUB|PADDLE|BUSINESS"; exit 1 ;;
 esac
 chmod 600 "$ENVF"
 cd "$(dirname "$ENVF")" && docker compose -f docker-compose.small.yml up -d --force-recreate account >/dev/null 2>&1

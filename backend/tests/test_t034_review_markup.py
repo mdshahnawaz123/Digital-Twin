@@ -212,3 +212,66 @@ def test_markup_role_checks_viewer_403_guest_reviewer_201(two_firms):  # noqa: F
 
     # Viewer trying to comment MUST receive 403
     assert cv.post(f"/api/issues/{issue_id}/comments", json={"comment": "Denied"}, headers=hv).status_code == 403
+
+    # A snapshot must be image data: it is shown back in an <img src> to everyone on the project (review 2026-12-11)
+    for bad in ('x" onerror="alert(1)', "javascript:alert(1)", "data:text/html;base64,PHNjcmlwdD4="):
+        r_bad = ce.post(f"/api/issues/{issue_id}/comments", json={"comment": "x", "snapshot_png_base64": bad}, headers=he)
+        assert r_bad.status_code == 422, (bad, r_bad.status_code)
+        assert ce.post(f"/api/projects/{pid}/issues", json={**payload, "snapshot_png_base64": bad}, headers=he).status_code == 422
+    big = "data:image/png;base64," + "A" * 6_000_001
+    assert ce.post(f"/api/issues/{issue_id}/comments", json={"comment": "x", "snapshot_png_base64": big}, headers=he).status_code == 422
+    ok = ce.post(f"/api/issues/{issue_id}/comments",
+                 json={"comment": "x", "snapshot_png_base64": f"data:image/png;base64,{SAMPLE_MARKUP_PNG}"}, headers=he)
+    assert ok.status_code == 201, ok.text
+
+
+def test_bridge_markups_endpoint_respects_token_and_confidentiality(two_firms):  # noqa: F811
+    from app.main import app as mt_app
+    from app.models import Project
+
+    a = two_firms["A"]
+    ca, ha = _client(a["users"]["admin"])
+    pid = a["project"]
+
+    # Create a markup issue in project A
+    r_mk = ca.post(
+        f"/api/projects/{pid}/issues",
+        json={
+            "title": "Bridge visible markup",
+            "snapshot_png_base64": f"data:image/png;base64,{SAMPLE_MARKUP_PNG}",
+            "markup_json": SAMPLE_MARKUP_JSON,
+        },
+        headers=ha,
+    )
+    assert r_mk.status_code == 201, r_mk.text
+
+    # Create a confidential project in Firm A with its own markup issue
+    r_cp = ca.post("/api/projects", json={"name": "Secret Tower", "is_confidential": True}, headers=ha)
+    assert r_cp.status_code == 201, r_cp.text
+    cpid = r_cp.json()["id"]
+    assert ca.post(
+        f"/api/projects/{cpid}/issues",
+        json={"title": "Confidential markup", "markup_json": SAMPLE_MARKUP_JSON},
+        headers=ha,
+    ).status_code == 201
+
+    # Issue a firm-wide read-only bridge token (models:read)
+    r_tok = ca.post("/api/api-tokens", json={"label": "Spacio Bridge", "scope": "models:read"}, headers=ha)
+    assert r_tok.status_code == 201, r_tok.text
+    raw_token = r_tok.json()["token"]
+
+    # Unauthenticated request without token -> 401
+    anon = TestClient(mt_app)
+    assert anon.get("/api/bridge/markups").status_code == 401
+
+    # Token reads non-confidential markup and NEVER sees confidential project's markup
+    r_list = anon.get("/api/bridge/markups", headers={"Authorization": f"Bearer {raw_token}"})
+    assert r_list.status_code == 200, r_list.text
+    rows = r_list.json()
+    titles = [x["title"] for x in rows]
+    assert "Bridge visible markup" in titles
+    assert "Confidential markup" not in titles
+    hit = next(x for x in rows if x["title"] == "Bridge visible markup")
+    assert hit["markup_shape_count"] == 3
+    assert hit["is_sheet_markup"] is False
+    assert str(hit["snapshot_png_base64"]).startswith("data:image/png;base64,")

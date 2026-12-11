@@ -12,6 +12,7 @@ A key tied to one project can read only that project. A key that is not tied to 
 project marked confidential: that has to be deliberate, with a key made for it.
 """
 import hashlib
+import json
 import secrets
 from datetime import datetime, timedelta
 from typing import Any, Dict, List, Optional
@@ -23,7 +24,7 @@ from sqlalchemy.orm import Session
 from app.auth import get_current_session, is_auth_enabled, require_admin, verify_csrf
 from app.concept_outline import CONTRACT, DEFAULT_SIMPLIFY, MAX_SPACES, OutlineError, concept_outline
 from app.database import get_db
-from app.models import ApiToken, ModelFile, Project, User, UserSession
+from app.models import ApiToken, ConceptVersion, Issue, ModelFile, Project, User, UserSession
 
 router = APIRouter(tags=["model bridge"])            # key management: admin only, behind the usual guards
 bridge_router = APIRouter(tags=["model bridge"])     # reading: its own key or session check
@@ -42,6 +43,7 @@ class Identity:
         self.via = via                  # token | session | open
         self.label = label
         self.project_id = project_id    # None = every project this instance holds
+        self.allowed: Optional[set] = None  # signed-in caller: the projects of their active firm + guest projects
 
 
 def bridge_identity(request: Request, db: Session = Depends(get_db),
@@ -70,21 +72,36 @@ def bridge_identity(request: Request, db: Session = Depends(get_db),
         raise HTTPException(status.HTTP_401_UNAUTHORIZED,
                             "Sign in, or send a read-only key as 'Authorization: Bearer <token>'.")
     user = db.query(User).filter(User.id == sess.user_id).first()
-    return Identity("session", user.username if user else "signed in", None)
+    ident = Identity("session", user.username if user else "signed in", None)
+    # the list routes take no id in the path, so the firm guard cannot scope them: keep a signed-in caller inside
+    # their active firm and the projects they are a guest of (review 2026-12-11)
+    from app.tenancy import active_firm_id, guest_project_ids
+    if user is not None:
+        firm = active_firm_id(db, user, sess)
+        ident.allowed = {pid for (pid,) in db.query(Project.id).filter(Project.org_id == firm)} | set(guest_project_ids(db, user))
+    else:
+        ident.allowed = set()
+    return ident
 
 
-def _visible(db: Session, who: Identity, m: ModelFile) -> bool:
+def _project_visible(db: Session, who: Identity, project_id: int) -> bool:
+    if who.allowed is not None and project_id not in who.allowed:
+        return False
     if who.project_id is not None:
-        return m.project_id == who.project_id
+        return project_id == who.project_id
     if who.via == "token":
-        p = db.query(Project).filter(Project.id == m.project_id).first()
+        p = db.query(Project).filter(Project.id == project_id).first()
         if p and p.is_confidential:
             return False
         # a key not tied to a project reads only its own firm's projects (review 2026-12-08)
         from app.tenancy import token_may_see_project
         tok = getattr(who, "token", None)
-        return tok is None or token_may_see_project(db, tok, m.project_id)
+        return tok is None or token_may_see_project(db, tok, project_id)
     return True
+
+
+def _visible(db: Session, who: Identity, m: ModelFile) -> bool:
+    return _project_visible(db, who, m.project_id)
 
 
 # ----------------------------------------------------------------------------- reading (key or session)
@@ -100,6 +117,8 @@ def list_models(db: Session = Depends(get_db), who: Identity = Depends(bridge_id
                 project_id: Optional[int] = Query(None), latest_only: bool = Query(True)) -> List[Dict[str, Any]]:
     """Models this key may read. Only models that finished importing can give an outline."""
     q = db.query(ModelFile)
+    if who.allowed is not None:
+        q = q.filter(ModelFile.project_id.in_(who.allowed))
     if who.project_id is not None:
         q = q.filter(ModelFile.project_id == who.project_id)
     if project_id is not None:
@@ -132,6 +151,66 @@ def model_concept_outline(model_id: int, db: Session = Depends(get_db), who: Ide
         return concept_outline(db, m, spaces=spaces, units=units, simplify=simplify, max_spaces=max_spaces)
     except OutlineError as e:
         raise HTTPException(status.HTTP_409_CONFLICT, str(e)) from e
+
+
+@bridge_router.get("/api/bridge/markups")
+def list_bridge_markups(
+    db: Session = Depends(get_db),
+    who: Identity = Depends(bridge_identity),
+    project_id: Optional[int] = Query(None),
+    concept_version_id: Optional[int] = Query(None),
+    limit: int = Query(50, ge=1, le=200),
+) -> List[Dict[str, Any]]:
+    """Read-only list of design review markups (issues with vector markup) so REA Spacio can show redlines alongside options."""
+    q = db.query(Issue).filter(Issue.markup_json.is_not(None))
+    if who.allowed is not None:
+        q = q.filter(Issue.project_id.in_(who.allowed))
+    if who.project_id is not None:
+        q = q.filter(Issue.project_id == who.project_id)
+    if project_id is not None:
+        q = q.filter(Issue.project_id == project_id)
+    if concept_version_id is not None:
+        q = q.filter(Issue.concept_version_id == concept_version_id)
+
+    proj_names = {p.id: p.name for p in db.query(Project).all()}
+    concept_names = {
+        cv.id: f"v{cv.version_no} {cv.option_name}"
+        for cv in db.query(ConceptVersion).all()
+    }
+
+    out: List[Dict[str, Any]] = []
+    for iss in q.order_by(Issue.creation_date.desc()).limit(limit * 2).all():
+        if not _project_visible(db, who, iss.project_id):
+            continue
+        shape_count = 0
+        is_sheet = False
+        try:
+            doc = json.loads(iss.markup_json or "{}")
+            if isinstance(doc, dict):
+                shape_count = len(doc.get("shapes") or [])
+                is_sheet = bool(doc.get("sheet"))
+        except Exception:
+            pass
+        out.append({
+            "id": iss.id,
+            "project_id": iss.project_id,
+            "project_name": proj_names.get(iss.project_id, ""),
+            "title": iss.title,
+            "description": iss.description or "",
+            "status": iss.status,
+            "priority": iss.priority,
+            "creation_author": iss.creation_author,
+            "creation_date": iss.creation_date.isoformat() if iss.creation_date else None,
+            "concept_version_id": iss.concept_version_id,
+            "concept_option_name": concept_names.get(iss.concept_version_id, "") if iss.concept_version_id else "",
+            "snapshot_png_base64": iss.snapshot_png_base64,
+            "markup_shape_count": shape_count,
+            "is_sheet_markup": is_sheet,
+            "comments_count": len(iss.comments or []),
+        })
+        if len(out) >= limit:
+            break
+    return out
 
 
 # ----------------------------------------------------------------------------- keys (admin only)

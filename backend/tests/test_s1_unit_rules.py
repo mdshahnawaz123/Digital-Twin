@@ -230,3 +230,13 @@ def test_mapping_api_round_trip_and_validation(project):
     assert got["mapping"]["rules"][0]["kind"] == "room_number"
     assert c.put(f"/api/projects/{project}/units/mapping", json={"rules": [{"kind": "nonsense"}]}).status_code == 400
     assert c.put(f"/api/projects/{project}/units/mapping", json={"rules": [{"kind": "generic"}]}).status_code == 200
+
+
+def test_room_number_key_format_groups_rooms_and_is_validated():
+    from app.unit_rules import validate_mapping
+
+    ok = {"rules": [{"kind": "room_number", "number_pattern": "^(?P<home>[AB])[12]\\d\\d$", "key_format": "Home {home}"}]}
+    validate_mapping(ok)
+    bad = {"rules": [{"kind": "room_number", "number_pattern": "^(?P<home>[AB])\\d+$", "key_format": "Home {flat}"}]}
+    with pytest.raises(ValueError):
+        validate_mapping(bad)

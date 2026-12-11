@@ -1,6 +1,9 @@
 from datetime import datetime
 from typing import Optional, List, Dict, Any, Literal
-from pydantic import BaseModel, ConfigDict, Field, computed_field
+import json
+import re
+
+from pydantic import BaseModel, ConfigDict, Field, computed_field, field_validator
 
 
 class ProjectCreate(BaseModel):
@@ -296,11 +299,47 @@ class CheckSummaryResponse(BaseModel):
     by_rule: Dict[str, int] = {}
 
 
+# A snapshot is an image as base64, optionally as a data: URL. Anything else is refused: the value is shown back in
+# an <img src>, and a guest reviewer can post comments (review of T-034, 2026-12-11). About 4.5 MB of PNG at most.
+SNAPSHOT_MAX_CHARS = 6_000_000
+_SNAPSHOT_RE = re.compile(r"^(data:image/(png|jpeg);base64,)?[A-Za-z0-9+/\r\n]+={0,2}$")
+
+
+def check_snapshot(v: Optional[str]) -> Optional[str]:
+    if v is None or v == "":
+        return v or None
+    if len(v) > SNAPSHOT_MAX_CHARS:
+        raise ValueError("The snapshot is too large (about 4.5 MB of image at most).")
+    if not _SNAPSHOT_RE.match(v):
+        raise ValueError("The snapshot must be a PNG or JPEG image as base64.")
+    return v
+
+
+MARKUP_MAX_CHARS = 2_000_000
+
+
+def check_markup(v: Optional[Dict[str, Any]]) -> Optional[Dict[str, Any]]:
+    if v is not None and len(json.dumps(v)) > MARKUP_MAX_CHARS:
+        raise ValueError("The markup is too large.")
+    return v
+
+
 class IssueCommentCreate(BaseModel):
     comment: str
     markup_json: Optional[Dict[str, Any]] = None
     viewpoint_data: Optional[Dict[str, Any]] = None
     snapshot_png_base64: Optional[str] = None
+
+
+    @field_validator("snapshot_png_base64")
+    @classmethod
+    def _snapshot_is_an_image(cls, v):
+        return check_snapshot(v)
+
+    @field_validator("markup_json")
+    @classmethod
+    def _markup_size(cls, v):
+        return check_markup(v)
 
 
 class IssueCommentRead(BaseModel):
@@ -339,6 +378,17 @@ class IssueCreate(BaseModel):
     concept_version_id: Optional[int] = None
 
 
+    @field_validator("snapshot_png_base64")
+    @classmethod
+    def _snapshot_is_an_image(cls, v):
+        return check_snapshot(v)
+
+    @field_validator("markup_json")
+    @classmethod
+    def _markup_size(cls, v):
+        return check_markup(v)
+
+
 class IssueUpdate(BaseModel):
     title: Optional[str] = None
     description: Optional[str] = None
@@ -353,6 +403,17 @@ class IssueUpdate(BaseModel):
     snapshot_png_base64: Optional[str] = None
     markup_json: Optional[Dict[str, Any]] = None
     concept_version_id: Optional[int] = None
+
+
+    @field_validator("snapshot_png_base64")
+    @classmethod
+    def _snapshot_is_an_image(cls, v):
+        return check_snapshot(v)
+
+    @field_validator("markup_json")
+    @classmethod
+    def _markup_size(cls, v):
+        return check_markup(v)
 
 
 class IssueRead(BaseModel):

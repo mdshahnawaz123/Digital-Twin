@@ -30,7 +30,7 @@ header.top{display:flex;align-items:center;justify-content:space-between;gap:16p
 .doc strong,.doc b{color:var(--ink)}
 .draft-banner{background:#fff8e6;border:1.5px solid var(--plot);color:var(--plot-ink);padding:12px 16px;border-radius:6px;margin:0 0 24px;font-size:14px;font-weight:600}
 .tbc{display:inline-block;background:#fff8e6;border:1px dashed var(--plot);color:var(--plot-ink);padding:1px 7px;border-radius:4px;font-size:14px;font-weight:600}
-.plan-grid{display:grid;grid-template-columns:1fr 1fr;gap:20px;margin:24px 0 32px}
+.plan-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:20px;margin:24px 0 32px}
 .plan-card{background:var(--sheet);border:1.5px solid var(--line);border-radius:8px;padding:28px;display:flex;flex-direction:column;gap:12px}
 .plan-card.featured{border-color:var(--ink)}
 .plan-card h2{margin:0;padding:0;border:0;font-size:24px}
@@ -282,7 +282,7 @@ aria-label="Animation: a plot is drawn, blocks rise into 3D massing, floor plans
 <section class="steps"><div class="wrap"><h2>Start free, pay only when you need more</h2>
 <ol><li><b>Sign in once</b><span>Use an account you already have. The same sign-in works in both apps.</span></li>
 <li><b>Use {free} free credits</b><span>Credits are spent only on heavy work such as analyses, exports and model uploads. Viewing and editing are free.</span></li>
-<li><b>Subscribe when they run out</b><span>One monthly plan covers both apps. Cancel any time from your account.</span></li></ol></div></section>
+<li><b>Subscribe when they run out</b><span>One subscription, monthly or yearly, covers both apps. Cancel any time from your account.</span></li></ol></div></section>
 <section class="local wrap"><h2>Your projects stay where you choose.</h2>
 <div><p>Save a project in your account to open it anywhere, or keep it only in this browser or in a folder on your computer. Projects kept locally never reach our servers.</p>
 <p>Payments are handled by Paddle. We never see your card details or your password.</p></div></section>
@@ -389,7 +389,9 @@ _APP_TAGS = {"REA Spacio": ["Plot from GIS", "Massing + KPIs", "Floor plans", "D
              "Masterplan Twin": ["IFC in 3D", "Schedules", "BOQ + cost", "4D progress", "Issues + clashes", "COBie handover"]}
 
 
-def account(product: str, st: dict, csrf: str, billing_ready: bool, apps: list[tuple[str, str]]) -> str:
+def account(product: str, st: dict, csrf: str, billing_ready: bool, apps: list[tuple[str, str]],
+            plans: dict | None = None) -> str:
+    """plans: {"monthly": "10 USD", "yearly": "100 USD"} (labels for the subscribe buttons; yearly only when sold)."""
     """Home after sign-in: animated hero with the credit meter, both apps with their own animated drawings,
     quick starts, then plan, billing and account controls."""
     u, sub = st["user"], st["subscription"]
@@ -398,7 +400,7 @@ def account(product: str, st: dict, csrf: str, billing_ready: bool, apps: list[t
     who = escape(u["name"] or u["email"] or "Signed in")
     credits, free = int(st.get("credits") or 0), max(int(st.get("free_credits") or 1), 1)
     if sub["active"]:
-        meter = '<div class="meter"><div class="meter-top"><b>Unlimited</b><span>monthly plan active</span></div><div class="bar"><i style="width:100%"></i></div><small>Both apps are covered by your subscription.</small></div>'
+        meter = '<div class="meter"><div class="meter-top"><b>Unlimited</b><span>subscription active</span></div><div class="bar"><i style="width:100%"></i></div><small>Both apps are covered by your subscription.</small></div>'
     else:
         pct = max(0, min(100, round(100 * credits / free)))
         meter = (f'<div class="meter"><div class="meter-top"><b>{credits}</b><span>of {free} free credits left</span></div>'
@@ -420,7 +422,7 @@ def account(product: str, st: dict, csrf: str, billing_ready: bool, apps: list[t
     billing = ""
     if billing_ready:
         billing = ('<a class="btn quiet block" href="/billing/portal">Manage subscription (card, invoices, cancel)</a>' if sub["status"] != "none" else "") + \
-                  ("" if sub["active"] else '<a class="btn solid block" href="/billing/subscribe">Subscribe monthly</a>')
+                  ("" if sub["active"] else _subscribe_buttons(plans or {}))
     signout = f'<form method="post" action="/logout"><input type="hidden" name="csrf" value="{escape(csrf)}"><button class="btn quiet" type="submit">Sign out of both apps</button></form>'
     return page(f"{product} home", f"""{_top(product, signout)}
 <main class="wrap">
@@ -441,6 +443,21 @@ def account(product: str, st: dict, csrf: str, billing_ready: bool, apps: list[t
 {_footer(product, f'<span>Signed in as {who}</span>')}""")
 
 
+def _subscribe_buttons(plans: dict) -> str:
+    monthly = f" ({escape(plans['monthly'])} a month)" if plans.get("monthly") else ""
+    out = f'<a class="btn solid block" href="/billing/subscribe">Subscribe monthly{monthly}</a>'
+    if plans.get("yearly"):
+        out += f'<a class="btn quiet block" href="/billing/subscribe?plan=yearly">Subscribe yearly ({escape(plans["yearly"])} a year)</a>'
+    return out
+
+
+def _plan_lines(s) -> tuple[str, str]:
+    """(monthly line, yearly line or "") with the currency, for the pricing and legal pages."""
+    monthly = f"{escape(s.plan_price)} {escape(s.plan_currency)} per month" if (s.plan_price and s.plan_currency) else _val(None, "monthly price and currency")
+    yearly = f"{escape(s.plan_price_yearly)} {escape(s.plan_currency)} per year" if (s.plan_price_yearly and s.plan_currency) else ""
+    return monthly, yearly
+
+
 def message(title: str, text: str, link: tuple[str, str] | None = None, product: str = "REA") -> str:
     extra = f'<a class="btn solid" href="{escape(link[1])}">{escape(link[0])}</a>' if link else ""
     return page(title, f'<div class="solo"><div class="panel"><h1>{escape(title)}</h1><p>{escape(text)}</p>{extra}</div></div>{_footer(product)}')
@@ -451,7 +468,26 @@ def pricing_page(s) -> str:
     if s.plan_price and s.plan_currency:
         price_html = f'<div class="price-tag">{escape(s.plan_price)} {escape(s.plan_currency)}</div><div class="price-sub">per month · covers both apps · cancel any time</div>'
     else:
-        price_html = f'<div class="price-tag">{_val(None, "monthly price and currency")}</div><div class="price-sub">One monthly plan covers both apps · cancel any time</div>'
+        price_html = f'<div class="price-tag">{_val(None, "monthly price and currency")}</div><div class="price-sub">One plan covers both apps · cancel any time</div>'
+    yearly_card = ""
+    if s.plan_price_yearly and s.plan_currency:
+        saving = ""
+        try:
+            m, y = float(s.plan_price), float(s.plan_price_yearly)
+            if m > 0 and y < 12 * m:
+                saving = f" · {round(12 - y / m, 1):g} months free compared with monthly"
+        except (TypeError, ValueError):
+            pass
+        yearly_card = f"""
+  <div class="plan-card">
+    <h2>Yearly Subscription</h2>
+    <div class="price-tag">{escape(s.plan_price_yearly)} {escape(s.plan_currency)}</div><div class="price-sub">per year · covers both apps{saving}</div>
+    <ul>
+      <li>Everything in the monthly plan, billed once a year</li>
+      <li>Cancel any time; keep access until the paid year ends</li>
+    </ul>
+    <a class="btn solid" href="/login?next=%2Fbilling%2Fsubscribe%3Fplan%3Dyearly">Sign in to subscribe</a>
+  </div>"""
 
     return page(f"Pricing — {s.product_name}", f"""
 {_public_header(s.product_name)}
@@ -480,11 +516,11 @@ def pricing_page(s) -> str:
       <li>Cancel any time from your account billing portal; keep access until the period ends</li>
     </ul>
     <a class="btn solid" href="/login?next=%2Fbilling%2Fsubscribe">Sign in to subscribe</a>
-  </div>
+  </div>{yearly_card}
 </div>
 
 <h2>What uses a credit (heavy actions only)</h2>
-<p>Opening projects, navigating 3D models, editing layouts, reviewing issues, saving projects and running in-browser renders do <strong>not</strong> use credits. Only the server-side heavy actions below spend 1 credit each (or 0 credits on an active monthly subscription):</p>
+<p>Opening projects, navigating 3D models, editing layouts, reviewing issues, saving projects and running in-browser renders do <strong>not</strong> use credits. Only the server-side heavy actions below spend 1 credit each (or 0 credits on an active subscription):</p>
 
 <div class="credit-grid">
   <div class="credit-box">
@@ -520,7 +556,7 @@ def terms_page(s) -> str:
     business = _val(s.business_name, "business name")
     country = _val(s.business_country, "country of registration")
     contact = f'<a href="mailto:{escape(s.contact_email)}">{escape(s.contact_email)}</a>' if s.contact_email else _val(None, "contact email")
-    price_line = f"{escape(s.plan_price)} {escape(s.plan_currency)} per month" if (s.plan_price and s.plan_currency) else _val(None, "monthly price and currency")
+    monthly, yearly = _plan_lines(s)
 
     return page(f"Terms and Conditions — {s.product_name}", f"""
 {_public_header(s.product_name)}
@@ -540,7 +576,7 @@ def terms_page(s) -> str:
 </ul>
 
 <h2>3. Subscriptions, billing and Paddle as Merchant of Record</h2>
-<p>Paid subscriptions are offered as one monthly plan covering both REA Spacio and Masterplan Twin at {price_line}. Subscriptions renew monthly unless cancelled before the renewal date via your account's Manage Subscription portal.</p>
+<p>Paid subscriptions cover both REA Spacio and Masterplan Twin: a monthly plan at {monthly}{f", or a yearly plan at {yearly}" if yearly else ""}. A subscription renews at the end of each billing period (month{" or year" if yearly else ""}) unless cancelled before the renewal date via your account's Manage Subscription portal.</p>
 <p>Our order process is conducted by our online reseller <strong>Paddle.com</strong>. <strong>Paddle is the Merchant of Record</strong> for all our orders. Paddle provides customer service inquiries and handles returns and taxes. By purchasing a subscription, you also agree to Paddle's Buyer Terms: <a href="https://www.paddle.com/legal/invoiced-consumer-terms">https://www.paddle.com/legal/invoiced-consumer-terms</a>.</p>
 
 <h2>4. Refunds and cancellation</h2>
@@ -578,10 +614,10 @@ def refund_page(s) -> str:
 <p>All payments and refunds are processed by <strong>Paddle.com</strong>, which acts as the <strong>Merchant of Record</strong> for all orders. Purchases are also covered by Paddle's Buyer Terms: <a href="https://www.paddle.com/legal/invoiced-consumer-terms">https://www.paddle.com/legal/invoiced-consumer-terms</a>.</p>
 
 <h2>3. Refund window</h2>
-<p>You may request a full refund within <strong>{window}</strong> of your initial subscription purchase or renewal charge if the service did not meet your needs or you were charged in error.</p>
+<p>You may request a full refund within <strong>{window}</strong> of your initial subscription purchase or renewal charge (monthly or yearly) if the service did not meet your needs or you were charged in error.</p>
 
 <h2>4. How to cancel</h2>
-<p>You can cancel your monthly subscription at any time from your account home page by clicking <strong>Manage subscription</strong>. Cancellation stops future renewals immediately, and your access continues until the end of the current paid billing period.</p>
+<p>You can cancel your subscription (monthly or yearly) at any time from your account home page by clicking <strong>Manage subscription</strong>. Cancellation stops future renewals immediately, and your access continues until the end of the current paid billing period.</p>
 
 <h2>5. How to request a refund</h2>
 <p>To request a refund, use the support link in your Paddle payment receipt email or contact us at {contact} with your account email and Paddle transaction ID.</p>

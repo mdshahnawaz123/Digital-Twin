@@ -74,11 +74,19 @@ async def ensure_customer(http: httpx.AsyncClient, s: Settings, db: DB, user: Us
     return user.paddle_customer_id
 
 
-async def checkout_url(http: httpx.AsyncClient, s: Settings, db: DB, user: User) -> str:
-    if not s.paddle_price_id:
+PLANS = ("monthly", "yearly")
+
+
+async def checkout_url(http: httpx.AsyncClient, s: Settings, db: DB, user: User, plan: str = "monthly") -> str:
+    if plan not in PLANS:
+        raise BillingError("Unknown plan.")
+    if plan == "yearly" and not s.yearly_offered:
+        raise BillingError("The yearly plan is not available yet.")
+    price_id = s.price_id_for(plan)
+    if not price_id:
         raise BillingError("Payments are not set up on this server yet.")
     customer = await ensure_customer(http, s, db, user)
-    body = {"items": [{"price_id": s.paddle_price_id, "quantity": 1}], "custom_data": {"user_id": user.id}, "collection_mode": "automatic",
+    body = {"items": [{"price_id": price_id, "quantity": 1}], "custom_data": {"user_id": user.id, "plan": plan}, "collection_mode": "automatic",
             "checkout": {"url": None}}
     if customer:
         body["customer_id"] = customer

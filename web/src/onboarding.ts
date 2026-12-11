@@ -15,6 +15,7 @@ export interface OnboardingState {
   demo_seeded: boolean;
   demo_project_id: number | null;
   demo_exists: boolean;
+  demo_outdated?: boolean;
   guide_dismissed: boolean;
   guide_step: number;
 }
@@ -169,18 +170,21 @@ export function setupOnboarding(opts: OnboardingOptions): OnboardingController {
   async function bootstrap(): Promise<number | null> {
     await fetchState();
     if (!state.hosted) return null;
-    if (!state.demo_seeded && opts.canEdit()) {
+    // first visit: make the demo; an account with the old generated demo gets the Duplex Apartment (old one kept)
+    const upgrade = Boolean(state.demo_outdated);
+    if ((!state.demo_seeded || upgrade) && opts.canEdit()) {
       try {
         const r = await fetch("/api/onboarding/ensure-demo", {
           method: "POST",
           headers: getAuthHeaders({ "Content-Type": "application/json" }),
-          body: JSON.stringify({ recreate: false }),
+          body: JSON.stringify({ recreate: false, upgrade }),
         });
         if (r.ok) {
           const data = await r.json();
           state.demo_seeded = true;
           state.demo_project_id = data.project_id ?? null;
           state.demo_exists = Boolean(data.project_id);
+          state.demo_outdated = false;
           return state.demo_project_id;
         }
       } catch {

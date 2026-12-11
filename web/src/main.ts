@@ -90,6 +90,7 @@ import { setupAiChanges, setupApiKeys } from "./ai_changes";
 import { setupOnboarding, type OnboardingController } from "./onboarding";
 import { ReviewMarkupController } from "./markup_mode";
 import { isValidMarkupDocument } from "./markup_model";
+import { openSheetMarkupModal } from "./sheet_markup";
 import { getLang, initI18n, setArabicIndicDigits, setLang, t } from "./i18n";
 import type {
   ModelRecord,
@@ -907,7 +908,17 @@ async function init() {
         if (cm) cm.style.display = "none";
         const dm = document.getElementById("decisions-modal");
         if (dm) dm.style.display = "none";
-        await markupController?.openSavedMarkup(iss);
+        if (isValidMarkupDocument(iss.markup_json) && iss.markup_json.sheet) {
+          await openSheetMarkupModal({
+            mode: "view",
+            sheet: iss.markup_json.sheet,
+            initialDoc: iss.markup_json,
+            issueTitle: iss.title,
+            toast: (msg: string) => showStatusPill(msg, 3000),
+          });
+        } else {
+          await markupController?.openSavedMarkup(iss);
+        }
         showStatusPill(`Opened markup: ${iss.title}`, 3000);
       } catch (err: any) {
         showStatusPill(`Could not open markup: ${err?.message || err}`, 4000);
@@ -3825,6 +3836,7 @@ async function loadAndRenderIssueDetail(issueId: number) {
     const hasVp = !!issue.viewpoint_data;
     const hasElements = !!(issue.linked_elements && issue.linked_elements.length > 0);
     const hasMarkup = isValidMarkupDocument(issue.markup_json);
+    const hasSheetMarkup = hasMarkup && !!(issue.markup_json as any)?.sheet;
 
     const html = `
       <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; border-bottom: 1px solid var(--border-color); padding-bottom: 8px;">
@@ -3870,13 +3882,13 @@ async function loadAndRenderIssueDetail(issueId: number) {
       <!-- Snapshot & Restore Viewpoint -->
       ${issue.snapshot_png_base64 ? `
         <div style="position: relative; border-radius: 4px; overflow: hidden; border: 1px solid var(--border-color); background: #000; text-align: center;">
-          <img src="${issue.snapshot_png_base64}" style="max-height: 160px; max-width: 100%; object-fit: contain; display: block; margin: 0 auto;" />
+          <img src="${snapshotSrc(issue.snapshot_png_base64)}" alt="Issue snapshot" style="max-height: 160px; max-width: 100%; object-fit: contain; display: block; margin: 0 auto;" />
         </div>
       ` : ""}
 
       ${hasMarkup || hasVp || hasElements ? `
         <button id="restore-issue-vp-btn" class="app-btn app-btn-primary" style="width: 100%; padding: 6px; font-size: 12px; font-weight: 600;">
-          ${hasMarkup ? "✏️ Open Markup & Restore Viewpoint" : "👁️ Restore Viewpoint & Focus"}
+          ${hasSheetMarkup ? "📄 Open Sheet Markup" : hasMarkup ? "✏️ Open Markup & Restore Viewpoint" : "👁️ Restore Viewpoint & Focus"}
         </button>
       ` : ""}
 
@@ -3906,7 +3918,7 @@ async function loadAndRenderIssueDetail(issueId: number) {
                 <span>${new Date(c.date).toLocaleString()}</span>
               </div>
               <div style="color: #e2e8f0; white-space: pre-wrap;">${escapeHtml(c.comment)}</div>
-              ${c.snapshot_png_base64 ? `<img src="${c.snapshot_png_base64}" style="margin-top:4px;max-height:90px;max-width:100%;border-radius:3px;border:1px solid var(--border-color);" />` : ""}
+              ${snapshotSrc(c.snapshot_png_base64) ? `<img src="${snapshotSrc(c.snapshot_png_base64)}" alt="Markup snapshot" style="margin-top:4px;max-height:90px;max-width:100%;border-radius:3px;border:1px solid var(--border-color);" />` : ""}
               ${isValidMarkupDocument(c.markup_json) ? `<div style="margin-top:4px;"><button type="button" class="app-btn open-comment-markup-btn" data-comment-idx="${idx}" style="padding:2px 8px;font-size:10px;">✏️ Open Comment Markup</button></div>` : ""}
             </div>
           `).join("")}
@@ -3928,6 +3940,17 @@ async function loadAndRenderIssueDetail(issueId: number) {
     const restoreBtn = document.getElementById("restore-issue-vp-btn");
     restoreBtn?.addEventListener("click", async () => {
       if (issuesModal) issuesModal.style.display = "none";
+      if (hasSheetMarkup) {
+        await openSheetMarkupModal({
+          mode: "view",
+          sheet: (issue.markup_json as any).sheet,
+          initialDoc: issue.markup_json,
+          issueTitle: issue.title,
+          toast: (msg: string) => showStatusPill(msg, 3000),
+        });
+        showStatusPill("Opened 2D sheet markup", 3000);
+        return;
+      }
       if (hasMarkup && markupController) {
         await markupController.openSavedMarkup(issue);
       } else if (issue.viewpoint_data && viewer) {
@@ -3949,9 +3972,18 @@ async function loadAndRenderIssueDetail(issueId: number) {
       btn.addEventListener("click", async () => {
         const idx = Number(btn.dataset.commentIdx);
         const c = (issue.comments || [])[idx];
-        if (!c || !isValidMarkupDocument(c.markup_json) || !markupController) return;
+        if (!c || !isValidMarkupDocument(c.markup_json)) return;
         if (issuesModal) issuesModal.style.display = "none";
-        await markupController.openVectorMarkup(`${issue.title} · ${c.author}`, c.markup_json, c.viewpoint_data);
+        if ((c.markup_json as any).sheet) {
+          await openSheetMarkupModal({
+            mode: "view",
+            sheet: (c.markup_json as any).sheet,
+            initialDoc: c.markup_json,
+            issueTitle: `${issue.title} · ${c.author}`,
+          });
+        } else if (markupController) {
+          await markupController.openVectorMarkup(`${issue.title} · ${c.author}`, c.markup_json, c.viewpoint_data);
+        }
         showStatusPill("Restored comment markup", 3000);
       });
     });
@@ -4061,7 +4093,7 @@ function showNewIssueForm() {
       ${screenshotB64 ? `
         <div>
           <label style="color: #cbd5e1; display: block; margin-bottom: 2px;">3D Viewport Snapshot</label>
-          <img src="${screenshotB64}" style="max-height: 100px; border-radius: 4px; border: 1px solid var(--border-color); display: block;" />
+          <img src="${snapshotSrc(screenshotB64)}" alt="View snapshot" style="max-height: 100px; border-radius: 4px; border: 1px solid var(--border-color); display: block;" />
         </div>
       ` : ""}
 
@@ -4834,6 +4866,15 @@ function renderSpacesTable() {
       spacesTableBody.appendChild(tr);
     }
   }
+}
+
+/** A stored snapshot as a safe <img src>: only base64 PNG/JPEG data (a bare base64 string from a BCF import gets the
+ * data: prefix); anything else gives "" so nothing from an issue or comment can break out of the attribute. */
+function snapshotSrc(v: string | null | undefined): string {
+  if (!v) return "";
+  const m = /^(data:image\/(png|jpeg);base64,)?([A-Za-z0-9+/\r\n]+={0,2})$/.exec(v);
+  if (!m) return "";
+  return m[1] ? v : `data:image/png;base64,${m[3]}`;
 }
 
 function escapeHtml(str: string): string {

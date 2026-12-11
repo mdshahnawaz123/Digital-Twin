@@ -18,10 +18,20 @@ export interface MarkupShape {
   text?: string;
 }
 
+export interface SheetReference {
+  document_id: number;
+  project_id: number;
+  title: string;
+  filename: string;
+  content_type: string;
+  page?: number;
+}
+
 export interface MarkupDocument {
   schema: typeof MARKUP_SCHEMA;
   version: 1;
   shapes: MarkupShape[];
+  sheet?: SheetReference;
 }
 
 export const MARKUP_COLORS = [
@@ -88,10 +98,12 @@ export class MarkupStore {
   private past: MarkupShape[][] = [];
   private present: MarkupShape[] = [];
   private future: MarkupShape[][] = [];
+  private sheetRef: SheetReference | undefined = undefined;
 
   constructor(initial?: MarkupDocument | null) {
     if (initial && isValidMarkupDocument(initial)) {
       this.present = cloneShapes(initial.shapes);
+      this.sheetRef = initial.sheet ? { ...initial.sheet } : undefined;
     }
   }
 
@@ -149,6 +161,15 @@ export class MarkupStore {
     this.past = [];
     this.future = [];
     this.present = doc && isValidMarkupDocument(doc) ? cloneShapes(doc.shapes) : [];
+    this.sheetRef = doc && isValidMarkupDocument(doc) && doc.sheet ? { ...doc.sheet } : undefined;
+  }
+
+  setSheet(sheet: SheetReference | undefined): void {
+    this.sheetRef = sheet ? { ...sheet } : undefined;
+  }
+
+  getSheet(): SheetReference | undefined {
+    return this.sheetRef ? { ...this.sheetRef } : undefined;
   }
 
   toJSON(): MarkupDocument {
@@ -156,6 +177,7 @@ export class MarkupStore {
       schema: MARKUP_SCHEMA,
       version: 1,
       shapes: cloneShapes(this.present),
+      ...(this.sheetRef ? { sheet: { ...this.sheetRef } } : {}),
     };
   }
 }

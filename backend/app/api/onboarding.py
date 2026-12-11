@@ -11,7 +11,7 @@ from sqlalchemy.orm import Session
 from app import account_link as al
 from app.auth import get_current_user, require_authenticated, require_editor_or_admin, verify_csrf
 from app.database import get_db
-from app.demo_project import ensure_demo_for_user, get_or_create_onboarding
+from app.demo_project import ensure_demo_for_user, get_or_create_onboarding, is_outdated_demo
 from app.models import Project, User
 
 router = APIRouter(prefix="/api/onboarding", tags=["onboarding"])
@@ -19,6 +19,7 @@ router = APIRouter(prefix="/api/onboarding", tags=["onboarding"])
 
 class EnsureDemoRequest(BaseModel):
     recreate: bool = False
+    upgrade: bool = False   # replace an outdated demo with the current one (the old project is kept)
 
 
 class GuideStateUpdate(BaseModel):
@@ -40,6 +41,7 @@ def get_onboarding_state(
             "demo_seeded": False,
             "demo_project_id": None,
             "demo_exists": False,
+            "demo_outdated": False,
             "guide_dismissed": True,
             "guide_step": 0,
         }
@@ -52,6 +54,7 @@ def get_onboarding_state(
         "demo_seeded": bool(rec.demo_seeded),
         "demo_project_id": demo_proj.id if demo_exists else None,
         "demo_exists": demo_exists,
+        "demo_outdated": bool(demo_exists and is_outdated_demo(demo_proj)),
         "guide_dismissed": bool(rec.guide_dismissed) if is_hosted else True,
         "guide_step": int(rec.guide_step or 0),
     }
@@ -66,7 +69,7 @@ def ensure_demo_project(
     """Create the firm-isolated demo project once for a hosted user (0 credits). 404 in-house."""
     if not al.hosted():
         raise HTTPException(status_code=404, detail="Demo project seeding is only enabled in the web version")
-    return ensure_demo_for_user(db, user, recreate=bool(body.recreate))
+    return ensure_demo_for_user(db, user, recreate=bool(body.recreate), upgrade=bool(body.upgrade))
 
 
 @router.post("/guide", dependencies=[Depends(verify_csrf)])

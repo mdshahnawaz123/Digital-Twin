@@ -78,7 +78,24 @@ wheel the first build stops with a clear pip error. Tell me and I will adjust th
 Managed alternative: the three Dockerfiles also run on Google Cloud Run / Azure Container Apps with managed Postgres.
 REA Spacio and Masterplan Twin then need a persistent volume (`/data`). The settings are the same.
 
+## Backups and uptime check
+Once on the server: `sudo bash /opt/rea/masterplan_twin/platform/deploy/backup-server.sh install`. That makes a
+backup every night at 03:17 Dubai time and checks the three apps every 5 minutes (a service that fails twice in a row
+is restarted; see `/var/log/rea-check.log`). Backups are in `/opt/rea/backups/<date>/`: every database of each
+service each night (14 days kept) and, on Sundays, the full data folders (2 kept).
+
+- **Copy them off the server** now and then, from your own computer:
+  `scp -r -i <your key> ubuntu@<server>:/opt/rea/backups/<date> .` (the folder holds a copy of `.env` with keys:
+  keep it private).
+- **Alerts:** create a free check at healthchecks.io (5-minute period), then put its ping address in `.env` as
+  `HEALTHCHECK_URL=...`; it emails you when the pings stop.
+- **Restore one service** (example: twin, from 2026-12-20):
+  `cd /opt/rea/masterplan_twin/platform/deploy && docker compose -f docker-compose.small.yml stop twin`, then
+  `docker run --rm -v deploy_twin_data:/v -v /opt/rea/backups/2026-12-20:/b alpine sh -c "cd /v && tar xzf /b/twin-full.tgz"`
+  (or, for the databases only, unpack `twin-databases.tgz` and copy `.backup/db__masterplan.sqlite` to
+  `db/masterplan.sqlite` in the volume), then `docker compose -f docker-compose.small.yml start twin`.
+
 ## Before real customers
-- Database backups at the host, and a test restore.
+- A test restore of a backup (above).
 - An independent security review.
 - Watch the admin list for free-credit abuse.

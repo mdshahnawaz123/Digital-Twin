@@ -11,6 +11,11 @@ cd "$R"
 git fetch -q --depth 1 origin main
 git reset -q --hard FETCH_HEAD
 echo "Code now at: $(git log --oneline -1)"
+if [[ " ${SERVICES[*]} " == *" spacio "* ]] && [ -d /opt/rea/rea_spacio/.git ]; then
+  git -C /opt/rea/rea_spacio fetch -q --depth 1 origin main && git -C /opt/rea/rea_spacio reset -q --hard FETCH_HEAD \
+    && echo "REA Spacio now at: $(git -C /opt/rea/rea_spacio log --oneline -1)" \
+    || echo "Could not update /opt/rea/rea_spacio from GitHub; building the copy already on the server."
+fi
 
 cd "$D"
 for s in "${SERVICES[@]}"; do

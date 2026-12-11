@@ -7,6 +7,7 @@
 import { apiErrorMessage, getAuthHeaders } from "./api";
 import { t } from "./i18n";
 import { infoStatusChip, openInfoStatusDialog } from "./info_status";
+import { isMarkupableSheet, openSheetMarkupModal } from "./sheet_markup";
 
 type Target = { kind: "element"; model_id: number; global_id: string; label?: string } | { kind: "unit"; unit_key: string; label?: string };
 
@@ -201,6 +202,7 @@ export function setupHandover(getViewer: () => any, getProjectId: () => number |
         </div>
         <div class="ho-actions">
           <a class="app-btn app-btn-sm" href="/api/projects/${pid}/handover/documents/${d.id}/file" target="_blank" rel="noopener">Open</a>
+          ${edit && isMarkupableSheet(d.content_type, d.filename) ? `<button class="app-btn app-btn-sm ho-markup-btn" data-markup="${d.id}" title="Draw review markup on this 2D sheet">✏️ Markup</button>` : ""}
           ${edit ? `<button class="app-btn app-btn-sm" data-del="${d.id}">Delete</button>` : ""}
         </div>
       </div>`).join("") : `<div class="ho-quiet">${hook.focus ? "No documents for this one yet." : "No documents yet."}</div>`;
@@ -218,6 +220,23 @@ export function setupHandover(getViewer: () => any, getProjectId: () => number |
         const res = await openInfoStatusDialog(pid, "document", id, d.title, d, isAdmin());
         if (res) { Object.assign(d, res); renderDocs(); }
       };
+    });
+    document.querySelectorAll<HTMLButtonElement>("#ho-list [data-markup]").forEach((b) => b.onclick = () => {
+      const id = Number(b.dataset.markup);
+      const d = hook.documents.find((x: any) => x.id === id);
+      if (!d || !pid) return;
+      modal.style.display = "none";
+      void openSheetMarkupModal({
+        mode: "draw",
+        sheet: {
+          document_id: d.id,
+          project_id: pid,
+          title: d.title || d.filename,
+          filename: d.filename,
+          content_type: d.content_type,
+        },
+        canEdit: edit,
+      });
     });
     document.querySelectorAll<HTMLButtonElement>("#ho-list [data-del]").forEach((b) => b.onclick = async () => {
       const r = await fetch(`/api/projects/${pid}/handover/documents/${b.dataset.del}`, { method: "DELETE", headers: getAuthHeaders() });

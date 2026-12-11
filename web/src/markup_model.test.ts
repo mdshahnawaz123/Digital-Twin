@@ -64,4 +64,25 @@ describe("T-034 design review markup model", () => {
     expect(arcs.every((a) => Number.isFinite(a.cx) && Number.isFinite(a.cy) && a.r > 0)).toBe(true);
     expect(revisionCloudArcs(10, 10, 11, 11)).toHaveLength(0);
   });
+
+  it("preserves optional 2D sheet reference metadata across store load and JSON round-trip", () => {
+    const sheet = {
+      document_id: 42,
+      project_id: 7,
+      title: "A101 Ground Floor Plan",
+      filename: "A101.pdf",
+      content_type: "application/pdf",
+      page: 1,
+    };
+    const store = new MarkupStore();
+    store.setSheet(sheet);
+    store.addShape({ tool: "arrow", color: "#ef4444", strokeWidth: 3, points: [[0.2, 0.2], [0.6, 0.5]] });
+    const doc = store.toJSON();
+    expect(isValidMarkupDocument(doc)).toBe(true);
+    expect(doc.sheet).toEqual(sheet);
+
+    const restored = new MarkupStore(doc);
+    expect(restored.getSheet()).toEqual(sheet);
+    expect(restored.toJSON().sheet).toEqual(sheet);
+  });
 });

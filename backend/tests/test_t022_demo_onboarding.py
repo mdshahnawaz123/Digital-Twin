@@ -36,6 +36,7 @@ from app.models import (
     ProgrammeActivity,
     Project,
     SpatialStructure,
+    Unit,
     UserOnboarding,
 )
 
@@ -164,6 +165,12 @@ def test_demo_created_once_zero_credits_and_complete_sample_features(hosted_env)
             assert {e["model_id"] for e in linked} == {arch_id, mep_id}, i.title
         assert all(i.linked_elements for i in issues)
 
+        # the unit register holds the two homes, each made of its ten rooms from the architecture model
+        units = {u.unit_key: u for u in db.query(Unit).filter(Unit.project_id == pid)}
+        assert set(units) == {"Home A", "Home B"}
+        for u in units.values():
+            assert u.model_id == arch_id and len(json.loads(u.member_element_guids)) == 10
+            assert 100 < u.internal_area < 200
         acts = db.query(ProgrammeActivity).filter(ProgrammeActivity.project_id == pid).all()
         assert len(acts) == 4
         storeys = {s.name for s in db.query(SpatialStructure).filter(SpatialStructure.model_id == arch_id,
@@ -229,6 +236,30 @@ def test_demo_isolated_per_firm_and_deletable(hosted_env):
     assert recreated["created"] is True
     assert recreated["project_id"] is not None and recreated["project_id"] != real_r.json()["id"]
     assert cb.get(f"/api/projects/{recreated['project_id']}").status_code == 200
+
+
+def test_outdated_demo_upgraded_and_old_project_kept(hosted_env):
+    ca, ha = _sign_in("tok-olivia")
+    pid_new = ca.post("/api/onboarding/ensure-demo", json={}, headers=ha).json()["project_id"]
+    assert ca.get("/api/onboarding").json()["demo_outdated"] is False
+    # turn this account's demo into an old-style one (the generated "Demo Residence" made before the Duplex)
+    db = get_session_factory()()
+    try:
+        old = db.get(Project, pid_new)
+        old.name = "Demo Residence (Sample project, sample figures)"
+        db.commit()
+    finally:
+        db.close()
+    assert ca.get("/api/onboarding").json()["demo_outdated"] is True
+    # a plain ensure keeps the old one; upgrade makes the current demo and leaves the old project alone
+    assert ca.post("/api/onboarding/ensure-demo", json={}, headers=ha).json()["project_id"] == pid_new
+    up = ca.post("/api/onboarding/ensure-demo", json={"upgrade": True}, headers=ha).json()
+    assert up["created"] is True and up["project_id"] != pid_new and up["project_name"].startswith("Duplex Apartment")
+    assert ca.get(f"/api/projects/{pid_new}").status_code == 200
+    st = ca.get("/api/onboarding").json()
+    assert st["demo_project_id"] == up["project_id"] and st["demo_outdated"] is False
+    # upgrading again does nothing
+    assert ca.post("/api/onboarding/ensure-demo", json={"upgrade": True}, headers=ha).json()["created"] is False
 
 
 def test_guide_state_persisted_on_server_per_user(hosted_env):

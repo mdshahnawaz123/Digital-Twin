@@ -73,6 +73,14 @@ STOREY_PLAN = (  # (storey name in the model, activity, planned start, planned f
     ("Roof", "Roof and roof plant", date(2026, 6, 8), date(2026, 7, 17), None, None, 0.0),
 )
 
+DEMO_UNIT_MAPPING: Dict[str, Any] = {
+    "name_field": "PSet_Revit_Identity Data.Name",
+    "number_fields": ["PSet_Revit_Identity Data.Number", "Identity Data.Number"],
+    "area_fields": ["PSet_Revit_Dimensions.Area", "Dimensions.Area"],
+    "rules": [{"kind": "room_number", "models": "Architecture", "number_pattern": "^(?P<home>[AB])[12]\\d\\d$",
+               "key_format": "Home {home}", "building": "Duplex Apartment", "unit_type": "Duplex home (2 storeys)"}],
+}
+
 _template_lock = threading.Lock()
 
 
@@ -191,10 +199,13 @@ def create_demo_project_for_user(db: Session, user: User) -> Project:
                                  from_revision=None, to_revision="P01", changed_by=user.username,
                                  note=f"{DEMO_LABEL}: ISO 19650 Shared (For Information)"))
 
-    # Rooms of homes A and B into the unit register (areas computed from the model's spaces)
+    # Homes A and B into the unit register: the rooms A101..A205 form Home A, B101..B205 Home B (room Numbers and
+    # areas as the architecture model gives them); the MEP model's copies of the rooms are left out
     try:
         from app.unit_register import build_unit_register
+        from app.unit_rules import save_mapping
 
+        save_mapping(db, project.id, DEMO_UNIT_MAPPING)
         build_unit_register(db, project.id)
     except Exception as exc:  # noqa: BLE001
         logger.warning("Demo unit register rebuild skipped: %s", exc)
@@ -301,13 +312,23 @@ def create_demo_project_for_user(db: Session, user: User) -> Project:
     return project
 
 
-def ensure_demo_for_user(db: Session, user: User, *, recreate: bool = False) -> Dict[str, Any]:
-    """Ensure the demo project exists once for a hosted user (never recreated if deleted unless recreate=True)."""
+def is_outdated_demo(project: Optional[Project]) -> bool:
+    """An account's demo made before the Duplex Apartment (the generated "Demo Residence")."""
+    return project is not None and project.name != DEMO_PROJECT_NAME
+
+
+def ensure_demo_for_user(db: Session, user: User, *, recreate: bool = False, upgrade: bool = False) -> Dict[str, Any]:
+    """Ensure the demo project exists once for a hosted user (never recreated if deleted unless recreate=True).
+    upgrade=True gives an account whose demo is outdated the current one; the old project stays as it is (the user
+    may have worked in it) and can be deleted by the user."""
     if not al.hosted():
         return {"hosted": False, "created": False, "project_id": None}
 
     rec = get_or_create_onboarding(db, user.id)
     existing = db.get(Project, rec.demo_project_id) if rec.demo_project_id else None
+    if upgrade and existing is not None and existing.org_id == user.org_id and is_outdated_demo(existing):
+        existing = None
+        recreate = True
     if existing is not None and existing.org_id == user.org_id:
         if not rec.demo_seeded:
             rec.demo_seeded = True
