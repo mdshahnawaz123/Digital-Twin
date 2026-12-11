@@ -259,7 +259,7 @@ def download_document(project_id: int, document_id: int, db: Session = Depends(g
 
 
 @router.get("/{project_id}/handover/cobie.xlsx")
-def cobie(project_id: int, request: Request, db: Session = Depends(get_db), _u=Depends(require_authenticated), _credit=Depends(charged("export cobie")),
+def cobie(project_id: int, request: Request, db: Session = Depends(get_db), _u=Depends(require_authenticated), _credit=Depends(charged("export cobie"), scope="function"),
           user=Depends(get_current_user), include: str = Query("assets", pattern="^(assets|all)$"),
           published_only: bool = False):
     p = _project(db, project_id)

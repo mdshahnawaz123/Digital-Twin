@@ -16,6 +16,7 @@
 
 import * as THREE from "three";
 import { getAuthHeaders } from "./api";
+import { t } from "./i18n";
 
 export interface SnagIssue {
   id: number;
@@ -123,17 +124,24 @@ export class SnaggingController {
     style.id = "snagging-styles";
     style.textContent = `
       .snag-btn-tap {
-        min-height: 44px !important;
-        min-width: 44px !important;
+        min-height: 46px !important;
+        min-width: 46px !important;
         box-sizing: border-box !important;
         display: inline-flex !important;
         align-items: center !important;
         justify-content: center !important;
         touch-action: manipulation !important;
       }
+      @media (min-width: 641px) {
+        #toggle-snag-toolbar-btn.snag-btn-tap {
+          min-height: 36px !important;
+          min-width: 44px !important;
+        }
+      }
       #menu-project-panel .snag-btn-tap { justify-content: flex-start !important; width: 100%; }  /* lines up with the other menu items */
       .snag-input-tap {
-        min-height: 44px !important;
+        min-height: 46px !important;
+        padding: 10px 12px !important;
         box-sizing: border-box !important;
         font-size: 14px !important;
         touch-action: manipulation !important;
@@ -255,7 +263,7 @@ export class SnaggingController {
       btn.style.borderColor = "#be123c";
       btn.style.color = "#ffffff";
       btn.style.fontWeight = "600";
-      btn.innerHTML = `<span style="font-size:16px;margin-right:4px;">📍</span> Snag`;
+      btn.innerHTML = `<span style="font-size:16px;margin-inline-end:4px;">📍</span> <span data-i18n="viewer.snagBtn">${t("viewer.snagBtn")}</span>`;
       btn.addEventListener("click", () => this.openFormSheet());
 
       if (projectMenu && projectMenu.nextSibling) {

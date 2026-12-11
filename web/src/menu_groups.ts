@@ -3,8 +3,19 @@
  * MutationObserver re-sorts the panel whenever children change. Button ids are never changed.
  */
 
+import { t } from "./i18n";
+
 export const MENU_GROUPS = ["Models & data", "Coordinate", "Quantities & cost", "Deliver", "Sales", "Admin"] as const;
 export type MenuGroup = (typeof MENU_GROUPS)[number];
+
+const GROUP_I18N: Record<MenuGroup, string> = {
+  "Models & data": "header.groupModelsData",
+  Coordinate: "header.groupCoordinate",
+  "Quantities & cost": "header.groupQuantitiesCost",
+  Deliver: "header.groupDeliver",
+  Sales: "header.groupSales",
+  Admin: "header.groupAdmin",
+};
 
 /** Button id → [group, order within the group]. Unknown ids fall into "Models & data", after the known ones. */
 export const PROJECT_MENU_MAP: Record<string, [MenuGroup, number]> = {
@@ -17,6 +28,7 @@ export const PROJECT_MENU_MAP: Record<string, [MenuGroup, number]> = {
   "toggle-schedules-btn": ["Models & data", 60],
   "toggle-boards-btn": ["Models & data", 70],
   "toggle-issues-btn": ["Coordinate", 10],
+  "toggle-markup-btn": ["Coordinate", 15],
   "toggle-snags-menu-btn": ["Coordinate", 20],
   "toggle-compare-btn": ["Coordinate", 30],
   "toggle-revision-menu-btn": ["Coordinate", 40],
@@ -64,7 +76,11 @@ export function sortMenuPanel(panel: HTMLElement): boolean {
       h.className = "menu-group-heading";
       h.setAttribute("role", "presentation");
       h.dataset.group = slug(g);
-      h.textContent = g;
+      h.dataset.i18n = GROUP_I18N[g];
+      h.textContent = t(GROUP_I18N[g]);
+    } else {
+      h.dataset.i18n = GROUP_I18N[g];
+      h.textContent = t(GROUP_I18N[g]);
     }
     heads.set(i, h);
   });

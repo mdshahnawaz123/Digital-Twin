@@ -5,6 +5,7 @@
  * the 3D view flies to it. Works at phone width (labels are scanned on site).
  */
 import { apiErrorMessage, getAuthHeaders } from "./api";
+import { t } from "./i18n";
 import { infoStatusChip, openInfoStatusDialog } from "./info_status";
 
 type Target = { kind: "element"; model_id: number; global_id: string; label?: string } | { kind: "unit"; unit_key: string; label?: string };
@@ -23,7 +24,8 @@ export function setupHandover(getViewer: () => any, getProjectId: () => number |
   btn.className = "app-btn menu-item";
   btn.setAttribute("role", "menuitem");
   btn.title = "Handover: documents on elements and units, COBie, QR labels";
-  btn.textContent = "📦 Handover";
+  btn.dataset.i18n = "header.handoverMenu";
+  btn.textContent = t("header.handoverMenu");
   menu.appendChild(btn);
 
   hook.viewer = getViewer; // test hook
@@ -47,45 +49,45 @@ export function setupHandover(getViewer: () => any, getProjectId: () => number |
   modal.innerHTML = `
     <div class="modal-card ho-card">
       <div class="modal-header">
-        <span style="font-weight:600;font-size:15px;color:#fff">📦 Handover</span>
-        <button id="close-handover-btn" class="modal-close-btn" aria-label="Close">×</button>
+        <span style="font-weight:600;font-size:15px;color:#fff" data-i18n="handover.title">${esc(t("handover.title"))}</span>
+        <button id="close-handover-btn" class="modal-close-btn" aria-label="Close" data-i18n-aria="viewer.close">×</button>
       </div>
       <div class="modal-body ho-body">
         <div id="ho-focus" class="ho-focus" style="display:none"></div>
         <div id="ho-tiles" class="ho-tiles"></div>
         <section>
-          <h4>Downloads</h4>
+          <h4 data-i18n="handover.downloads">${esc(t("handover.downloads"))}</h4>
           <div class="ho-row">
-            <a id="ho-cobie" class="app-btn app-btn-sm" href="#">⬇ COBie (Excel)</a>
-            <a id="ho-cobie-pub" class="app-btn app-btn-sm" href="#" title="COBie whose Document sheet lists only ISO 19650 authorised documents (A, B, CR)">⬇ COBie, published documents only</a>
-            <a id="ho-qr-units" class="app-btn app-btn-sm" href="#">🏷 QR labels: units</a>
-            <a id="ho-qr-docs" class="app-btn app-btn-sm" href="#">🏷 QR labels: documented equipment</a>
-            <a id="ho-decisions" class="app-btn app-btn-sm" href="#" title="Approved Decision Room decisions: who, when, why and the figures">📜 Design decisions (PDF)</a>
+            <a id="ho-cobie" class="app-btn app-btn-sm" href="#" data-i18n="handover.cobieExcel">${esc(t("handover.cobieExcel"))}</a>
+            <a id="ho-cobie-pub" class="app-btn app-btn-sm" href="#" title="COBie whose Document sheet lists only ISO 19650 authorised documents (A, B, CR)" data-i18n="handover.cobiePublished">${esc(t("handover.cobiePublished"))}</a>
+            <a id="ho-qr-units" class="app-btn app-btn-sm" href="#" data-i18n="handover.qrUnits">${esc(t("handover.qrUnits"))}</a>
+            <a id="ho-qr-docs" class="app-btn app-btn-sm" href="#" data-i18n="handover.qrDocs">${esc(t("handover.qrDocs"))}</a>
+            <a id="ho-decisions" class="app-btn app-btn-sm" href="#" title="Approved Decision Room decisions: who, when, why and the figures" data-i18n="handover.designDecisions">${esc(t("handover.designDecisions"))}</a>
           </div>
           <div id="ho-qr-warn" class="ho-warn" style="display:none"></div>
         </section>
         <section id="ho-upload-sec">
-          <h4>Add a document</h4>
+          <h4 data-i18n="handover.addDocument">${esc(t("handover.addDocument"))}</h4>
           <div class="ho-row">
             <input id="ho-file" type="file" accept=".pdf,.png,.jpg,.jpeg,.webp,.docx,.xlsx,.dwg,.txt,.csv">
-            <input id="ho-title" class="app-text-input" placeholder="Title (default: file name)" maxlength="255">
+            <input id="ho-title" class="app-text-input" placeholder="Title (default: file name)" data-i18n-placeholder="handover.titlePlaceholder" maxlength="255">
             <select id="ho-type" class="app-select"></select>
           </div>
           <div class="ho-row">
-            <label><input type="radio" name="ho-link" value="selection" checked> Selected element <span id="ho-sel-name" class="ho-quiet">(select one in 3D)</span></label>
-            <label><input type="radio" name="ho-link" value="unit"> Unit <input id="ho-unit" class="app-text-input" list="ho-unit-list" placeholder="e.g. T5-02-005" style="width:130px"></label>
-            <label><input type="radio" name="ho-link" value="none"> Whole project</label>
+            <label><input type="radio" name="ho-link" value="selection" checked> <span data-i18n="handover.selectedElement">${esc(t("handover.selectedElement"))}</span> <span id="ho-sel-name" class="ho-quiet" data-i18n="handover.selectIn3d">${esc(t("handover.selectIn3d"))}</span></label>
+            <label><input type="radio" name="ho-link" value="unit"> <span data-i18n="handover.unit">${esc(t("handover.unit"))}</span> <input id="ho-unit" class="app-text-input" list="ho-unit-list" placeholder="e.g. T5-02-005" style="width:130px"></label>
+            <label><input type="radio" name="ho-link" value="none"> <span data-i18n="handover.wholeProject">${esc(t("handover.wholeProject"))}</span></label>
             <datalist id="ho-unit-list"></datalist>
           </div>
-          <div class="ho-row"><button id="ho-upload" class="app-btn app-btn-sm app-btn-primary">Upload</button><span id="ho-status" class="ho-quiet"></span></div>
+          <div class="ho-row"><button id="ho-upload" class="app-btn app-btn-sm app-btn-primary" data-i18n="handover.upload">${esc(t("handover.upload"))}</button><span id="ho-status" class="ho-quiet"></span></div>
         </section>
         <section>
-          <h4>Documents <span id="ho-count" class="ho-quiet"></span></h4>
+          <h4><span data-i18n="handover.documents">${esc(t("handover.documents"))}</span> <span id="ho-count" class="ho-quiet"></span></h4>
           <div class="ho-row">
-            <input id="ho-filter" class="app-text-input" placeholder="Filter by title or link">
-            <select id="ho-type-filter" class="app-select"><option value="">All types</option></select>
-            <label title="Only documents authorised under ISO 19650 (A, B or CR): what a client handover would contain"><input id="ho-published-only" type="checkbox"> Published only</label>
-            <button id="ho-clear-focus" class="app-btn app-btn-sm" style="display:none">Show all</button>
+            <input id="ho-filter" class="app-text-input" placeholder="Filter by title or link" data-i18n-placeholder="handover.filterPlaceholder">
+            <select id="ho-type-filter" class="app-select"><option value="" data-i18n="handover.allTypes">${esc(t("handover.allTypes"))}</option></select>
+            <label title="Only documents authorised under ISO 19650 (A, B or CR): what a client handover would contain"><input id="ho-published-only" type="checkbox"> <span data-i18n="handover.publishedOnly">${esc(t("handover.publishedOnly"))}</span></label>
+            <button id="ho-clear-focus" class="app-btn app-btn-sm" style="display:none" data-i18n="handover.showAll">${esc(t("handover.showAll"))}</button>
           </div>
           <div id="ho-list"></div>
         </section>
@@ -108,7 +110,7 @@ export function setupHandover(getViewer: () => any, getProjectId: () => number |
     .ho-doc { display: flex; gap: 8px; align-items: center; justify-content: space-between; border-bottom: 1px solid #1e293b; padding: 6px 2px; flex-wrap: wrap; }
     .ho-doc .ho-main { flex: 1 1 260px; min-width: 0; }
     .ho-doc .ho-title { font-weight: 600; overflow-wrap: anywhere; }
-    .ho-chip { display: inline-block; border: 1px solid #334155; border-radius: 10px; padding: 0 6px; margin: 2px 4px 0 0; font-size: 10.5px; color: #cbd5e1; cursor: pointer; background: none; }
+    .ho-chip { display: inline-block; border: 1px solid #334155; border-radius: 10px; padding: 0 6px; margin-top: 2px; margin-inline-end: 4px; font-size: 10.5px; color: #cbd5e1; cursor: pointer; background: none; }
     .ho-actions { display: flex; gap: 6px; }
     .ho-body a.app-btn { display: inline-flex; align-items: center; text-decoration: none; color: #e2e8f0; background: #1e293b;
                          border: 1px solid #334155; border-radius: 6px; padding: 4px 10px; }

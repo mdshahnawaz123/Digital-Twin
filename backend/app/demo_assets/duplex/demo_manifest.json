@@ -1,0 +1,165 @@
+{
+  "source": "BSI (2020) \"Duplex Apartment Test Files,\" buildingSMART International (CC BY 4.0)",
+  "coordinates": "IFC world coordinates in metres (x east, y north, z up)",
+  "files": {
+    "Duplex_A_20110907.ifc": "b347a2c8aa8fff6db896a4417a9c50c22ac0ccd7c5cfc22b99b8d29336c606ed",
+    "Duplex_MEP_20110907.ifc": "13976a8e223f177a6d7123679e4b02e750cd90c13f7bb20c593be125d9407119"
+  },
+  "clash_check": {
+    "method": "bounding-box overlap between MEP segments and architecture walls, slabs and beams",
+    "min_depth_m": 0.02,
+    "clashes": [
+      {
+        "arch_global_id": "3ThA22djr8AQQ9eQMA5s7I",
+        "arch_type": "IfcSlab",
+        "arch_name": "Basic Roof:Live Roof over Wood Joist Flat Roof:184483",
+        "mep_global_id": "3pumjEMRj8WfnEQMDxBrk9",
+        "mep_name": "Round Duct:Taps:603399",
+        "point": [
+          5.0875,
+          -7.1935,
+          6.2285
+        ],
+        "depth_m": 0.25,
+        "overlap_m3": 0.0286
+      },
+      {
+        "arch_global_id": "2O2Fr$t4X7Zf8NOew3FNqI",
+        "arch_type": "IfcWallStandardCase",
+        "arch_name": "Basic Wall:Exterior - Brick on Block:138157",
+        "mep_global_id": "1yYwYL_irExf916vZONIdA",
+        "mep_name": "Pipe Types:Mechanical Pipe:577808",
+        "point": [
+          8.4206,
+          -11.3541,
+          2.7487
+        ],
+        "depth_m": 0.033,
+        "overlap_m3": 0.0083
+      },
+      {
+        "arch_global_id": "2O2Fr$t4X7Zf8NOew3FNhv",
+        "arch_type": "IfcWallStandardCase",
+        "arch_name": "Basic Wall:Exterior - Brick on Block:138310",
+        "mep_global_id": "1_D4E4zq1Bg9zNGCWzdrEm",
+        "mep_name": "Pipe Types:Mechanical Pipe:600925",
+        "point": [
+          0.3794,
+          -6.3753,
+          2.6588
+        ],
+        "depth_m": 0.033,
+        "overlap_m3": 0.0081
+      },
+      {
+        "arch_global_id": "2O2Fr$t4X7Zf8NOew3FNr2",
+        "arch_type": "IfcWallStandardCase",
+        "arch_name": "Basic Wall:Exterior - Brick on Block:138237",
+        "mep_global_id": "2_nWSI38z1MQowEuvpwI2C",
+        "mep_name": "Pipe Types:Mechanical Pipe:545888",
+        "point": [
+          3.5542,
+          -17.415,
+          2.7487
+        ],
+        "depth_m": 0.033,
+        "overlap_m3": 0.007
+      },
+      {
+        "arch_global_id": "2O2Fr$t4X7Zf8NOew3FNtn",
+        "arch_type": "IfcWallStandardCase",
+        "arch_name": "Basic Wall:Exterior - Brick on Block:138062",
+        "mep_global_id": "2XLUWQjcT5TP2MvyGtLx_j",
+        "mep_name": "Pipe Types:Mechanical Pipe:557550",
+        "point": [
+          5.2478,
+          -0.379,
+          2.6587
+        ],
+        "depth_m": 0.033,
+        "overlap_m3": 0.007
+      },
+      {
+        "arch_global_id": "0iEHWY1$XA8eQeeULq4j_U",
+        "arch_type": "IfcWallStandardCase",
+        "arch_name": "Basic Wall:Interior - Furring (152 mm Stud):189901",
+        "mep_global_id": "3EEUsdoeb9f8EThcDcbGyi",
+        "mep_name": "Pipe Types:Waste:582975",
+        "point": [
+          4.0904,
+          -7.8052,
+          1.3376
+        ],
+        "depth_m": 0.048,
+        "overlap_m3": 0.0062
+      }
+    ]
+  },
+  "elements": {
+    "door": {
+      "global_id": "1hOSvn6df7F8_7GcBWlS8Z",
+      "name": "M_Single-Flush:0762 x 2032mm:0762 x 2032mm:150173",
+      "centre": [
+        6.288,
+        -9.672,
+        1.054
+      ]
+    },
+    "slab": {
+      "global_id": "2OBrcmyk58NupXoVOHUtC0",
+      "name": "Floor:Finish Floor - Wood:169093",
+      "centre": [
+        2.271,
+        -3.5415,
+        3.1095
+      ]
+    }
+  },
+  "tour_rooms": [
+    {
+      "name": "A101",
+      "long_name": "Foyer",
+      "global_id": "0BTBFw6f90Nfh9rP1dlXrr",
+      "centre": [
+        7.2915,
+        -12.729,
+        1.3095
+      ],
+      "floor_z": 0.019
+    },
+    {
+      "name": "A102",
+      "long_name": "Living Room",
+      "global_id": "0BTBFw6f90Nfh9rP1dlXr2",
+      "centre": [
+        3.3085,
+        -14.9915,
+        1.3095
+      ],
+      "floor_z": 0.019
+    },
+    {
+      "name": "A103",
+      "long_name": "Kitchen",
+      "global_id": "0BTBFw6f90Nfh9rP1dlXr$",
+      "centre": [
+        3.3215,
+        -11.485,
+        1.3065
+      ],
+      "floor_z": 0.013
+    }
+  ],
+  "model_box": {
+    "min": [
+      -0.025,
+      -22.1827,
+      -1.25
+    ],
+    "max": [
+      8.825,
+      4.3827,
+      9.0
+    ]
+  }
+}

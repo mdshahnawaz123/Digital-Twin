@@ -194,6 +194,14 @@ def compare_models(base_model_id: int, target_model_id: int, db: Session) -> Mod
         unchanged=unchanged_count,
     )
 
+    carbon_diff: Optional[Dict[str, Any]] = None
+    try:
+        from app.carbon import compare_carbon
+
+        carbon_diff = compare_carbon(db, base_model_id, target_model_id)
+    except Exception:  # noqa: BLE001
+        carbon_diff = None
+
     return ModelComparisonResponse(
         base_model={
             "id": base_model.id,
@@ -211,6 +219,7 @@ def compare_models(base_model_id: int, target_model_id: int, db: Session) -> Mod
         },
         summary=summary,
         elements=elements_diff,
+        carbon=carbon_diff,
     )
 
 
@@ -386,6 +395,42 @@ def export_comparison_excel(base_model_id: int, target_model_id: int, db: Sessio
     for col in ws_diff.columns:
         max_len = max(len(str(cell.value or "")) for cell in col[:150])  # sample up to 150 rows
         ws_diff.column_dimensions[get_column_letter(col[0].column)].width = max(min(max_len + 3, 40), 12)
+
+    # Sheet 3: Embodied Carbon (A1-A3) per design version
+    if diff_data.carbon:
+        c = diff_data.carbon
+        ws_c = wb.create_sheet("Embodied Carbon (A1-A3)")
+        ws_c.append(["Embodied Carbon Comparison (A1–A3, indicative, not certified)"])
+        ws_c["A1"].font = c_title_font
+        ws_c.append([c.get("honesty_notice") or ""])
+        ws_c.append([f"Sources: {c.get('source') or ''}"])
+        ws_c.append([])
+        c_headers = [
+            "Material Category", "Unit",
+            "Base Qty", "Target Qty", "Delta Qty",
+            "Base kgCO2e", "Target kgCO2e", "Delta kgCO2e",
+            "Factor Source",
+        ]
+        ws_c.append(c_headers)
+        for cell in ws_c[ws_c.max_row]:
+            cell.fill = c_header_fill
+            cell.font = c_white_font
+        for row in c.get("by_category") or []:
+            ws_c.append([
+                row["category"], row["unit"],
+                row["base_quantity"], row["target_quantity"], row["delta_quantity"],
+                row["base_kg_co2e"], row["target_kg_co2e"], row["delta_kg_co2e"],
+                row.get("factor_source", ""),
+            ])
+        ws_c.append([
+            "TOTAL", "", "", "", "",
+            c["base"]["total_kg_co2e"], c["target"]["total_kg_co2e"], c["delta_kg_co2e"],
+            f"Delta tonnes CO2e: {c['delta_tonnes_co2e']:+.3f}",
+        ])
+        for cell in ws_c[ws_c.max_row]:
+            cell.font = c_bold_font
+        ws_c.column_dimensions["A"].width = 32
+        ws_c.column_dimensions["I"].width = 68
 
     buf = io.BytesIO()
     wb.save(buf)

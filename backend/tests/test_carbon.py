@@ -8,8 +8,14 @@ from tests.test_handover import _c, hp  # noqa: F401  (fixture)
 def test_material_words():
     assert material_class("Concrete - Cast-in-Place C40/50") == "concrete"
     assert material_class("Structural Steel S355") == "steel"
-    assert material_class("Concrete Block 200") is None  # blockwork: no verified density
-    assert material_class("Glass") is None and material_class("Aluminium") is None
+    assert material_class("Concrete Block 200") is None  # T-037: no traced factor; never priced as in-situ concrete
+    assert material_class("Clay Brick 102.5") == "clay_brick"
+    assert material_class("Glass") == "float_glass"
+    assert material_class("Double Glazed Unit 24mm") is None  # T-037: no traced factor; never priced as float glass
+    assert material_class("Aluminium") == "aluminium_general"
+    assert material_class("Extruded Aluminium Mullion") == "aluminium_extruded"
+    assert material_class("Anodised Aluminium") is None  # no standalone ICE v3.0 anodising factor
+    assert material_class("AAC Block") is None  # lightweight/AAC excluded
     assert material_class("Stainless steel") is None
 
 

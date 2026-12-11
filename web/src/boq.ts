@@ -4,9 +4,10 @@
  * Elements, How measured). Quantities only, no prices: every role may use it.
  */
 import { apiErrorMessage, getAuthHeaders, isOldServer, OLD_SERVER_MSG } from "./api";
+import { formatNumber, t } from "./i18n";
 
 const esc = (t: unknown) => String(t ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#039;" } as any)[c]);
-const num = (v: any, d = 0) => (typeof v === "number" && isFinite(v) ? v.toLocaleString("en-GB", { maximumFractionDigits: d }) : "—");
+const num = (v: any, d = 0) => (typeof v === "number" && isFinite(v) ? formatNumber(v, { maximumFractionDigits: d }) : "—");
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 
 // one colour per BOQ section (01..19); each can be overridden on the screen
@@ -22,7 +23,8 @@ export function setupBoq(getViewer: () => any, getProjectId: () => number | null
   btn.className = "app-btn menu-item";
   btn.setAttribute("role", "menuitem");
   btn.title = "Bill of quantities from the models: count, length, area and volume by type";
-  btn.textContent = "🧮 Quantities (BOQ)";
+  btn.dataset.i18n = "header.boqMenu";
+  btn.textContent = t("header.boqMenu");
   menu.appendChild(btn);
 
   const modal = document.createElement("div");
@@ -31,31 +33,30 @@ export function setupBoq(getViewer: () => any, getProjectId: () => number | null
   modal.style.display = "none";
   modal.innerHTML = `
     <div class="modal-card" style="max-width: 1000px; width: 96vw; max-height: 90vh; display: flex; flex-direction: column;">
-      <div class="modal-header"><span style="font-weight:600;font-size:15px;color:#fff">📐 Quantities (BOQ)</span>
-        <button id="close-boq-btn" class="modal-close-btn" aria-label="Close">×</button></div>
+      <div class="modal-header"><span style="font-weight:600;font-size:15px;color:#fff" data-i18n="boq.title">${esc(t("boq.title"))}</span>
+        <button id="close-boq-btn" class="modal-close-btn" aria-label="Close" data-i18n-aria="viewer.close">×</button></div>
       <div class="modal-body bq-body">
         <div class="bq-row">
-          <label class="bq-quiet">Building <select id="bq-building" class="app-select"><option value="">All buildings</option></select></label>
-          <label class="bq-quiet"><input type="checkbox" id="bq-elements" checked> Include the list of every element</label>
-          <button class="app-btn app-btn-sm app-btn-primary" id="bq-download">⬇ Download BOQ (Excel)</button>
-          <button class="app-btn app-btn-sm" id="bq-mat-btn" title="Quantities by material, and wall/floor build-ups layer by layer">🧱 Materials</button>
-          <button class="app-btn app-btn-sm" id="bq-ver-btn" title="What changed in the quantities between two versions of a model">Δ Compare versions</button>
+          <label class="bq-quiet"><span data-i18n="boq.building">${esc(t("boq.building"))}</span> <select id="bq-building" class="app-select"><option value="" data-i18n="boq.allBuildings">${esc(t("boq.allBuildings"))}</option></select></label>
+          <label class="bq-quiet"><input type="checkbox" id="bq-elements" checked> <span data-i18n="boq.includeElements">${esc(t("boq.includeElements"))}</span></label>
+          <button class="app-btn app-btn-sm app-btn-primary" id="bq-download" data-i18n="boq.downloadExcel">${esc(t("boq.downloadExcel"))}</button>
+          <button class="app-btn app-btn-sm" id="bq-mat-btn" title="Quantities by material, and wall/floor build-ups layer by layer" data-i18n="boq.materials">${esc(t("boq.materials"))}</button>
+          <button class="app-btn app-btn-sm" id="bq-ver-btn" title="What changed in the quantities between two versions of a model" data-i18n="boq.compareVersions">${esc(t("boq.compareVersions"))}</button>
           <span id="bq-status" class="bq-quiet"></span>
         </div>
         <div id="bq-mat" class="bq-3d" style="display:none"></div>
         <div id="bq-ver" class="bq-3d" style="display:none"></div>
         <div id="bq-head" class="bq-quiet"></div>
         <div class="bq-row bq-3d">
-          <b>3D view</b>
-          <input id="bq-find" class="app-input" placeholder="Find types, e.g. column, 200mm, landing" style="width:240px">
-          <button class="app-btn app-btn-sm" id="bq-colour" title="Colour the ticked sections/types; everything else becomes a faint ghost">🎨 Colour ticked in 3D</button>
-          <button class="app-btn app-btn-sm" id="bq-only" title="Show only the ticked sections/types; hide everything else">👁 Show only ticked</button>
-          <button class="app-btn app-btn-sm" id="bq-reset" title="Back to normal colours, everything visible">↺ Reset 3D</button>
+          <b data-i18n="boq.view3d">${esc(t("boq.view3d"))}</b>
+          <input id="bq-find" class="app-input" placeholder="Find types, e.g. column, 200mm, landing" data-i18n-placeholder="boq.findPlaceholder" style="width:240px">
+          <button class="app-btn app-btn-sm" id="bq-colour" title="Colour the ticked sections/types; everything else becomes a faint ghost" data-i18n="boq.colourTicked">${esc(t("boq.colourTicked"))}</button>
+          <button class="app-btn app-btn-sm" id="bq-only" title="Show only the ticked sections/types; hide everything else" data-i18n="boq.showOnlyTicked">${esc(t("boq.showOnlyTicked"))}</button>
+          <button class="app-btn app-btn-sm" id="bq-reset" title="Back to normal colours, everything visible" data-i18n="boq.reset3d">${esc(t("boq.reset3d"))}</button>
           <span id="bq-3d-status" class="bq-quiet"></span>
         </div>
         <div id="bq-table"></div>
-        <div class="bq-quiet">Quantities from the models: Revit "Dimensions" and IFC base quantities; elements with none are measured from their geometry.
-          "Missing" = elements without the section's main measure (not guessed). The Excel file has every type, building and level, and every element.</div>
+        <div class="bq-quiet" data-i18n="boq.footnote">${esc(t("boq.footnote"))}</div>
       </div>
     </div>`;
   document.body.appendChild(modal);
@@ -65,13 +66,13 @@ export function setupBoq(getViewer: () => any, getProjectId: () => number | null
     .bq-row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
     .bq-quiet { color: #94a3b8; font-size: 11px; } .bq-warn { color: #fbbf24; }
     .bq-body table { width: 100%; border-collapse: collapse; }
-    .bq-body th, .bq-body td { text-align: left; padding: 4px 6px; border-bottom: 1px solid #1e293b; }
-    .bq-body td.num, .bq-body th.num { text-align: right; font-variant-numeric: tabular-nums; }
+    .bq-body th, .bq-body td { text-align: start; padding: 4px 6px; border-bottom: 1px solid #1e293b; }
+    .bq-body td.num, .bq-body th.num { text-align: end; font-variant-numeric: tabular-nums; }
     .bq-body tr.bq-total td { font-weight: 600; border-top: 1px solid #334155; }
     .bq-3d { border: 1px solid #1e293b; border-radius: 6px; padding: 6px 8px; }
     .bq-body input[type=color] { width: 26px; height: 20px; padding: 0; border: none; background: none; cursor: pointer; vertical-align: middle; }
     .bq-body .bq-sec { cursor: pointer; } .bq-body .bq-sec:hover { color: #fff; text-decoration: underline; }
-    .bq-body tr.bq-type td { background: #0f172a; font-size: 11px; } .bq-body tr.bq-type td.bq-tname { padding-left: 28px; }
+    .bq-body tr.bq-type td { background: #0f172a; font-size: 11px; } .bq-body tr.bq-type td.bq-tname { padding-inline-start: 28px; }
     .bq-act { padding: 1px 6px !important; font-size: 11px !important; }`;
   document.head.appendChild(style);
 
@@ -94,9 +95,9 @@ export function setupBoq(getViewer: () => any, getProjectId: () => number | null
     hook.loaded = true;
     const sel = $("bq-building") as HTMLSelectElement;
     if (!b && sel.options.length === 1) sel.innerHTML += d.buildings.map((x: string) => `<option>${esc(x)}</option>`).join("");
-    $("bq-head").innerHTML = d.elements ? `${num(d.elements)} elements in ${num(d.types)} types from ${d.models} models${b ? "" : `, ${d.buildings.length} buildings`}.
-      ${d.missing ? `<span class="bq-warn">${num(d.missing)} without their section's main measure.</span>` : ""} ${d.from_geometry ? `${num(d.from_geometry)} measured from geometry.` : ""}`
-      : "No measurable elements in the latest models yet.";
+    $("bq-head").innerHTML = d.elements
+      ? `${esc(t("boq.summary", { elements: num(d.elements), types: num(d.types), models: num(d.models) }))}.`
+      : esc(t("boq.noMeasurable"));
     const T = d.sections.reduce((a: any, s: any) => ({ count: a.count + s.count, area: a.area + s.area, volume: a.volume + s.volume, length: a.length + s.length, missing: a.missing + s.missing }),
       { count: 0, area: 0, volume: 0, length: 0, missing: 0 });
     hook.total = T;
@@ -119,22 +120,22 @@ export function setupBoq(getViewer: () => any, getProjectId: () => number | null
         <td>${esc(s.section_no)}</td><td><span class="bq-sec" data-open="${esc(s.section_no)}" title="Show the types">${isOpen ? "▾" : "▸"} ${esc(s.section)}</span> <span class="bq-quiet">${types.length} types</span></td>
         <td class="num">${num(s.main_qty, 1)}</td><td>${esc(s.unit)}</td><td class="num">${num(s.count)}</td><td class="num">${num(s.area, 1)}</td>
         <td class="num">${num(s.volume, 1)}</td><td class="num">${num(s.length, 1)}</td><td class="num ${s.missing ? "bq-warn" : ""}">${num(s.missing)}</td>
-        <td style="white-space:nowrap"><button class="app-btn app-btn-sm bq-act" data-only="${esc(sk)}" title="Show only this section in 3D">Only</button>
-          <button class="app-btn app-btn-sm bq-act" data-col1="${esc(sk)}" title="Colour only this section; ghost the rest">Colour</button></td></tr>`;
-      const sub = isOpen ? types.map((t: any) => {
-        const tk = `t:${t.section_no}|${t.type}`;
+        <td style="white-space:nowrap"><button class="app-btn app-btn-sm bq-act" data-only="${esc(sk)}" title="Show only this section in 3D">${esc(t("boq.only"))}</button>
+          <button class="app-btn app-btn-sm bq-act" data-col1="${esc(sk)}" title="Colour only this section; ghost the rest">${esc(t("boq.colour"))}</button></td></tr>`;
+      const sub = isOpen ? types.map((tp: any) => {
+        const tk = `t:${tp.section_no}|${tp.type}`;
         return `<tr class="bq-type"><td><input type="checkbox" class="bq-tick" data-k="${esc(tk)}" ${ticked.has(tk) ? "checked" : ""}></td>
-          <td><input type="color" class="bq-tcol" data-tk="${esc(tk)}" value="${typeColours[tk] || colourOf(t.section_no)}" title="Colour for this type"></td>
-          <td></td><td class="bq-tname">${esc(t.type)}</td><td class="num">${num(t.main_qty, 1)}</td><td>${esc(t.unit)}</td><td class="num">${num(t.count)}</td>
-          <td colspan="3"></td><td class="num ${t.missing ? "bq-warn" : ""}">${num(t.missing)}</td>
-          <td style="white-space:nowrap"><button class="app-btn app-btn-sm bq-act" data-only="${esc(tk)}">Only</button>
-            <button class="app-btn app-btn-sm bq-act" data-col1="${esc(tk)}">Colour</button></td></tr>`;
+          <td><input type="color" class="bq-tcol" data-tk="${esc(tk)}" value="${typeColours[tk] || colourOf(tp.section_no)}" title="Colour for this type"></td>
+          <td></td><td class="bq-tname">${esc(tp.type)}</td><td class="num">${num(tp.main_qty, 1)}</td><td>${esc(tp.unit)}</td><td class="num">${num(tp.count)}</td>
+          <td colspan="3"></td><td class="num ${tp.missing ? "bq-warn" : ""}">${num(tp.missing)}</td>
+          <td style="white-space:nowrap"><button class="app-btn app-btn-sm bq-act" data-only="${esc(tk)}">${esc(t("boq.only"))}</button>
+            <button class="app-btn app-btn-sm bq-act" data-col1="${esc(tk)}">${esc(t("boq.colour"))}</button></td></tr>`;
       }).join("") : "";
       return head + sub;
     }).join("");
-    $("bq-table").innerHTML = `<table><thead><tr><th title="Tick to include in the 3D view"></th><th>Colour</th><th>No</th><th>Section / type</th><th class="num">Main quantity</th><th>Unit</th>
-      <th class="num">Elements</th><th class="num">Area m²</th><th class="num">Volume m³</th><th class="num">Length m</th><th class="num">Missing</th><th>3D</th></tr></thead><tbody>
-      ${rows}<tr class="bq-total"><td></td><td></td><td></td><td>Total</td><td></td><td></td><td class="num">${num(T.count)}</td><td class="num">${num(T.area, 1)}</td>
+    $("bq-table").innerHTML = `<table><thead><tr><th title="Tick to include in the 3D view"></th><th>${esc(t("boq.colColour"))}</th><th>${esc(t("boq.colNo"))}</th><th>${esc(t("boq.colSectionType"))}</th><th class="num">${esc(t("boq.colMainQty"))}</th><th>${esc(t("boq.colUnit"))}</th>
+      <th class="num">${esc(t("boq.colElements"))}</th><th class="num">${esc(t("boq.colArea"))}</th><th class="num">${esc(t("boq.colVolume"))}</th><th class="num">${esc(t("boq.colLength"))}</th><th class="num">${esc(t("boq.colMissing"))}</th><th>${esc(t("boq.colAction"))}</th></tr></thead><tbody>
+      ${rows}<tr class="bq-total"><td></td><td></td><td></td><td>${esc(t("boq.total"))}</td><td></td><td></td><td class="num">${num(T.count)}</td><td class="num">${num(T.area, 1)}</td>
         <td class="num">${num(T.volume, 1)}</td><td class="num">${num(T.length, 1)}</td><td class="num">${num(T.missing)}</td><td></td></tr></tbody></table>`;
     document.querySelectorAll<HTMLInputElement>(".bq-tick").forEach((i) => (i.onchange = () => { i.checked ? ticked.add(i.dataset.k!) : ticked.delete(i.dataset.k!); }));
     document.querySelectorAll<HTMLInputElement>(".bq-col").forEach((i) => (i.oninput = () => { colours[i.dataset.sec!] = i.value; }));

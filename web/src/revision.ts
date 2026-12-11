@@ -133,14 +133,24 @@ export function setupRevisionReport(getProjectId: () => number | null, canEdit: 
     const k = r.kpis.after, d = r.kpis.delta, fp = r.fix_pack;
     const unitRows = (list: any[]) => list.map((u) => `<tr class="${u.sold_affected ? "warn" : ""}" data-unit="${esc(u.unit_key)}"><td>${esc(u.unit_key)}</td><td>${esc(u.change)}</td><td>${esc(u.building)} · ${esc(u.storey)}</td><td>${esc(u.what.join("; "))}</td><td>${u.sold_affected ? "⚠ " : ""}${esc(u.status)}</td></tr>`).join("");
     const cats = (o: Record<string, number>) => Object.entries(o).map(([c, n]) => `${esc(c.replace(/_/g, " "))} ${n}`).join(", ") || "none";
+    const c = r.carbon;
+    const carbonBlock = c
+      ? `<div class="rev-sec" id="rev-carbon-sec"><h4>🌱 Embodied carbon (A1–A3, indicative — not certified)</h4>
+          <div style="margin-bottom:6px;color:#94a3b8;font-size:11px;">${esc(c.honesty_notice || "")}</div>
+          <div style="margin-bottom:6px;">Total: <b>${Number(c.base.total_tonnes_co2e).toFixed(2)} → ${Number(c.target.total_tonnes_co2e).toFixed(2)} tCO₂e</b> (${c.delta_tonnes_co2e > 0 ? "+" : ""}${Number(c.delta_tonnes_co2e).toFixed(2)} tCO₂e)</div>
+          ${c.by_category?.length ? `<table><tr><th>Material</th><th>Before tCO₂e</th><th>After tCO₂e</th><th>Delta tCO₂e</th><th>Source</th></tr>${c.by_category.map((row: any) => `<tr><td>${esc(row.category)}</td><td>${Number(row.base_tonnes_co2e).toFixed(3)}</td><td>${Number(row.target_tonnes_co2e).toFixed(3)}</td><td>${row.delta_tonnes_co2e > 0 ? "+" : ""}${Number(row.delta_tonnes_co2e).toFixed(3)}</td><td style="font-size:10px;color:#94a3b8;">${esc(row.factor_source)}</td></tr>`).join("")}</table>` : `<div class="rev-empty">No calculated material carbon in these versions.</div>`}
+        </div>`
+      : "";
     $<HTMLElement>("rev-content").innerHTML = `
       <div class="rev-kpis">
         ${kpi("Units", k.units, d.units, true)}
         ${kpi("Units with unknown area", k.units_area_unknown, d.units_area_unknown, false)}
         ${kpi("Known unit area", k.area_known_m2, d.area_known_m2, true, " m²")}
         ${kpi("Fix-pack issues open", k.fix_pack_open, d.fix_pack_open, false)}
+        ${c ? kpi("Embodied carbon (A1–A3)", Number(c.target.total_tonnes_co2e), Number(c.delta_tonnes_co2e), false, " tCO₂e") : ""}
         <div class="rev-kpi">Sold / reserved affected<b id="rev-sold-count" style="color:${r.sold_affected.length ? "#fbbf24" : "#fff"}">${r.sold_affected.length}</b></div>
       </div>
+      ${carbonBlock}
       <div class="rev-sec"><h4>🧰 Fix pack: <span id="rev-fixed">${fp.fixed}</span> fixed, <span id="rev-new">${fp.new}</span> new</h4>
         <div>Fixed: ${cats(fp.fixed_by_category)} · New: ${cats(fp.new_by_category)}</div></div>
       ${r.sold_affected.length ? `<div class="rev-sec"><h4>⚠ Sold / reserved units affected</h4><table><tr><th>Unit</th><th>Change</th><th>Where</th><th>What changed</th><th>Status</th></tr>${unitRows(r.sold_affected)}</table></div>` : ""}

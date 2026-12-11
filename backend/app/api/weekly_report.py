@@ -45,7 +45,7 @@ def get_weekly_report_xlsx(
     request: Request,
     db: Session = Depends(get_db),
     _user=Depends(require_authenticated),
-    _credit=Depends(charged("export weekly report")),
+    _credit=Depends(charged("export weekly report"), scope="function"),
 ):
     project = db.get(Project, project_id)
     if not project:

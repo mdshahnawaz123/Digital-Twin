@@ -2,7 +2,7 @@
 
 The mapping is data, not code. It is looked up in this order:
   1. <MT_DATA_DIR>/unit_mappings/<project_id>.json   (set through PUT /api/projects/{id}/units/mapping)
-  2. config/unit_mappings/<project name>.json         (shipped with the repository, e.g. "My Project.json")
+  2. config/unit_mappings/<project name>.json         (shipped with the repository, e.g. "Sample Project.json")
   3. DEFAULT_MAPPING (generic: rooms grouped by room Number, else by Name)
 
 Rule kinds (applied in order; a room belongs to at most one unit):
@@ -180,7 +180,7 @@ def space_geometry(model: ModelFile, gids: Iterable[str]) -> Dict[str, Tuple[flo
     Centroid = mean of the mesh vertices (same as tools/discover_units.py, S0). Floor area = sum of the areas of the
     downward-facing triangles (normal z < -0.85), i.e. the room's footprint, used when the IFC has no area property.
     Width/depth/vertex count let the caller detect placeholder shapes: Revit exports an unbounded ("Not Enclosed")
-    room as a small default box, identical for every such room (e.g. 2.54 m x 2.91 m, 8 vertices).
+    room as a small default box, identical for every such room (a large project's tower: 2.54 m x 2.91 m, 8 vertices).
     Cached per IFC sha256 in <data>/cache/space_geometry_<sha>.json.
     """
     wanted = set(gids)
@@ -403,7 +403,7 @@ def compute_units(db: Session, project_id: int, mapping: Optional[Dict[str, Any]
             elif any(re.search(rs.get("storey_pattern", ""), r.storey) for rs in tag_rules):
                 unassigned_balconies.append({"global_id": r.gid, "number": r.number, "storey": r.storey})
 
-    # Rooms without an area property: floor area from the IFC geometry (in one real project only 55% of rooms had one).
+    # Rooms without an area property: floor area from the IFC geometry (S0: only 55% of a large project's rooms have one).
     # Runs after the balconies are attached, so their areas are filled too.
     _fill_areas_from_geometry(units, room_by_gid, models)
 

@@ -22,7 +22,16 @@ async def delete_user(request: Request, db: Session = Depends(get_db)):
     uid = str((body or {}).get("user_id") or "")
     if not re.fullmatch(r"[a-f0-9]{32}", uid):
         raise HTTPException(status_code=400, detail="Bad user id")
-    from app.models import Membership, Organisation, Project, User, UserSession
+    from app.models import (
+        Membership,
+        Organisation,
+        PendingCreditCharge,
+        Project,
+        User,
+        UserOnboarding,
+        UserPreference,
+        UserSession,
+    )
     user = db.query(User).filter(User.username == al.username_for(uid)).first()
     if not user:
         return {"ok": True, "deleted": 0}
@@ -33,6 +42,9 @@ async def delete_user(request: Request, db: Session = Depends(get_db)):
         for p in db.query(Project).filter(Project.org_id == home).all():
             db.delete(p)
             n += 1
+    db.query(UserOnboarding).filter(UserOnboarding.user_id == user.id).delete()
+    db.query(UserPreference).filter(UserPreference.user_id == user.id).delete()
+    db.query(PendingCreditCharge).filter(PendingCreditCharge.username == user.username).delete()
     db.query(UserSession).filter(UserSession.user_id == user.id).delete()
     db.query(Membership).filter(Membership.user_id == user.id).delete()
     db.delete(user)

@@ -3381,6 +3381,12 @@ export class MasterplanViewer {
   /**
    * Captures the current WebGL canvas render as a PNG data URL.
    */
+  public setCameraControlsEnabled(enabled: boolean): void {
+    if (this.world?.camera?.controls) {
+      this.world.camera.controls.enabled = enabled;
+    }
+  }
+
   public captureScreenshot(): string {
     if (this.world.renderer && this.world.renderer.three) {
       this.world.renderer.three.render(this.world.scene.three, this.world.camera.three);
@@ -3588,6 +3594,7 @@ export class MasterplanViewer {
       measureArea: (points: Point3D[]) => +polygonArea3D(points).toFixed(3),
       getViewpointData: () => viewerInstance.getCurrentViewpointData(),
       restoreViewpointData: (data: any) => viewerInstance.applyViewpointData(data),
+      setCameraControlsEnabled: (enabled: boolean) => viewerInstance.setCameraControlsEnabled(enabled),
       applyComparisonColors: (diff: any) => viewerInstance.applyComparisonColors(diff),
       highlightSpaceGuids: (globalIds: string[], colorHex?: string) => viewerInstance.highlightSpaceGuids(globalIds, colorHex),
       clearSpaceHighlights: () => viewerInstance.clearSpaceHighlights(),

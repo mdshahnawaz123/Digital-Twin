@@ -245,6 +245,7 @@ export interface MasterplanTwinHook {
   clearSpaceHighlights?: () => Promise<void>;
   flyToModel?: (modelId: number, highlight?: boolean) => Promise<void>;
   getCameraPosition?: () => { x: number; y: number; z: number };
+  setCameraControlsEnabled?: (enabled: boolean) => void;
   getCameraProjection?: () => "Perspective" | "Orthographic";
   setCameraProjection?: (mode: "Perspective" | "Orthographic") => Promise<"Perspective" | "Orthographic">;
   toggleCameraProjection?: () => Promise<"Perspective" | "Orthographic">;
@@ -385,6 +386,9 @@ export interface IssueCommentRead {
   comment: string;
   date: string;
   modified_date?: string | null;
+  markup_json?: any;
+  viewpoint_data?: any;
+  snapshot_png_base64?: string | null;
 }
 
 export interface LinkedElementItem {
@@ -406,6 +410,8 @@ export interface IssueCreate {
   viewpoint_data?: any;
   linked_elements?: LinkedElementItem[];
   snapshot_png_base64?: string | null;
+  markup_json?: any;
+  concept_version_id?: number | null;
 }
 
 export interface IssueResponse {
@@ -427,6 +433,8 @@ export interface IssueResponse {
   viewpoint_data?: any;
   linked_elements?: LinkedElementItem[];
   snapshot_png_base64?: string | null;
+  markup_json?: any;
+  concept_version_id?: number | null;
   comments: IssueCommentRead[];
 }
 

@@ -18,6 +18,7 @@ import type {
   IssueCreate,
   IssueResponse,
   IssueCommentRead,
+  LinkedElementItem,
   ModelComparisonResponse,
   SpacesDashboardResponse,
   UnitItem,
@@ -30,6 +31,8 @@ import type {
 } from "./types";
 
 const API_BASE = "";
+
+export type { IssueCreate, IssueResponse, IssueCommentRead, LinkedElementItem, ViewpointCreate };
 
 let activeCsrfToken: string | null = null;
 
@@ -299,7 +302,22 @@ export function uploadModel(
         let msg = xhr.statusText;
         try {
           const err = JSON.parse(xhr.responseText);
-          if (err.detail) msg = err.detail;
+          if (typeof err.detail === "string") {
+            msg = err.detail;
+          } else if (err.detail && typeof err.detail === "object") {
+            const d = err.detail as { message?: string; subscribe_url?: string };
+            msg = d.message || msg;
+            if (
+              xhr.status === 402 &&
+              d.subscribe_url &&
+              typeof window !== "undefined" &&
+              window.confirm(
+                `${msg}\n\nOne monthly subscription covers Masterplan Twin and REA Spacio. Open the secure Paddle checkout?`
+              )
+            ) {
+              window.open(d.subscribe_url, "_blank", "noopener");
+            }
+          }
         } catch (_) {}
         reject(new Error(msg || `Upload failed with status ${xhr.status}`));
       }
@@ -622,12 +640,14 @@ export async function getProjectChecksSummary(projectId: number): Promise<CheckS
 
 export async function getProjectIssues(
   projectId: number,
-  filters?: { status?: string; priority?: string; assigned_to?: string }
+  filters?: { status?: string; priority?: string; assigned_to?: string; concept_version_id?: number; has_markup?: boolean }
 ): Promise<IssueResponse[]> {
   const params = new URLSearchParams();
   if (filters?.status) params.append("status", filters.status);
   if (filters?.priority) params.append("priority", filters.priority);
   if (filters?.assigned_to) params.append("assigned_to", filters.assigned_to);
+  if (filters?.concept_version_id != null) params.append("concept_version_id", String(filters.concept_version_id));
+  if (filters?.has_markup != null) params.append("has_markup", filters.has_markup ? "true" : "false");
 
   const query = params.toString() ? `?${params.toString()}` : "";
   const res = await fetch(`${API_BASE}/api/projects/${projectId}/issues${query}`, {
@@ -673,11 +693,15 @@ export async function deleteIssue(issueId: number): Promise<void> {
   if (!res.ok) throw new Error(await apiErrorMessage(res, "Failed to delete issue"));
 }
 
-export async function addIssueComment(issueId: number, comment: string): Promise<IssueCommentRead> {
+export async function addIssueComment(
+  issueId: number,
+  comment: string,
+  extra?: { markup_json?: any; viewpoint_data?: any; snapshot_png_base64?: string | null }
+): Promise<IssueCommentRead> {
   const res = await fetch(`${API_BASE}/api/issues/${issueId}/comments`, {
     method: "POST",
     headers: getAuthHeaders({ "Content-Type": "application/json" }),
-    body: JSON.stringify({ comment }),
+    body: JSON.stringify({ comment, ...(extra || {}) }),
   });
   if (!res.ok) throw new Error(await apiErrorMessage(res, "Failed to add comment"));
   return res.json();

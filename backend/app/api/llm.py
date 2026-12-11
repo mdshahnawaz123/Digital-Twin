@@ -3,18 +3,48 @@ import os
 import sys
 import urllib.request
 from pathlib import Path
+from urllib.parse import urlparse
 from typing import Optional
 
 from fastapi import APIRouter, Body, Depends, HTTPException
 from sqlalchemy.orm import Session
 
-from app.auth import require_authenticated
+from app import account_link as al
+from app.auth import require_admin, require_authenticated
 from app.config import get_repo_root, settings
 from app.database import get_db
 from app.llm.service import get_today_request_count, is_provider_configured
 from app.schemas import LLMStatusResponse
 
 router = APIRouter(prefix="/api/llm", tags=["llm"])
+
+HOSTED_MESSAGE = (
+    "This option is part of the desktop version. On the web version the AI assistant is set up for everyone "
+    "by the service, so it can't be changed from your browser."
+)
+LOOPBACK_HOSTS = {"localhost", "127.0.0.1", "::1"}
+
+
+def _desktop_only() -> None:
+    """These options change the AI settings for the whole server or write files on it.
+    They are for the desktop version (one person, one computer), never for the shared web version."""
+    if al.hosted():
+        raise HTTPException(status_code=403, detail=HOSTED_MESSAGE)
+
+
+def _loopback_base_url(raw: str) -> str:
+    """A local AI engine runs on this computer: only a loopback address is accepted, so the
+    server can't be pointed at another machine and send prompts there."""
+    try:
+        parsed = urlparse(raw)
+    except ValueError:
+        parsed = None
+    if not parsed or parsed.scheme not in ("http", "https") or (parsed.hostname or "").lower() not in LOOPBACK_HOSTS:
+        raise HTTPException(
+            status_code=400,
+            detail="The local AI address must be on this computer (localhost or 127.0.0.1), for example http://localhost:11434/v1",
+        )
+    return raw
 
 
 def _get_claude_desktop_config_path() -> Path:
@@ -74,6 +104,14 @@ def get_llm_status(db: Session = Depends(get_db), _user=Depends(require_authenti
 @router.get("/providers")
 def get_llm_providers(_user=Depends(require_authenticated)):
     """Live discovery of installed local engines (Ollama/Qwen) and Claude Desktop MCP status."""
+    if al.hosted():
+        return {
+            "hosted": True,
+            "message": HOSTED_MESSAGE,
+            "active_provider": settings.llm_provider,
+            "active_model": settings.current_llm_model,
+            "is_configured": is_provider_configured(),
+        }
     ollama_info = _probe_local_ollama()
     claude_cfg_path = _get_claude_desktop_config_path()
     claude_configured = False
@@ -86,6 +124,7 @@ def get_llm_providers(_user=Depends(require_authenticated)):
             pass
 
     return {
+        "hosted": False,
         "active_provider": settings.llm_provider,
         "active_model": settings.current_llm_model,
         "is_configured": is_provider_configured(),
@@ -100,10 +139,11 @@ def get_llm_providers(_user=Depends(require_authenticated)):
 
 
 @router.post("/connect-local")
-def connect_local_ai(body: dict = Body(...), _user=Depends(require_authenticated)):
+def connect_local_ai(body: dict = Body(...), _user=Depends(require_admin)):
     """1-Click connect to Local AI (Qwen 2.5 / DeepSeek via Ollama) with zero config files."""
+    _desktop_only()
     model = (body.get("model") or "qwen2.5-coder").strip()
-    base_url = (body.get("base_url") or "http://localhost:11434/v1").strip()
+    base_url = _loopback_base_url((body.get("base_url") or "http://localhost:11434/v1").strip())
     os.environ["MT_LLM_PROVIDER"] = "local"
     os.environ["MT_OPENAI_BASE_URL"] = base_url
     os.environ["MT_LLM_MODEL"] = model
@@ -117,8 +157,9 @@ def connect_local_ai(body: dict = Body(...), _user=Depends(require_authenticated
 
 
 @router.post("/connect-cloud")
-def connect_cloud_ai(body: dict = Body(...), _user=Depends(require_authenticated)):
+def connect_cloud_ai(body: dict = Body(...), _user=Depends(require_admin)):
     """1-Click connect to Cloud AI (ChatGPT, Claude, or Google Gemini)."""
+    _desktop_only()
     provider = (body.get("provider") or "openai").strip().lower()
     api_key = (body.get("api_key") or "").strip()
     model = (body.get("model") or "").strip()
@@ -151,8 +192,9 @@ def connect_cloud_ai(body: dict = Body(...), _user=Depends(require_authenticated
 
 
 @router.post("/setup-claude-mcp")
-def setup_claude_mcp(_user=Depends(require_authenticated)):
+def setup_claude_mcp(_user=Depends(require_admin)):
     """1-Click automatic configuration of Claude Desktop MCP configuration file."""
+    _desktop_only()
     cfg_path = _get_claude_desktop_config_path()
     cfg_path.parent.mkdir(parents=True, exist_ok=True)
 
@@ -180,4 +222,5 @@ def setup_claude_mcp(_user=Depends(require_authenticated)):
 @router.get("/mcp-config")
 def get_mcp_config(_user=Depends(require_authenticated)):
     """Returns the ready-to-copy MCP configuration JSON."""
+    _desktop_only()
     return _generate_mcp_config()

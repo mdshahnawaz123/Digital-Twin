@@ -298,6 +298,9 @@ class CheckSummaryResponse(BaseModel):
 
 class IssueCommentCreate(BaseModel):
     comment: str
+    markup_json: Optional[Dict[str, Any]] = None
+    viewpoint_data: Optional[Dict[str, Any]] = None
+    snapshot_png_base64: Optional[str] = None
 
 
 class IssueCommentRead(BaseModel):
@@ -308,6 +311,9 @@ class IssueCommentRead(BaseModel):
     comment: str
     date: datetime
     modified_date: Optional[datetime] = None
+    markup_json: Optional[Dict[str, Any]] = None
+    viewpoint_data: Optional[Dict[str, Any]] = None
+    snapshot_png_base64: Optional[str] = None
 
 
 class LinkedElementItem(BaseModel):
@@ -329,6 +335,8 @@ class IssueCreate(BaseModel):
     viewpoint_data: Optional[Dict[str, Any]] = None
     linked_elements: Optional[List[LinkedElementItem]] = None
     snapshot_png_base64: Optional[str] = None
+    markup_json: Optional[Dict[str, Any]] = None
+    concept_version_id: Optional[int] = None
 
 
 class IssueUpdate(BaseModel):
@@ -343,6 +351,8 @@ class IssueUpdate(BaseModel):
     viewpoint_data: Optional[Dict[str, Any]] = None
     linked_elements: Optional[List[LinkedElementItem]] = None
     snapshot_png_base64: Optional[str] = None
+    markup_json: Optional[Dict[str, Any]] = None
+    concept_version_id: Optional[int] = None
 
 
 class IssueRead(BaseModel):
@@ -364,6 +374,8 @@ class IssueRead(BaseModel):
     viewpoint_data: Optional[Dict[str, Any]] = None
     linked_elements: Optional[List[LinkedElementItem]] = None
     snapshot_png_base64: Optional[str] = None
+    markup_json: Optional[Dict[str, Any]] = None
+    concept_version_id: Optional[int] = None
     comments: List[IssueCommentRead] = []
     change_id: Optional[int] = None
 
@@ -397,6 +409,7 @@ class ModelComparisonResponse(BaseModel):
     target_model: Dict[str, Any]
     summary: ModelComparisonSummary
     elements: List[ElementDiffItem]
+    carbon: Optional[Dict[str, Any]] = None
 
 
 class SpaceItemSummary(BaseModel):

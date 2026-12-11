@@ -5,6 +5,7 @@ from contextlib import asynccontextmanager
 import uvicorn
 from fastapi import FastAPI, Depends
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
 from sqlalchemy.orm import Session
 
@@ -55,6 +56,8 @@ from app.api.weekly_report import router as weekly_report_router
 from app.api.info_status import router as info_status_router
 from app.api.ids import router as ids_router
 from app.api.fm import router as fm_router
+from app.api.onboarding import router as onboarding_router
+from app.api.preferences import router as preferences_router
 from app.worker import start_background_worker, stop_background_worker
 from app.logging_config import setup_structured_logging, StructuredLoggingMiddleware
 from app.diagnostics import perform_integrity_check, get_system_diagnostics
@@ -115,7 +118,13 @@ async def lifespan(app: FastAPI):
                                     ("model_files", "info_status", "VARCHAR(10)"),
                                     ("model_files", "info_revision", "VARCHAR(20)"),
                                     ("handover_documents", "info_status", "VARCHAR(10)"),
-                                    ("handover_documents", "info_revision", "VARCHAR(20)")):
+                                    ("handover_documents", "info_revision", "VARCHAR(20)"),
+                                    ("issues", "markup_json", "TEXT"),
+                                    ("issues", "concept_version_id", "INTEGER"),
+                                    ("issue_comments", "markup_json", "TEXT"),
+                                    ("issue_comments", "viewpoint_data", "TEXT"),
+                                    ("issue_comments", "snapshot_png_base64", "TEXT"),
+                                    ("concept_decisions", "cited_markup_ids_json", "TEXT NOT NULL DEFAULT '[]'")):
                 tcols = {row[1] for row in conn.exec_driver_sql(f"PRAGMA table_info({table})").fetchall()}
                 if tcols and col not in tcols:
                     conn.exec_driver_sql(f"ALTER TABLE {table} ADD COLUMN {col} {ddl}")
@@ -148,10 +157,81 @@ app = FastAPI(
     lifespan=lifespan,
 )
 
+class _HostedUploadTooLarge(Exception):
+    pass
+
+
+class HostedUploadLimitMiddleware:
+    """In hosted mode (MT_HOSTED=1), reject oversized model uploads early before buffering into memory."""
+
+    # Small allowance for multipart/form-data boundaries and form fields around the file payload.
+    _MULTIPART_HEADER_SLACK = 8192
+    _CHUNKED_SLACK = 65536
+
+    def __init__(self, app):
+        self.app = app
+
+    async def __call__(self, scope, receive, send):
+        from app.account_link import hosted
+
+        if (
+            scope.get("type") != "http"
+            or not hosted()
+            or scope.get("method") != "POST"
+            or scope.get("path") != "/api/models/upload"
+        ):
+            await self.app(scope, receive, send)
+            return
+
+        max_bytes = settings.max_upload_size_bytes
+        msg = settings.hosted_upload_limit_message
+
+        # 1. Early check using Content-Length before reading a single byte of the body.
+        for key, value in scope.get("headers") or ():
+            if key.lower() == b"content-length":
+                try:
+                    content_length = int(value.decode("ascii").strip())
+                except (ValueError, UnicodeDecodeError):
+                    content_length = -1
+                if content_length > max_bytes + self._MULTIPART_HEADER_SLACK:
+                    resp = JSONResponse({"detail": msg}, status_code=413)
+                    await resp(scope, receive, send)
+                    return
+                break
+
+        # 2. Guard chunked/unknown-length uploads while streaming before the route runs.
+        seen = 0
+        response_started = False
+
+        async def guarded_receive():
+            nonlocal seen
+            message = await receive()
+            if message.get("type") == "http.request":
+                seen += len(message.get("body") or b"")
+                if seen > max_bytes + self._CHUNKED_SLACK:
+                    raise _HostedUploadTooLarge()
+            return message
+
+        async def tracking_send(message):
+            nonlocal response_started
+            if message.get("type") == "http.response.start":
+                response_started = True
+            await send(message)
+
+        try:
+            await self.app(scope, guarded_receive, tracking_send)
+        except _HostedUploadTooLarge:
+            if not response_started:
+                resp = JSONResponse({"detail": msg}, status_code=413)
+                await resp(scope, receive, send)
+
+
 # Structured request logging middleware
 app.add_middleware(StructuredLoggingMiddleware)
 # Platform: audit trail of changes and exports (app/audit.py)
 app.add_middleware(AuditMiddleware)
+# Hosted low-memory guard: reject oversized model uploads before reading body into memory
+app.add_middleware(HostedUploadLimitMiddleware)
 
 # Vite dev runs on port 5173; production is served from 127.0.0.1:8810 (same origin, no CORS needed)
 app.add_middleware(
@@ -167,12 +247,15 @@ app.add_middleware(
 @app.get("/health")
 @app.get("/api/health")
 def get_health():
+    from app.account_link import process_rss_mb
+
     return {
         "status": "ok",
         "app": "Masterplan Twin",
         "version": "0.1.0",
         "host": "127.0.0.1",
         "port": 8810,
+        "memory_mb": process_rss_mb(),
     }
 
 
@@ -234,6 +317,8 @@ app.include_router(weekly_report_router, dependencies=PROTECTED)
 app.include_router(info_status_router, dependencies=PROTECTED)
 app.include_router(ids_router, dependencies=PROTECTED)
 app.include_router(fm_router, dependencies=PROTECTED)
+app.include_router(onboarding_router, dependencies=PROTECTED)
+app.include_router(preferences_router, dependencies=PROTECTED)
 
 # Important: the StaticFiles mount at "/" must stay the LAST route registered in main.py,
 # after every /api router, or it will shadow the API.

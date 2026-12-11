@@ -86,7 +86,7 @@ def schedule_run(project_id: int, req: RunRequest, request: Request, db: Session
 
 @router.post("/{project_id}/schedules/export.xlsx")
 def schedule_export(project_id: int, req: RunRequest, request: Request, db: Session = Depends(get_db), _u=Depends(require_authenticated),
-                    _credit=Depends(charged("export schedule"))):
+                    _credit=Depends(charged("export schedule"), scope="function")):
     p = _project(db, project_id)
     try:
         data = xlsx(db, project_id, req.spec.model_dump(), _role(request, db), req.name)

@@ -40,7 +40,7 @@ def _misplaced_model_ids(models: List[ModelFile], threshold_m: float = 300.0) ->
     Which one is wrong: the one WITHOUT a placement when its partner has one (the app placed the partner from its
     georeferencing; the other sits at the origin), otherwise the later file of the series. Note: model placement
     offsets are not world positions, so models of different series are never compared with each other.
-    Typical case: a few files placed about a kilometre from their partner models.
+    On P2001 this flags 0112-0116 "-0000002" (5 files, ~1.1 km from their "-0000001" partners).
     """
     series: Dict[str, List[ModelFile]] = {}
     for m in models:

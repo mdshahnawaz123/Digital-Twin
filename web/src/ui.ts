@@ -3,6 +3,7 @@
  * Pure DOM wiring; the 3D/actions are passed in by main.ts.
  */
 import type { SearchResultItem } from "./api";
+import { t } from "./i18n";
 
 /* ------------------------------------------------------------------ menus */
 
@@ -237,7 +238,7 @@ export function setupSearch(deps: SearchDeps): { focus: () => void } {
 
   const render = (totals: Record<string, number>) => {
     if (!items.length) {
-      box.innerHTML = `<div class="search-empty">No spaces, storeys or models match “${esc(input.value.trim())}”.</div>`;
+      box.innerHTML = `<div class="search-empty">${esc(t("projects.searchNoMatch", { query: input.value.trim() }))}</div>`;
       box.style.display = "block";
       return;
     }
@@ -282,7 +283,7 @@ export function setupSearch(deps: SearchDeps): { focus: () => void } {
       render(res.totals || {});
     } catch (err: any) {
       if (err?.name === "AbortError") return;
-      box.innerHTML = `<div class="search-empty error-state">${esc(err?.message || "Search failed")}</div>`;
+      box.innerHTML = `<div class="search-empty error-state">${esc(err?.message || t("projects.searchFailed"))}</div>`;
       box.style.display = "block";
     }
   };

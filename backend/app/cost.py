@@ -28,13 +28,19 @@ UNITS = {"count": "nr", "area": "m²", "volume": "m³", "length": "m"}
 QTY_FIELDS = {
     "area": [("Dimensions", "Area"), ("Qto_WallBaseQuantities", "NetSideArea"), ("Qto_SlabBaseQuantities", "NetArea"),
              ("Qto_RoofBaseQuantities", "NetArea"), ("Qto_CoveringBaseQuantities", "NetArea"),
+             ("Qto_PlateBaseQuantities", "NetArea"), ("Qto_CurtainWallQuantities", "NetSideArea"),
              ("Qto_CurtainWallQuantities", "GrossSideArea"), ("Qto_DoorBaseQuantities", "Area"), ("Qto_WindowBaseQuantities", "Area"),
              ("BaseQuantities", "NetArea"), ("Qto_SlabBaseQuantities", "GrossArea"), ("Qto_RoofBaseQuantities", "GrossArea"),
-             ("Qto_CoveringBaseQuantities", "GrossArea"), ("Qto_WallBaseQuantities", "GrossSideArea"), ("BaseQuantities", "GrossArea")],
+             ("Qto_CoveringBaseQuantities", "GrossArea"), ("Qto_PlateBaseQuantities", "GrossArea"),
+             ("Qto_WallBaseQuantities", "GrossSideArea"), ("BaseQuantities", "GrossArea")],
     "volume": [("Dimensions", "Volume"), ("Qto_WallBaseQuantities", "NetVolume"), ("Qto_SlabBaseQuantities", "NetVolume"),
-               ("Qto_ColumnBaseQuantities", "NetVolume"), ("Qto_BeamBaseQuantities", "NetVolume"), ("BaseQuantities", "NetVolume"),
+               ("Qto_ColumnBaseQuantities", "NetVolume"), ("Qto_BeamBaseQuantities", "NetVolume"),
+               ("Qto_PlateBaseQuantities", "NetVolume"), ("Qto_MemberBaseQuantities", "NetVolume"),
+               ("Qto_WindowBaseQuantities", "NetVolume"), ("BaseQuantities", "NetVolume"),
                ("Qto_SlabBaseQuantities", "GrossVolume"), ("Qto_WallBaseQuantities", "GrossVolume"),
-               ("Qto_ColumnBaseQuantities", "GrossVolume"), ("Qto_BeamBaseQuantities", "GrossVolume"), ("BaseQuantities", "GrossVolume")],
+               ("Qto_ColumnBaseQuantities", "GrossVolume"), ("Qto_BeamBaseQuantities", "GrossVolume"),
+               ("Qto_PlateBaseQuantities", "GrossVolume"), ("Qto_MemberBaseQuantities", "GrossVolume"),
+               ("BaseQuantities", "GrossVolume")],
     "length": [("Dimensions", "Length"), ("Qto_WallBaseQuantities", "Length"), ("Qto_BeamBaseQuantities", "Length"),
                ("Qto_ColumnBaseQuantities", "Length"), ("Qto_MemberBaseQuantities", "Length"), ("BaseQuantities", "Length")],
 }
@@ -152,7 +158,7 @@ def element_quantities(db: Session, project_id: int, models: Optional[List[Model
         for mid, gid, ps, n, v in q:
             if (ps, n) in want:
                 props[(mid, gid)][(ps, n)] = float(v)
-    # Length unit per model and field: Revit writes "Dimensions.Length" in the project's length unit (often mm) while
+    # Length unit per model and field: Revit writes "Dimensions.Length" in the project's length unit (a large project: mm) while
     # areas and volumes are m² / m³, and the unit is not stored with the value. A median length above 100 means mm.
     lens: Dict[Tuple[int, Tuple[str, str]], List[float]] = defaultdict(list)
     for (mid, _g), pv in props.items():

@@ -5,6 +5,7 @@
  * (activity_status), so the slider is instant; per-building % and the S-curve come from the API.
  */
 import { apiErrorMessage, getAuthHeaders } from "./api";
+import { formatNumber, t } from "./i18n";
 import type { MasterplanViewer as Viewer } from "./viewer";
 import { PROGRESS_COLORS, PROGRESS_LEGEND } from "./viewer";
 import { openDock, requireProject } from "./ui";
@@ -152,9 +153,16 @@ export function setupProgressHandlers(viewer: Viewer, getProjectId: () => number
   }
 
   function renderLegend(counts: Record<string, number>) {
+    const labelKeys: Record<string, string> = {
+      done: "progress4d.legendDone",
+      in_progress: "progress4d.legendInProgress",
+      delayed: "progress4d.legendDelayed",
+      not_started: "progress4d.legendNotStarted",
+      unlinked: "progress4d.legendUnlinked",
+    };
     $<HTMLElement>("progress-legend").innerHTML = PROGRESS_LEGEND.map(([k, label]) =>
-      `<span class="progress-chip" data-status="${k}"><i style="background:${PROGRESS_COLORS[k]}"></i>${label}` +
-      ` <b data-count="${k}">${(counts[k] || 0).toLocaleString()}</b></span>`).join("");
+      `<span class="progress-chip" data-status="${k}"><i style="background:${PROGRESS_COLORS[k]}"></i>${labelKeys[k] ? t(labelKeys[k]) : label}` +
+      ` <b data-count="${k}">${formatNumber(counts[k] || 0)}</b></span>`).join("");
   }
 
   async function refreshSummary(d: number, mode: string) {
@@ -180,8 +188,8 @@ export function setupProgressHandlers(viewer: Viewer, getProjectId: () => number
       `<td style="color:${b.delayed ? "#f87171" : "#94a3b8"}">${b.delayed}</td></tr>`).join("");
     const late = prog.activities.filter((a) => activityStatus(a, d, "actual", dataDay) === "delayed").slice(0, 30);
     $<HTMLElement>("progress-delayed").innerHTML = late.length
-      ? late.map((a) => `<li><b>${esc(a.activity_id)}</b> ${esc(a.name)} <span>planned ${a.planned_start} → ${a.planned_finish}</span></li>`).join("")
-      : `<li class="muted">No delayed activities on this date.</li>`;
+      ? late.map((a) => `<li><b>${esc(a.activity_id)}</b> ${esc(a.name)} <span>${t("progress4d.colPlanned")} ${a.planned_start} → ${a.planned_finish}</span></li>`).join("")
+      : `<li class="muted">${t("progress4d.noDelayed")}</li>`;
   }
 
   function renderCurve(d: number) {

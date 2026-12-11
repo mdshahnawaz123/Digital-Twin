@@ -8,8 +8,17 @@ COPY web ./
 ENV NODE_OPTIONS=--max-old-space-size=3072
 RUN npx vite build
 
+# IFC -> fragments converter (tools/ifc2frag.mjs) used for every uploaded model and the demo project
+FROM node:22-slim AS tools
+WORKDIR /t
+COPY tools/package*.json ./
+RUN npm ci --omit=dev
+COPY tools/ifc2frag.mjs ./
+
 FROM python:3.11-slim
 WORKDIR /srv
+COPY --from=tools /usr/local/bin/node /usr/local/bin/node
+COPY --from=tools /t ./tools
 COPY backend/requirements.txt backend/requirements.txt
 RUN pip install --no-cache-dir -r backend/requirements.txt
 COPY backend ./backend

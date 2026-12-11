@@ -21,7 +21,7 @@ from fastapi.responses import FileResponse
 from pydantic import BaseModel
 from sqlalchemy.orm import Session
 
-from app.account_link import charged
+from app.account_link import charged, enqueue_deferred_upload_charge, hosted
 from app.config import settings
 from app.database import get_db
 from app.models import Project, ModelFile, Element, SpatialStructure, PropertyRecord, Job, LiveValue
@@ -61,7 +61,7 @@ async def upload_model_to_project(
     parent_model_id: Optional[int] = Form(None),
     db: Session = Depends(get_db),
     _user=Depends(require_editor_or_admin),
-    _credit=Depends(charged("ifc upload")),
+    _credit=Depends(charged("ifc upload", defer_charge=True), scope="function"),
 ):
     """Upload an IFC model file to a project (streaming SHA-256 and size checks). Returns 202 immediately."""
     # F2: ids sent in the form must belong to the caller's firm (the router guard only sees the path)
@@ -91,9 +91,14 @@ async def upload_model_to_project(
             while chunk := await file.read(65536):  # 64 KB chunks
                 total_bytes += len(chunk)
                 if total_bytes > max_bytes:
+                    detail = (
+                        settings.hosted_upload_limit_message
+                        if hosted()
+                        else f"Uploaded file exceeds maximum limit of {max_bytes} bytes"
+                    )
                     raise HTTPException(
                         status_code=status.HTTP_413_CONTENT_TOO_LARGE,
-                        detail=f"Uploaded file exceeds maximum limit of {max_bytes} bytes",
+                        detail=detail,
                     )
 
                 if not header_checked:
@@ -192,6 +197,9 @@ async def upload_model_to_project(
             status="queued",
         )
         db.add(job)
+        if hosted():
+            uname = getattr(_user, "username", "") or ""
+            enqueue_deferred_upload_charge(db, request, uname, model_record.id, action="ifc upload")
         db.commit()
         db.refresh(model_record)
 

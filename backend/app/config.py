@@ -55,7 +55,26 @@ class Settings:
         return self.database_url.startswith("sqlite")
 
     @property
+    def max_upload_mb_hosted(self) -> int:
+        raw = os.getenv("MT_MAX_UPLOAD_MB")
+        if raw and raw.strip():
+            try:
+                return max(1, int(raw.strip()))
+            except ValueError:
+                pass
+        return 150
+
+    @property
+    def hosted_upload_limit_message(self) -> str:
+        return (
+            f"This model is larger than the web version allows ({self.max_upload_mb_hosted} MB). "
+            "Use the desktop version for big models."
+        )
+
+    @property
     def max_upload_size_bytes(self) -> int:
+        if os.getenv("MT_HOSTED") == "1":
+            return self.max_upload_mb_hosted * 1024 * 1024
         raw = os.getenv("MT_MAX_UPLOAD_SIZE_BYTES")
         if raw and raw.strip():
             return int(raw)

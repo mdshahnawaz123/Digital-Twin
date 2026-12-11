@@ -1,0 +1,1363 @@
+{
+  "_meta": {
+    "note": "Every Arabic string starts with reviewed=false for native UAE AEC reviewer sign-off before production launch.",
+    "total_strings": 271
+  },
+  "strings": {
+    "language.switchToArabic": {
+      "en": "العربية",
+      "ar": "العربية",
+      "reviewed": false
+    },
+    "language.switchToEnglish": {
+      "en": "English",
+      "ar": "English",
+      "reviewed": false
+    },
+    "language.shortArabic": {
+      "en": "العربية",
+      "ar": "العربية",
+      "reviewed": false
+    },
+    "language.shortEnglish": {
+      "en": "EN",
+      "ar": "EN",
+      "reviewed": false
+    },
+    "language.switchTooltip": {
+      "en": "Switch language (English / العربية)",
+      "ar": "تبديل اللغة (English / العربية)",
+      "reviewed": false
+    },
+    "language.label": {
+      "en": "Language",
+      "ar": "اللغة",
+      "reviewed": false
+    },
+    "language.arabicIndicDigits": {
+      "en": "Arabic-Indic digits (٠١٢٣)",
+      "ar": "أرقام عربية هندية (٠١٢٣)",
+      "reviewed": false
+    },
+    "header.appTitle": {
+      "en": "Masterplan Twin",
+      "ar": "التوأم الرقمي للمخطط الرئيسي",
+      "reviewed": false
+    },
+    "header.loadingProjects": {
+      "en": "Loading projects...",
+      "ar": "جارٍ تحميل المشاريع...",
+      "reviewed": false
+    },
+    "header.projectTitle": {
+      "en": "Project",
+      "ar": "المشروع",
+      "reviewed": false
+    },
+    "header.newProject": {
+      "en": "+ New",
+      "ar": "+ جديد",
+      "reviewed": false
+    },
+    "header.newProjectTitle": {
+      "en": "Create a new project",
+      "ar": "إنشاء مشروع جديد",
+      "reviewed": false
+    },
+    "header.searchPlaceholder": {
+      "en": "Search spaces, storeys, models…  ( / )",
+      "ar": "ابحث في الفراغات والطوابق والنماذج…  ( / )",
+      "reviewed": false
+    },
+    "header.searchAria": {
+      "en": "Search spaces, storeys and models",
+      "ar": "ابحث في الفراغات والطوابق والنماذج",
+      "reviewed": false
+    },
+    "header.viewMenu": {
+      "en": "View ▾",
+      "ar": "عرض ▾",
+      "reviewed": false
+    },
+    "header.dataMenu": {
+      "en": "Data ▾",
+      "ar": "البيانات ▾",
+      "reviewed": false
+    },
+    "header.projectMenu": {
+      "en": "Project ▾",
+      "ar": "المشروع ▾",
+      "reviewed": false
+    },
+    "header.topView": {
+      "en": "⬇ Top View",
+      "ar": "⬇ مسقط علوي",
+      "reviewed": false
+    },
+    "header.fitAll": {
+      "en": "⤢ Fit to All",
+      "ar": "⤢ احتواء الكل",
+      "reviewed": false
+    },
+    "header.showUnits": {
+      "en": "Show units (spaces)",
+      "ar": "إظهار الوحدات (الفراغات)",
+      "reviewed": false
+    },
+    "header.section": {
+      "en": "✂️ Section",
+      "ar": "✂️ مقطع",
+      "reviewed": false
+    },
+    "header.measure": {
+      "en": "📏 Measure",
+      "ar": "📏 قياس",
+      "reviewed": false
+    },
+    "header.viewpoints": {
+      "en": "👁️ Viewpoints",
+      "ar": "👁️ زوايا الرؤية",
+      "reviewed": false
+    },
+    "header.walk": {
+      "en": "🚶 Walk",
+      "ar": "🚶 تجول",
+      "reviewed": false
+    },
+    "header.sunSky": {
+      "en": "☀️ Sun & sky",
+      "ar": "☀️ الشمس والسماء",
+      "reviewed": false
+    },
+    "header.screenshot": {
+      "en": "📷 Screenshot",
+      "ar": "📷 لقطة شاشة",
+      "reviewed": false
+    },
+    "header.colorBy": {
+      "en": "Colour by",
+      "ar": "تلوين حسب",
+      "reviewed": false
+    },
+    "header.colorNone": {
+      "en": "(None - Default)",
+      "ar": "(بدون - افتراضي)",
+      "reviewed": false
+    },
+    "header.clearColor": {
+      "en": "Clear",
+      "ar": "مسح",
+      "reviewed": false
+    },
+    "header.filter": {
+      "en": "🔍 Filter",
+      "ar": "🔍 تصفية",
+      "reviewed": false
+    },
+    "header.liveData": {
+      "en": "📡 Live Data",
+      "ar": "📡 بيانات مباشرة",
+      "reviewed": false
+    },
+    "header.exportExcel": {
+      "en": "📥 Export Excel",
+      "ar": "📥 تصدير Excel",
+      "reviewed": false
+    },
+    "header.exportGis": {
+      "en": "🌍 Export for GIS / ArcGIS",
+      "ar": "🌍 تصدير GIS / ArcGIS",
+      "reviewed": false
+    },
+    "header.buildings": {
+      "en": "🏢 Buildings",
+      "ar": "🏢 المباني",
+      "reviewed": false
+    },
+    "header.spacesDashboard": {
+      "en": "🗺️ Spaces dashboard",
+      "ar": "🗺️ لوحة الفراغات",
+      "reviewed": false
+    },
+    "header.salesMenu": {
+      "en": "🏷️ Sales",
+      "ar": "🏷️ المبيعات",
+      "reviewed": false
+    },
+    "header.dashboardMenu": {
+      "en": "📊 Dashboard",
+      "ar": "📊 لوحة المؤشرات",
+      "reviewed": false
+    },
+    "header.dataHealth": {
+      "en": "🚦 Data Health",
+      "ar": "🚦 جودة البيانات",
+      "reviewed": false
+    },
+    "header.construction4d": {
+      "en": "🏗️ Construction 4D",
+      "ar": "🏗️ البناء 4D",
+      "reviewed": false
+    },
+    "header.modelChecks": {
+      "en": "🛡️ Model Checks",
+      "ar": "🛡️ فحص النماذج",
+      "reviewed": false
+    },
+    "header.issues": {
+      "en": "📋 Issues",
+      "ar": "📋 الملاحظات",
+      "reviewed": false
+    },
+    "header.compare": {
+      "en": "🔄 Compare",
+      "ar": "🔄 مقارنة الإصدارات",
+      "reviewed": false
+    },
+    "header.designOptions": {
+      "en": "Design Options",
+      "ar": "خيارات التصميم",
+      "reviewed": false
+    },
+    "header.schedulesMenu": {
+      "en": "🗂️ Schedules",
+      "ar": "🗂️ الجداول",
+      "reviewed": false
+    },
+    "header.boqMenu": {
+      "en": "🧮 Quantities (BOQ)",
+      "ar": "🧮 جدول الكميات (BOQ)",
+      "reviewed": false
+    },
+    "header.handoverMenu": {
+      "en": "📦 Handover",
+      "ar": "📦 التسليم",
+      "reviewed": false
+    },
+    "header.salesBtn": {
+      "en": "🏷️ Sales",
+      "ar": "🏷️ المبيعات",
+      "reviewed": false
+    },
+    "header.askAi": {
+      "en": "💬 Ask AI",
+      "ar": "💬 اسأل الذكاء الاصطناعي",
+      "reviewed": false
+    },
+    "header.aiOffline": {
+      "en": "AI offline",
+      "ar": "الذكاء الاصطناعي غير متصل",
+      "reviewed": false
+    },
+    "header.aiOnline": {
+      "en": "AI online",
+      "ar": "الذكاء الاصطناعي متصل",
+      "reviewed": false
+    },
+    "header.uploading": {
+      "en": "Uploading...",
+      "ar": "جارٍ الرفع...",
+      "reviewed": false
+    },
+    "header.upload": {
+      "en": "📁 Upload",
+      "ar": "📁 رفع ملف",
+      "reviewed": false
+    },
+    "header.uploadTitle": {
+      "en": "Upload IFC files",
+      "ar": "رفع ملفات IFC",
+      "reviewed": false
+    },
+    "header.helpTitle": {
+      "en": "Keyboard shortcuts and help (?)",
+      "ar": "اختصارات لوحة المفاتيح والمساعدة (?)",
+      "reviewed": false
+    },
+    "header.signIn": {
+      "en": "Sign In",
+      "ar": "تسجيل الدخول",
+      "reviewed": false
+    },
+    "header.systemUserTitle": {
+      "en": "System and user",
+      "ar": "النظام والمستخدم",
+      "reviewed": false
+    },
+    "header.signedInAs": {
+      "en": "Signed in as",
+      "ar": "مسجل الدخول باسم",
+      "reviewed": false
+    },
+    "header.localUser": {
+      "en": "local user (sign-in disabled)",
+      "ar": "مستخدم محلي (تسجيل الدخول معطل)",
+      "reviewed": false
+    },
+    "header.users": {
+      "en": "👥 Users",
+      "ar": "👥 المستخدمون",
+      "reviewed": false
+    },
+    "header.system": {
+      "en": "⚙️ System",
+      "ar": "⚙️ النظام",
+      "reviewed": false
+    },
+    "header.signOut": {
+      "en": "Sign Out",
+      "ar": "تسجيل الخروج",
+      "reviewed": false
+    },
+    "header.groupModelsData": {
+      "en": "Models & data",
+      "ar": "النماذج والبيانات",
+      "reviewed": false
+    },
+    "header.groupCoordinate": {
+      "en": "Coordinate",
+      "ar": "التنسيق",
+      "reviewed": false
+    },
+    "header.groupQuantitiesCost": {
+      "en": "Quantities & cost",
+      "ar": "الكميات والتكلفة",
+      "reviewed": false
+    },
+    "header.groupDeliver": {
+      "en": "Deliver",
+      "ar": "التسليم",
+      "reviewed": false
+    },
+    "header.groupSales": {
+      "en": "Sales",
+      "ar": "المبيعات",
+      "reviewed": false
+    },
+    "header.groupAdmin": {
+      "en": "Admin",
+      "ar": "الإدارة",
+      "reviewed": false
+    },
+    "projects.masterplanModels": {
+      "en": "Masterplan Models",
+      "ar": "نماذج المخطط الرئيسي",
+      "reviewed": false
+    },
+    "projects.showAll": {
+      "en": "Show All",
+      "ar": "إظهار الكل",
+      "reviewed": false
+    },
+    "projects.showAllTitle": {
+      "en": "Reset all storey isolations",
+      "ar": "إعادة تعيين عزل الطوابق",
+      "reviewed": false
+    },
+    "projects.informationPanel": {
+      "en": "Information Panel",
+      "ar": "لوحة المعلومات",
+      "reviewed": false
+    },
+    "projects.inspectHint": {
+      "en": "Click any building, unit, or space in the 3D masterplan to view its properties from our API.",
+      "ar": "انقر على أي مبنى أو وحدة أو فراغ في النموذج ثلاثي الأبعاد لعرض خصائصه.",
+      "reviewed": false
+    },
+    "projects.loadingModels": {
+      "en": "Loading models…",
+      "ar": "جارٍ تحميل النماذج…",
+      "reviewed": false
+    },
+    "projects.cancelLoading": {
+      "en": "Cancel loading",
+      "ar": "إلغاء التحميل",
+      "reviewed": false
+    },
+    "projects.noProjectsTitle": {
+      "en": "No projects yet.",
+      "ar": "لا توجد مشاريع بعد.",
+      "reviewed": false
+    },
+    "projects.noProjectsBody": {
+      "en": "Create a project to upload IFC models, or open the ready-made sample project.",
+      "ar": "أنشئ مشروعاً لرفع نماذج IFC، أو افتح المشروع التجريبي الجاهز.",
+      "reviewed": false
+    },
+    "projects.createProject": {
+      "en": "+ Create a project",
+      "ar": "+ إنشاء مشروع",
+      "reviewed": false
+    },
+    "projects.openDemo": {
+      "en": "Open the demo project",
+      "ar": "فتح المشروع التجريبي",
+      "reviewed": false
+    },
+    "projects.noModelsTitle": {
+      "en": "No models in this project yet.",
+      "ar": "لا توجد نماذج في هذا المشروع بعد.",
+      "reviewed": false
+    },
+    "projects.noModelsBody": {
+      "en": "Upload an IFC building model to inspect it in 3D, run schedules, check issues, and export BOQs.",
+      "ar": "ارفع نموذج مبنى بصيغة IFC لفحصه ثلاثياً، وتشغيل الجداول، ومراجعة الملاحظات، وتصدير جدول الكميات (BOQ).",
+      "reviewed": false
+    },
+    "projects.uploadIfc": {
+      "en": "Upload an IFC model",
+      "ar": "رفع نموذج IFC",
+      "reviewed": false
+    },
+    "projects.onlyBtn": {
+      "en": "Only",
+      "ar": "فقط",
+      "reviewed": false
+    },
+    "projects.allModelsReady": {
+      "en": "All masterplan models ready",
+      "ar": "جميع نماذج المخطط الرئيسي جاهزة",
+      "reviewed": false
+    },
+    "projects.allModelsLoaded": {
+      "en": "All {count} models loaded",
+      "ar": "تم تحميل {count} نموذج",
+      "reviewed": false
+    },
+    "projects.searchNoMatch": {
+      "en": "No spaces, storeys or models match “{query}”.",
+      "ar": "لا توجد فراغات أو طوابق أو نماذج تطابق «{query}».",
+      "reviewed": false
+    },
+    "projects.searchFailed": {
+      "en": "Search failed",
+      "ar": "فشل البحث",
+      "reviewed": false
+    },
+    "viewer.roleAll": {
+      "en": "All",
+      "ar": "الكل",
+      "reviewed": false
+    },
+    "viewer.roleBoard": {
+      "en": "Board",
+      "ar": "الإدارة",
+      "reviewed": false
+    },
+    "viewer.roleArchitect": {
+      "en": "Architect",
+      "ar": "المعماري",
+      "reviewed": false
+    },
+    "viewer.roleSales": {
+      "en": "Sales",
+      "ar": "المبيعات",
+      "reviewed": false
+    },
+    "viewer.roleSite": {
+      "en": "Site",
+      "ar": "الموقع",
+      "reviewed": false
+    },
+    "viewer.renderBtn": {
+      "en": "Render",
+      "ar": "رندر",
+      "reviewed": false
+    },
+    "viewer.legend": {
+      "en": "Legend",
+      "ar": "مفتاح الألوان",
+      "reviewed": false
+    },
+    "viewer.close": {
+      "en": "Close",
+      "ar": "إغلاق",
+      "reviewed": false
+    },
+    "viewer.snagBtn": {
+      "en": "Snag",
+      "ar": "ملاحظات الموقع",
+      "reviewed": false
+    },
+    "viewer.connectAi": {
+      "en": "Connect AI",
+      "ar": "ربط الذكاء الاصطناعي",
+      "reviewed": false
+    },
+    "filters.title": {
+      "en": "Smart Filter Builder",
+      "ar": "منشئ التصفية الذكي",
+      "reviewed": false
+    },
+    "filters.matchLabel": {
+      "en": "Match:",
+      "ar": "المطابقة:",
+      "reviewed": false
+    },
+    "filters.matchAll": {
+      "en": "ALL conditions (AND)",
+      "ar": "جميع الشروط (AND)",
+      "reviewed": false
+    },
+    "filters.matchAny": {
+      "en": "ANY condition (OR)",
+      "ar": "أي شرط (OR)",
+      "reviewed": false
+    },
+    "filters.ifcClassLabel": {
+      "en": "IFC Class (optional):",
+      "ar": "فئة IFC (اختياري):",
+      "reviewed": false
+    },
+    "filters.anyClass": {
+      "en": "Any Class",
+      "ar": "أي فئة",
+      "reviewed": false
+    },
+    "filters.addCondition": {
+      "en": "+ Add Condition",
+      "ar": "+ إضافة شرط",
+      "reviewed": false
+    },
+    "filters.applyFilter": {
+      "en": "Apply Filter",
+      "ar": "تطبيق التصفية",
+      "reviewed": false
+    },
+    "filters.highlight": {
+      "en": "Highlight",
+      "ar": "تمييز",
+      "reviewed": false
+    },
+    "filters.isolate": {
+      "en": "Isolate",
+      "ar": "عزل",
+      "reviewed": false
+    },
+    "filters.exportExcel": {
+      "en": "📥 Export Excel",
+      "ar": "📥 تصدير Excel",
+      "reviewed": false
+    },
+    "filters.reset": {
+      "en": "Reset",
+      "ar": "إعادة تعيين",
+      "reviewed": false
+    },
+    "filters.matchedCount": {
+      "en": "{count} matching elements",
+      "ar": "{count} عنصر مطابق",
+      "reviewed": false
+    },
+    "schedules.title": {
+      "en": "📋 Schedules",
+      "ar": "📋 الجداول",
+      "reviewed": false
+    },
+    "schedules.saved": {
+      "en": "Saved",
+      "ar": "المحفوظة",
+      "reviewed": false
+    },
+    "schedules.quickStart": {
+      "en": "Quick start",
+      "ar": "بداية سريعة",
+      "reviewed": false
+    },
+    "schedules.name": {
+      "en": "Name",
+      "ar": "الاسم",
+      "reviewed": false
+    },
+    "schedules.defaultName": {
+      "en": "New schedule",
+      "ar": "جدول جديد",
+      "reviewed": false
+    },
+    "schedules.preview": {
+      "en": "▶ Preview",
+      "ar": "▶ معاينة",
+      "reviewed": false
+    },
+    "schedules.excel": {
+      "en": "⬇ Excel",
+      "ar": "⬇ Excel",
+      "reviewed": false
+    },
+    "schedules.save": {
+      "en": "💾 Save",
+      "ar": "💾 حفظ",
+      "reviewed": false
+    },
+    "schedules.tabFields": {
+      "en": "Fields",
+      "ar": "الحقول",
+      "reviewed": false
+    },
+    "schedules.tabFilter": {
+      "en": "Filter",
+      "ar": "التصفية",
+      "reviewed": false
+    },
+    "schedules.tabSort": {
+      "en": "Sorting/Grouping",
+      "ar": "الفرز والتجميع",
+      "reviewed": false
+    },
+    "schedules.selectCategory": {
+      "en": "Select available fields from:",
+      "ar": "اختر الحقول المتاحة من:",
+      "reviewed": false
+    },
+    "schedules.paramSearch": {
+      "en": "Parameter name search:",
+      "ar": "البحث عن اسم المعامل:",
+      "reviewed": false
+    },
+    "schedules.availableFields": {
+      "en": "Available fields:",
+      "ar": "الحقول المتاحة:",
+      "reviewed": false
+    },
+    "schedules.scheduledFields": {
+      "en": "Scheduled fields (in order):",
+      "ar": "حقول الجدول (بالترتيب):",
+      "reviewed": false
+    },
+    "schedules.itemize": {
+      "en": "Itemize every instance",
+      "ar": "إدراج كل عنصر على حدة",
+      "reviewed": false
+    },
+    "schedules.groupHeaders": {
+      "en": "Group headers (first sort field)",
+      "ar": "عناوين المجموعات (حقل الفرز الأول)",
+      "reviewed": false
+    },
+    "schedules.grandTotals": {
+      "en": "Grand totals",
+      "ar": "الإجماليات الكلية",
+      "reviewed": false
+    },
+    "schedules.notItemizedHint": {
+      "en": "Not itemized: one row per group of the sort fields, with Count, summed numbers and \"<varies>\" where values differ (as Revit).",
+      "ar": "بدون تفريد: صف واحد لكل مجموعة من حقول الفرز مع العدد ومجموع الأرقام و\"<varies>\" عند اختلاف القيم (مثل Revit).",
+      "reviewed": false
+    },
+    "schedules.clickRowHint": {
+      "en": "Click a row to highlight its elements in 3D.",
+      "ar": "انقر على صف لتمييز عناصره في العرض ثلاثي الأبعاد.",
+      "reviewed": false
+    },
+    "schedules.showOnlyRow": {
+      "en": "👁 Show only the row",
+      "ar": "👁 إظهار هذا الصف فقط",
+      "reviewed": false
+    },
+    "schedules.showAll": {
+      "en": "↺ Show all",
+      "ar": "↺ إظهار الكل",
+      "reviewed": false
+    },
+    "schedules.emptyNoModelsTitle": {
+      "en": "No schedules available yet.",
+      "ar": "لا توجد جداول متاحة بعد.",
+      "reviewed": false
+    },
+    "schedules.emptyNoModelsBody": {
+      "en": "Upload an IFC model first to build category schedules and export them to Excel.",
+      "ar": "ارفع نموذج IFC أولاً لإنشاء جداول الفئات وتصديرها إلى Excel.",
+      "reviewed": false
+    },
+    "schedules.emptyReadyTitle": {
+      "en": "Build a Revit-style schedule.",
+      "ar": "أنشئ جدولاً بأسلوب Revit.",
+      "reviewed": false
+    },
+    "schedules.emptyReadyBody": {
+      "en": "Pick a category and fields above, then preview the table or export it to Excel.",
+      "ar": "اختر الفئة والحقول أعلاه، ثم عاين الجدول أو صدّره إلى Excel.",
+      "reviewed": false
+    },
+    "schedules.previewSchedule": {
+      "en": "▶ Preview schedule",
+      "ar": "▶ معاينة الجدول",
+      "reviewed": false
+    },
+    "schedules.loading": {
+      "en": "Loading…",
+      "ar": "جارٍ التحميل…",
+      "reviewed": false
+    },
+    "issues.title": {
+      "en": "📋 Issues & BCF (2.1)",
+      "ar": "📋 الملاحظات و BCF (2.1)",
+      "reviewed": false
+    },
+    "issues.newIssue": {
+      "en": "+ New Issue from 3D",
+      "ar": "+ ملاحظة جديدة من 3D",
+      "reviewed": false
+    },
+    "issues.exportBcf": {
+      "en": "📥 Export BCF 2.1",
+      "ar": "📥 تصدير BCF 2.1",
+      "reviewed": false
+    },
+    "issues.importBcf": {
+      "en": "📤 Import BCF",
+      "ar": "📤 استيراد BCF",
+      "reviewed": false
+    },
+    "issues.importClashes": {
+      "en": "💥 Import clashes",
+      "ar": "💥 استيراد التعارضات",
+      "reviewed": false
+    },
+    "issues.statusLabel": {
+      "en": "Status:",
+      "ar": "الحالة:",
+      "reviewed": false
+    },
+    "issues.statusAll": {
+      "en": "All",
+      "ar": "الكل",
+      "reviewed": false
+    },
+    "issues.statusOpen": {
+      "en": "Open",
+      "ar": "مفتوحة",
+      "reviewed": false
+    },
+    "issues.statusInProgress": {
+      "en": "In Progress",
+      "ar": "قيد المعالجة",
+      "reviewed": false
+    },
+    "issues.statusClosed": {
+      "en": "Closed",
+      "ar": "مغلقة",
+      "reviewed": false
+    },
+    "issues.priorityLabel": {
+      "en": "Priority:",
+      "ar": "الأولوية:",
+      "reviewed": false
+    },
+    "issues.priorityAll": {
+      "en": "All Priorities",
+      "ar": "جميع الأولويات",
+      "reviewed": false
+    },
+    "issues.priorityLow": {
+      "en": "Low",
+      "ar": "منخفضة",
+      "reviewed": false
+    },
+    "issues.priorityNormal": {
+      "en": "Normal",
+      "ar": "عادية",
+      "reviewed": false
+    },
+    "issues.priorityHigh": {
+      "en": "High",
+      "ar": "عالية",
+      "reviewed": false
+    },
+    "issues.priorityCritical": {
+      "en": "Critical",
+      "ar": "حرجة",
+      "reviewed": false
+    },
+    "issues.emptyTitle": {
+      "en": "No issues logged yet.",
+      "ar": "لا توجد ملاحظات مسجلة بعد.",
+      "reviewed": false
+    },
+    "issues.emptyBody": {
+      "en": "Track design comments, clashes, and site actions pinned directly to 3D elements and BCF viewpoints.",
+      "ar": "تتبع ملاحظات التصميم والتعارضات وإجراءات الموقع المرتبطة مباشرة بعناصر 3D وزوايا BCF.",
+      "reviewed": false
+    },
+    "issues.selectPrompt": {
+      "en": "Select an issue to view details or click \"+ New Issue from 3D\" to report an issue.",
+      "ar": "اختر ملاحظة لعرض التفاصيل أو انقر على «+ ملاحظة جديدة من 3D» للإبلاغ عن ملاحظة.",
+      "reviewed": false
+    },
+    "progress4d.title": {
+      "en": "🏗️ Construction 4D",
+      "ar": "🏗️ تقدم البناء 4D",
+      "reviewed": false
+    },
+    "progress4d.template": {
+      "en": "📄 Template",
+      "ar": "📄 القالب",
+      "reviewed": false
+    },
+    "progress4d.dataDate": {
+      "en": "Data date",
+      "ar": "تاريخ البيانات",
+      "reviewed": false
+    },
+    "progress4d.preview": {
+      "en": "Preview",
+      "ar": "معاينة",
+      "reviewed": false
+    },
+    "progress4d.importBtn": {
+      "en": "Import",
+      "ar": "استيراد",
+      "reviewed": false
+    },
+    "progress4d.previewIn3d": {
+      "en": "👁 Preview in 3D",
+      "ar": "👁 معاينة في 3D",
+      "reviewed": false
+    },
+    "progress4d.previewBanner": {
+      "en": "Preview — this programme is not saved. Click Import to keep it.",
+      "ar": "معاينة — لم يتم حفظ هذا البرنامج الزمني بعد. انقر على استيراد لحفظه.",
+      "reviewed": false
+    },
+    "progress4d.empty": {
+      "en": "No programme yet. Download the Template (one row per building × level × category), fill the planned and actual dates, or import a Primavera P6 / MS Project export.",
+      "ar": "لا يوجد برنامج زمني بعد. نزّل القالب (صف لكل مبنى × طابق × فئة) وأدخل التواريخ المخططة والفعلية، أو استورد ملف Primavera P6 أو MS Project.",
+      "reviewed": false
+    },
+    "progress4d.modeActual": {
+      "en": "Actual (as built)",
+      "ar": "فعلي (المنفذ)",
+      "reviewed": false
+    },
+    "progress4d.modePlanned": {
+      "en": "Planned",
+      "ar": "مخطط",
+      "reviewed": false
+    },
+    "progress4d.play": {
+      "en": "▶ Play",
+      "ar": "▶ تشغيل",
+      "reviewed": false
+    },
+    "progress4d.pause": {
+      "en": "⏸ Pause",
+      "ar": "⏸ إيقاف مؤقت",
+      "reviewed": false
+    },
+    "progress4d.colBuilding": {
+      "en": "Building",
+      "ar": "المبنى",
+      "reviewed": false
+    },
+    "progress4d.colPlanned": {
+      "en": "Planned",
+      "ar": "المخطط",
+      "reviewed": false
+    },
+    "progress4d.colActual": {
+      "en": "Actual",
+      "ar": "الفعلي",
+      "reviewed": false
+    },
+    "progress4d.colDelayed": {
+      "en": "Delayed",
+      "ar": "المتأخر",
+      "reviewed": false
+    },
+    "progress4d.delayedActivities": {
+      "en": "Delayed activities",
+      "ar": "الأنشطة المتأخرة",
+      "reviewed": false
+    },
+    "progress4d.noDelayed": {
+      "en": "No delayed activities on this date.",
+      "ar": "لا توجد أنشطة متأخرة في هذا التاريخ.",
+      "reviewed": false
+    },
+    "progress4d.legendDone": {
+      "en": "Done",
+      "ar": "مكتمل",
+      "reviewed": false
+    },
+    "progress4d.legendInProgress": {
+      "en": "In progress",
+      "ar": "قيد التنفيذ",
+      "reviewed": false
+    },
+    "progress4d.legendDelayed": {
+      "en": "Delayed",
+      "ar": "متأخر",
+      "reviewed": false
+    },
+    "progress4d.legendNotStarted": {
+      "en": "Not started",
+      "ar": "لم يبدأ",
+      "reviewed": false
+    },
+    "progress4d.legendUnlinked": {
+      "en": "Not in programme",
+      "ar": "خارج البرنامج الزمني",
+      "reviewed": false
+    },
+    "boq.title": {
+      "en": "📐 Quantities (BOQ)",
+      "ar": "📐 جدول الكميات (BOQ)",
+      "reviewed": false
+    },
+    "boq.building": {
+      "en": "Building",
+      "ar": "المبنى",
+      "reviewed": false
+    },
+    "boq.allBuildings": {
+      "en": "All buildings",
+      "ar": "جميع المباني",
+      "reviewed": false
+    },
+    "boq.includeElements": {
+      "en": "Include the list of every element",
+      "ar": "تضمين قائمة كل عنصر",
+      "reviewed": false
+    },
+    "boq.downloadExcel": {
+      "en": "⬇ Download BOQ (Excel)",
+      "ar": "⬇ تنزيل BOQ (Excel)",
+      "reviewed": false
+    },
+    "boq.materials": {
+      "en": "🧱 Materials",
+      "ar": "🧱 المواد",
+      "reviewed": false
+    },
+    "boq.compareVersions": {
+      "en": "Δ Compare versions",
+      "ar": "Δ مقارنة الإصدارات",
+      "reviewed": false
+    },
+    "boq.view3d": {
+      "en": "3D view",
+      "ar": "العرض ثلاثي الأبعاد",
+      "reviewed": false
+    },
+    "boq.findPlaceholder": {
+      "en": "Find types, e.g. column, 200mm, landing",
+      "ar": "ابحث عن الأنواع، مثل عمود أو 200mm",
+      "reviewed": false
+    },
+    "boq.colourTicked": {
+      "en": "🎨 Colour ticked in 3D",
+      "ar": "🎨 تلوين المحدد في 3D",
+      "reviewed": false
+    },
+    "boq.showOnlyTicked": {
+      "en": "👁 Show only ticked",
+      "ar": "👁 إظهار المحدد فقط",
+      "reviewed": false
+    },
+    "boq.reset3d": {
+      "en": "↺ Reset 3D",
+      "ar": "↺ إعادة تعيين 3D",
+      "reviewed": false
+    },
+    "boq.footnote": {
+      "en": "Quantities from the models: Revit \"Dimensions\" and IFC base quantities; elements with none are measured from their geometry. \"Missing\" = elements without the section's main measure (not guessed). The Excel file has every type, building and level, and every element.",
+      "ar": "الكميات مستخرجة من النماذج: أبعاد Revit وكميات IFC الأساسية؛ وتُقاس العناصر غير المحددة من هندستها. «ناقص» = عناصر بلا قياس رئيسي للقسم (غير مقدّرة). يتضمن ملف Excel كل نوع ومبنى وطابق وكل عنصر.",
+      "reviewed": false
+    },
+    "boq.openProjectFirst": {
+      "en": "Open a project first.",
+      "ar": "افتح مشروعاً أولاً.",
+      "reviewed": false
+    },
+    "boq.measuring": {
+      "en": "Measuring…",
+      "ar": "جارٍ حساب الكميات…",
+      "reviewed": false
+    },
+    "boq.noMeasurable": {
+      "en": "No measurable elements in the latest models yet.",
+      "ar": "لا توجد عناصر قابلة للقياس في أحدث النماذج بعد.",
+      "reviewed": false
+    },
+    "boq.colColour": {
+      "en": "Colour",
+      "ar": "اللون",
+      "reviewed": false
+    },
+    "boq.colNo": {
+      "en": "No",
+      "ar": "الرقم",
+      "reviewed": false
+    },
+    "boq.colSectionType": {
+      "en": "Section / type",
+      "ar": "القسم / النوع",
+      "reviewed": false
+    },
+    "boq.colMainQty": {
+      "en": "Main quantity",
+      "ar": "الكمية الرئيسية",
+      "reviewed": false
+    },
+    "boq.colUnit": {
+      "en": "Unit",
+      "ar": "الوحدة",
+      "reviewed": false
+    },
+    "boq.colElements": {
+      "en": "Elements",
+      "ar": "العناصر",
+      "reviewed": false
+    },
+    "boq.colArea": {
+      "en": "Area m²",
+      "ar": "المساحة m²",
+      "reviewed": false
+    },
+    "boq.colVolume": {
+      "en": "Volume m³",
+      "ar": "الحجم m³",
+      "reviewed": false
+    },
+    "boq.colLength": {
+      "en": "Length m",
+      "ar": "الطول m",
+      "reviewed": false
+    },
+    "boq.colMissing": {
+      "en": "Missing",
+      "ar": "ناقص",
+      "reviewed": false
+    },
+    "boq.colAction": {
+      "en": "3D",
+      "ar": "3D",
+      "reviewed": false
+    },
+    "boq.only": {
+      "en": "Only",
+      "ar": "فقط",
+      "reviewed": false
+    },
+    "boq.colour": {
+      "en": "Colour",
+      "ar": "تلوين",
+      "reviewed": false
+    },
+    "boq.total": {
+      "en": "Total",
+      "ar": "الإجمالي",
+      "reviewed": false
+    },
+    "boq.summary": {
+      "en": "{elements} elements in {types} types from {models} models",
+      "ar": "{elements} عنصر ضمن {types} نوع من {models} نموذج",
+      "reviewed": false
+    },
+    "handover.title": {
+      "en": "📦 Handover",
+      "ar": "📦 حزمة التسليم",
+      "reviewed": false
+    },
+    "handover.downloads": {
+      "en": "Downloads",
+      "ar": "التنزيلات",
+      "reviewed": false
+    },
+    "handover.cobieExcel": {
+      "en": "⬇ COBie (Excel)",
+      "ar": "⬇ COBie (Excel)",
+      "reviewed": false
+    },
+    "handover.cobiePublished": {
+      "en": "⬇ COBie, published documents only",
+      "ar": "⬇ COBie، المستندات المعتمدة فقط",
+      "reviewed": false
+    },
+    "handover.qrUnits": {
+      "en": "🏷 QR labels: units",
+      "ar": "🏷 ملصقات QR: الوحدات",
+      "reviewed": false
+    },
+    "handover.qrDocs": {
+      "en": "🏷 QR labels: documented equipment",
+      "ar": "🏷 ملصقات QR: المعدات الموثقة",
+      "reviewed": false
+    },
+    "handover.designDecisions": {
+      "en": "📜 Design decisions (PDF)",
+      "ar": "📜 قرارات التصميم (PDF)",
+      "reviewed": false
+    },
+    "handover.addDocument": {
+      "en": "Add a document",
+      "ar": "إضافة مستند",
+      "reviewed": false
+    },
+    "handover.titlePlaceholder": {
+      "en": "Title (default: file name)",
+      "ar": "العنوان (الافتراضي: اسم الملف)",
+      "reviewed": false
+    },
+    "handover.selectedElement": {
+      "en": "Selected element",
+      "ar": "العنصر المحدد",
+      "reviewed": false
+    },
+    "handover.selectIn3d": {
+      "en": "(select one in 3D)",
+      "ar": "(اختر عنصراً في 3D)",
+      "reviewed": false
+    },
+    "handover.unit": {
+      "en": "Unit",
+      "ar": "وحدة",
+      "reviewed": false
+    },
+    "handover.wholeProject": {
+      "en": "Whole project",
+      "ar": "المشروع بالكامل",
+      "reviewed": false
+    },
+    "handover.upload": {
+      "en": "Upload",
+      "ar": "رفع",
+      "reviewed": false
+    },
+    "handover.documents": {
+      "en": "Documents",
+      "ar": "المستندات",
+      "reviewed": false
+    },
+    "handover.filterPlaceholder": {
+      "en": "Filter by title or link",
+      "ar": "تصفية حسب العنوان أو الرابط",
+      "reviewed": false
+    },
+    "handover.allTypes": {
+      "en": "All types",
+      "ar": "جميع الأنواع",
+      "reviewed": false
+    },
+    "handover.publishedOnly": {
+      "en": "Published only",
+      "ar": "المعتمدة فقط",
+      "reviewed": false
+    },
+    "handover.showAll": {
+      "en": "Show all",
+      "ar": "إظهار الكل",
+      "reviewed": false
+    },
+    "handover.delete": {
+      "en": "Delete",
+      "ar": "حذف",
+      "reviewed": false
+    },
+    "handover.noDocuments": {
+      "en": "No handover documents uploaded yet.",
+      "ar": "لم يتم رفع مستندات تسليم بعد.",
+      "reviewed": false
+    },
+    "auth.modalTitle": {
+      "en": "Sign In to Masterplan Twin",
+      "ar": "تسجيل الدخول إلى التوأم الرقمي",
+      "reviewed": false
+    },
+    "auth.username": {
+      "en": "Username:",
+      "ar": "اسم المستخدم:",
+      "reviewed": false
+    },
+    "auth.usernamePlaceholder": {
+      "en": "e.g. admin",
+      "ar": "مثال: admin",
+      "reviewed": false
+    },
+    "auth.password": {
+      "en": "Password:",
+      "ar": "كلمة المرور:",
+      "reviewed": false
+    },
+    "auth.cancel": {
+      "en": "Cancel",
+      "ar": "إلغاء",
+      "reviewed": false
+    },
+    "auth.submit": {
+      "en": "Sign In",
+      "ar": "تسجيل الدخول",
+      "reviewed": false
+    },
+    "auth.signingIn": {
+      "en": "Signing in…",
+      "ar": "جارٍ تسجيل الدخول…",
+      "reviewed": false
+    },
+    "auth.roleAdmin": {
+      "en": "admin",
+      "ar": "مدير",
+      "reviewed": false
+    },
+    "auth.roleEditor": {
+      "en": "editor",
+      "ar": "محرر",
+      "reviewed": false
+    },
+    "auth.roleViewer": {
+      "en": "viewer",
+      "ar": "مشاهد",
+      "reviewed": false
+    },
+    "errors.networkError": {
+      "en": "Network error — please check your connection and try again.",
+      "ar": "خطأ في الشبكة — يرجى التحقق من الاتصال والمحاولة مجدداً.",
+      "reviewed": false
+    },
+    "errors.permissionDenied": {
+      "en": "You do not have permission to perform this action.",
+      "ar": "ليست لديك صلاحية لتنفيذ هذا الإجراء.",
+      "reviewed": false
+    },
+    "errors.uploadFailed": {
+      "en": "Upload failed: {detail}",
+      "ar": "فشل الرفع: {detail}",
+      "reviewed": false
+    },
+    "errors.exportFailed": {
+      "en": "Export failed: {detail}",
+      "ar": "فشل التصدير: {detail}",
+      "reviewed": false
+    },
+    "errors.loadFailed": {
+      "en": "Could not load data: {detail}",
+      "ar": "تعذر تحميل البيانات: {detail}",
+      "reviewed": false
+    },
+    "errors.creditsExhausted": {
+      "en": "Your free credits are used up. Subscribe to continue.",
+      "ar": "نفدت أرصدتك المجانية. اشترك للمتابعة.",
+      "reviewed": false
+    },
+    "onboarding.demoBanner": {
+      "en": "Sample project, sample figures",
+      "ar": "مشروع تجريبي، أرقام تجريبية",
+      "reviewed": false
+    },
+    "onboarding.stepCounter": {
+      "en": "Step {current} of {total}",
+      "ar": "الخطوة {current} من {total}",
+      "reviewed": false
+    },
+    "onboarding.skip": {
+      "en": "Skip",
+      "ar": "تخطي",
+      "reviewed": false
+    },
+    "onboarding.back": {
+      "en": "← Back",
+      "ar": "السابق →",
+      "reviewed": false
+    },
+    "onboarding.next": {
+      "en": "Next →",
+      "ar": "← التالي",
+      "reviewed": false
+    },
+    "onboarding.done": {
+      "en": "Done",
+      "ar": "إنهاء",
+      "reviewed": false
+    },
+    "onboarding.dontShowAgain": {
+      "en": "Don't show again",
+      "ar": "عدم الإظهار مجدداً",
+      "reviewed": false
+    },
+    "onboarding.helpTitle": {
+      "en": "Keyboard shortcuts",
+      "ar": "اختصارات لوحة المفاتيح",
+      "reviewed": false
+    },
+    "onboarding.takeTour": {
+      "en": "Take the tour",
+      "ar": "بدء الجولة التعريفية",
+      "reviewed": false
+    },
+    "onboarding.close": {
+      "en": "Close",
+      "ar": "إغلاق",
+      "reviewed": false
+    },
+    "onboarding.steps.modelTitle": {
+      "en": "Explore the 3D BIM model",
+      "ar": "استكشف نموذج BIM ثلاثي الأبعاد",
+      "reviewed": false
+    },
+    "onboarding.steps.modelBody": {
+      "en": "Orbit, zoom, and click any wall, slab, or room in the model to inspect its properties.",
+      "ar": "قم بالتدوير والتكبير والنقر على أي جدار أو بلاطة أو غرفة في النموذج لفحص خصائصها.",
+      "reviewed": false
+    },
+    "onboarding.steps.filterTitle": {
+      "en": "Filter elements by type",
+      "ar": "صفِّ العناصر حسب النوع",
+      "reviewed": false
+    },
+    "onboarding.steps.filterBody": {
+      "en": "Open Data → Filter to isolate specific IFC classes, storeys, or properties in 3D.",
+      "ar": "افتح البيانات ← تصفية لعزل فئات IFC أو الطوابق أو الخصائص في العرض ثلاثي الأبعاد.",
+      "reviewed": false
+    },
+    "onboarding.steps.scheduleTitle": {
+      "en": "Review live schedules",
+      "ar": "استعرض الجداول المباشرة",
+      "reviewed": false
+    },
+    "onboarding.steps.scheduleBody": {
+      "en": "Open Project → Schedules to build Revit-style schedules and export them to Excel.",
+      "ar": "افتح المشروع ← الجداول لإنشاء جداول بأسلوب Revit وتصديرها إلى Excel.",
+      "reviewed": false
+    },
+    "onboarding.steps.issueTitle": {
+      "en": "Open an issue in 3D",
+      "ar": "افتح ملاحظة في العرض ثلاثي الأبعاد",
+      "reviewed": false
+    },
+    "onboarding.steps.issueBody": {
+      "en": "Open Project → Issues to review BCF viewpoints, clashes, and comments linked to elements.",
+      "ar": "افتح المشروع ← الملاحظات لمراجعة زوايا BCF والتعارضات والتعليقات المرتبطة بالعناصر.",
+      "reviewed": false
+    },
+    "onboarding.steps.progress4dTitle": {
+      "en": "Scrub 4D construction progress",
+      "ar": "تتبع تقدم البناء 4D",
+      "reviewed": false
+    },
+    "onboarding.steps.progress4dBody": {
+      "en": "Open Project → Construction 4D to scrub storey completion dates along the timeline.",
+      "ar": "افتح المشروع ← البناء 4D لاستعراض تواريخ إنجاز الطوابق على الخط الزمني.",
+      "reviewed": false
+    },
+    "onboarding.steps.boqTitle": {
+      "en": "Export the BOQ (1 credit)",
+      "ar": "صدّر جدول الكميات BOQ (رصيد واحد)",
+      "reviewed": false
+    },
+    "onboarding.steps.boqBody": {
+      "en": "Open Project → BOQ to review quantities and export Excel — each export uses 1 credit in the web version.",
+      "ar": "افتح المشروع ← جدول الكميات لمراجعة الكميات وتصدير Excel — يستخدم كل تصدير رصيداً واحداً في نسخة الويب.",
+      "reviewed": false
+    },
+    "onboarding.steps.renderTitle": {
+      "en": "Render a high-quality still",
+      "ar": "أنشئ صورة رندر عالية الجودة",
+      "reviewed": false
+    },
+    "onboarding.steps.renderBody": {
+      "en": "Click Render in the viewer bar to capture a presentation-quality still of the current camera view.",
+      "ar": "انقر على رندر في شريط العارض لالتقاط صورة تقديمية عالية الجودة لزاوية الكاميرا الحالية.",
+      "reviewed": false
+    }
+  }
+}

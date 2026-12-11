@@ -3,7 +3,7 @@
  * record of which one was approved, by whom, when and why. Editors open and withdraw decisions; admins approve.
  * A decided record keeps the figures as they were (the server stores a snapshot). Money rows: editors and admins only.
  */
-import { apiErrorMessage, getAuthHeaders } from "./api";
+import { apiErrorMessage, getAuthHeaders, getProjectIssues } from "./api";
 
 const esc = (t: unknown) => String(t ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#039;" } as any)[c]);
 const num = (v: any, d = 0) => (typeof v === "number" && isFinite(v) ? v.toLocaleString("en-GB", { maximumFractionDigits: d }) : "—");
@@ -62,21 +62,27 @@ export function setupDecisions(getProjectId: () => number | null, canEdit: () =>
     const box = $("dr-new");
     if (!canEdit()) { box.style.display = "none"; return; }
     box.style.display = "";
-    const r = await fetch(`/api/projects/${getProjectId()}/concepts`, { headers: getAuthHeaders() });
+    const pid = getProjectId();
+    const [r, markups] = await Promise.all([
+      fetch(`/api/projects/${pid}/concepts`, { headers: getAuthHeaders() }),
+      pid ? getProjectIssues(pid, { has_markup: true }).catch(() => []) : Promise.resolve([]),
+    ]);
     const versions = r.ok ? await r.json() : [];
     if (versions.length < 2) { box.innerHTML = '<span class="dr-quiet">Import at least two concept versions to compare them here.</span>'; return; }
     box.innerHTML = `<b>New decision</b>
       <input id="dr-title" class="app-input" placeholder="e.g. Tower height for the board meeting" style="flex:1;min-width:220px" maxlength="200">
       <span class="dr-quiet">Pick 2 or 3:</span>
       ${versions.map((v: any) => `<label class="dr-quiet" style="white-space:nowrap"><input type="checkbox" class="dr-opt" value="${v.id}"> v${v.version_no} ${esc(v.option_name)}${v.verified === false ? " ✗" : ""}</label>`).join("")}
+      ${markups.length ? `<span class="dr-quiet" style="flex-basis:100%">Cite review markups (optional): ${markups.map((m) => `<label style="white-space:nowrap;margin-right:8px;"><input type="checkbox" class="dr-mk" value="${m.id}"> ✏️ #${m.id} ${esc(m.title)}</label>`).join("")}</span>` : ""}
       <button class="app-btn app-btn-sm app-btn-primary" id="dr-open">Open decision</button>`;
     $("dr-open").onclick = async () => {
       const ids = [...document.querySelectorAll<HTMLInputElement>(".dr-opt:checked")].map((i) => Number(i.value));
-      const res = await post(`/api/projects/${getProjectId()}/decisions`, { title: ($("dr-title") as HTMLInputElement).value, concept_ids: ids });
+      const cited_markup_ids = [...document.querySelectorAll<HTMLInputElement>(".dr-mk:checked")].map((i) => Number(i.value));
+      const res = await post(`/api/projects/${getProjectId()}/decisions`, { title: ($("dr-title") as HTMLInputElement).value, concept_ids: ids, cited_markup_ids });
       if (!res.ok) { status(await apiErrorMessage(res, "Could not open the decision")); return; }
       const d = await res.json();
       ($("dr-title") as HTMLInputElement).value = "";
-      document.querySelectorAll<HTMLInputElement>(".dr-opt").forEach((i) => (i.checked = false));
+      document.querySelectorAll<HTMLInputElement>(".dr-opt, .dr-mk").forEach((i) => (i.checked = false));
       status(`Decision opened: ${d.title}.`);
       await loadList();
       show(d);
@@ -123,10 +129,16 @@ export function setupDecisions(getProjectId: () => number | null, canEdit: () =>
         <button class="app-btn app-btn-sm app-btn-primary" id="dr-approve">Approve</button>
         ${canEdit() ? '<button class="app-btn app-btn-sm" id="dr-withdraw">Withdraw</button>' : ""}</div>`
       : `<div class="dr-quiet">An admin approves one option.${canEdit() ? ' <button class="app-btn app-btn-sm" id="dr-withdraw">Withdraw</button>' : ""}</div>`;
+    const cited = Array.isArray(d.cited_markups) && d.cited_markups.length
+      ? `<div class="dr-box" style="margin-top:6px;"><b>✏️ Cited markups</b> ${d.cited_markups.map((m: any) => `<button type="button" class="app-btn app-btn-sm dr-open-mk" data-mk-id="${m.id}">#${m.id} ${esc(m.title)}</button>`).join("")}</div>`
+      : "";
     $("dr-detail").innerHTML = `<h4>${esc(d.title)} ${stateBadge(d)}</h4>
       <div class="dr-quiet">Opened by ${esc(d.created_by || "—")} on ${esc(when(d.created_at))}. Marked cells show the highest or lowest value in a row where that is what is usually looked for; they are not a recommendation. Rules and rates are project assumptions, not authority approvals.</div>
       <table style="margin-top:6px"><thead><tr><th></th>${head}</tr></thead><tbody>${body}</tbody></table>
-      ${record}${act}`;
+      ${cited}${record}${act}`;
+    document.querySelectorAll<HTMLElement>(".dr-open-mk").forEach((b) => {
+      b.onclick = () => { void (window as any).__mtOpenIssueMarkup?.(Number(b.dataset.mkId)); };
+    });
     document.querySelectorAll<HTMLElement>("#dr-list [data-d]").forEach((tr) => tr.classList.toggle("dr-on", Number(tr.dataset.d) === d.id));
     document.querySelectorAll<HTMLElement>(".dr-3d").forEach((b) => (b.onclick = async () => {
       const ok = await (window as any).__mtConcepts?.preview?.(Number(b.dataset.c));

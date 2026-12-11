@@ -6,7 +6,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query, Request, UploadFil
 from sqlalchemy.orm import Session
 
 from app.database import get_db
-from app.models import Project, Issue, IssueComment
+from app.models import Project, Issue, IssueComment, ConceptVersion
 from app.schemas import (
     IssueCreate,
     IssueUpdate,
@@ -21,26 +21,36 @@ from app.uploads import read_limited
 router = APIRouter(tags=["issues"])
 
 
-def _serialize_issue(issue: Issue, change_id: Optional[int] = None) -> IssueRead:
-    comments = [
-        IssueCommentRead(
-            id=c.id,
-            guid=c.guid,
-            issue_id=c.issue_id,
-            author=c.author,
-            comment=c.comment,
-            date=c.date,
-            modified_date=c.modified_date,
-        )
-        for c in (issue.comments or [])
-    ]
+def _parse_json_dict(raw: Optional[str]):
+    if not raw:
+        return None
+    try:
+        val = json.loads(raw)
+        return val if isinstance(val, dict) else None
+    except Exception:
+        return None
 
-    vp_data = None
-    if issue.viewpoint_data:
-        try:
-            vp_data = json.loads(issue.viewpoint_data)
-        except Exception:
-            pass
+
+def _serialize_comment(c: IssueComment) -> IssueCommentRead:
+    return IssueCommentRead(
+        id=c.id,
+        guid=c.guid,
+        issue_id=c.issue_id,
+        author=c.author,
+        comment=c.comment,
+        date=c.date,
+        modified_date=c.modified_date,
+        markup_json=_parse_json_dict(getattr(c, "markup_json", None)),
+        viewpoint_data=_parse_json_dict(getattr(c, "viewpoint_data", None)),
+        snapshot_png_base64=getattr(c, "snapshot_png_base64", None),
+    )
+
+
+def _serialize_issue(issue: Issue, change_id: Optional[int] = None) -> IssueRead:
+    comments = [_serialize_comment(c) for c in (issue.comments or [])]
+
+    vp_data = _parse_json_dict(issue.viewpoint_data)
+    markup_data = _parse_json_dict(getattr(issue, "markup_json", None))
 
     linked = None
     if issue.linked_elements:
@@ -68,6 +78,8 @@ def _serialize_issue(issue: Issue, change_id: Optional[int] = None) -> IssueRead
         viewpoint_data=vp_data,
         linked_elements=linked,
         snapshot_png_base64=issue.snapshot_png_base64,
+        markup_json=markup_data,
+        concept_version_id=getattr(issue, "concept_version_id", None),
         comments=comments,
         change_id=change_id,
     )
@@ -101,6 +113,15 @@ def create_issue(
     from app.models import AIChangeLog
     author_name = caller.username
 
+    concept_ver_id = payload.concept_version_id
+    if concept_ver_id is not None:
+        cv = db.query(ConceptVersion).filter(
+            ConceptVersion.id == concept_ver_id,
+            ConceptVersion.project_id == project_id,
+        ).first()
+        if not cv:
+            raise HTTPException(status_code=404, detail="Design option (concept version) not found in this project")
+
     issue = Issue(
         guid=str(uuid.uuid4()),
         project_id=project_id,
@@ -117,6 +138,8 @@ def create_issue(
         viewpoint_data=json.dumps(payload.viewpoint_data) if payload.viewpoint_data else None,
         linked_elements=json.dumps([e.model_dump() for e in payload.linked_elements]) if payload.linked_elements else None,
         snapshot_png_base64=payload.snapshot_png_base64,
+        markup_json=json.dumps(payload.markup_json) if payload.markup_json else None,
+        concept_version_id=concept_ver_id,
     )
     db.add(issue)
     db.flush()
@@ -149,6 +172,8 @@ def list_issues(
     status_filter: Optional[str] = Query(None, alias="status"),
     priority: Optional[str] = None,
     assigned_to: Optional[str] = None,
+    concept_version_id: Optional[int] = None,
+    has_markup: Optional[bool] = None,
     db: Session = Depends(get_db),
     _user=Depends(require_authenticated),
 ):
@@ -163,6 +188,12 @@ def list_issues(
         query = query.filter(Issue.priority == priority.lower())
     if assigned_to:
         query = query.filter(Issue.assigned_to == assigned_to)
+    if concept_version_id is not None:
+        query = query.filter(Issue.concept_version_id == concept_version_id)
+    if has_markup is True:
+        query = query.filter(Issue.markup_json.isnot(None))
+    elif has_markup is False:
+        query = query.filter(Issue.markup_json.is_(None))
 
     issues = query.order_by(Issue.creation_date.desc()).all()
     return [_serialize_issue(i) for i in issues]
@@ -221,6 +252,16 @@ def update_issue(
         issue.linked_elements = json.dumps([e.model_dump() for e in payload.linked_elements])
     if payload.snapshot_png_base64 is not None:
         issue.snapshot_png_base64 = payload.snapshot_png_base64
+    if payload.markup_json is not None:
+        issue.markup_json = json.dumps(payload.markup_json)
+    if payload.concept_version_id is not None:
+        cv = db.query(ConceptVersion).filter(
+            ConceptVersion.id == payload.concept_version_id,
+            ConceptVersion.project_id == issue.project_id,
+        ).first()
+        if not cv:
+            raise HTTPException(status_code=404, detail="Design option (concept version) not found in this project")
+        issue.concept_version_id = payload.concept_version_id
 
     issue.modified_author = author_name
     issue.modified_date = datetime.utcnow()
@@ -270,6 +311,9 @@ def add_issue_comment(
         author=author_name,
         comment=payload.comment.strip(),
         date=datetime.utcnow(),
+        markup_json=json.dumps(payload.markup_json) if payload.markup_json else None,
+        viewpoint_data=json.dumps(payload.viewpoint_data) if payload.viewpoint_data else None,
+        snapshot_png_base64=payload.snapshot_png_base64,
     )
     db.add(comment)
 
@@ -278,15 +322,7 @@ def add_issue_comment(
 
     db.commit()
     db.refresh(comment)
-    return IssueCommentRead(
-        id=comment.id,
-        guid=comment.guid,
-        issue_id=comment.issue_id,
-        author=comment.author,
-        comment=comment.comment,
-        date=comment.date,
-        modified_date=comment.modified_date,
-    )
+    return _serialize_comment(comment)
 
 
 @router.get(

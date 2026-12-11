@@ -8,8 +8,7 @@ Nothing here is sent to any AI.
 """
 import json
 from datetime import datetime
-from typing import List
-
+from typing import List, Optional
 from fastapi import APIRouter, Depends, HTTPException, Request, status
 from pydantic import BaseModel
 from sqlalchemy.orm import Session
@@ -17,7 +16,7 @@ from sqlalchemy.orm import Session
 from app.api.concepts import _can_see_money, _load, _project
 from app.auth import require_admin, require_authenticated, require_editor_or_admin
 from app.database import get_db
-from app.models import ConceptDecision, ConceptVersion
+from app.models import ConceptDecision, ConceptVersion, Issue
 
 router = APIRouter(prefix="/api/projects", tags=["decisions"])
 
@@ -38,12 +37,14 @@ MONEY_ROWS = [
 class DecisionCreate(BaseModel):
     title: str
     concept_ids: List[int]
+    cited_markup_ids: Optional[List[int]] = None
 
 
 class DecisionDecide(BaseModel):
     concept_id: int
     reason: str
     show_on_site: bool = True
+    cited_markup_ids: Optional[List[int]] = None
 
 
 def _decision(db: Session, project_id: int, decision_id: int) -> ConceptDecision:
@@ -117,9 +118,28 @@ def _view(db: Session, d: ConceptDecision, money: bool, with_rows: bool) -> dict
     else:
         found = {v.id: v for v in db.query(ConceptVersion).filter(ConceptVersion.project_id == d.project_id, ConceptVersion.id.in_(ids)).all()}
         options = [_option(found[i]) for i in ids if i in found]
+    cited_ids = json.loads(getattr(d, "cited_markup_ids_json", None) or "[]")
+    cited_markups = []
+    if cited_ids:
+        found_m = {
+            m.id: m
+            for m in db.query(Issue).filter(Issue.project_id == d.project_id, Issue.id.in_(cited_ids)).all()
+        }
+        cited_markups = [
+            {
+                "id": found_m[mid].id,
+                "title": found_m[mid].title,
+                "status": found_m[mid].status,
+                "concept_version_id": found_m[mid].concept_version_id,
+                "creation_author": found_m[mid].creation_author,
+            }
+            for mid in cited_ids
+            if mid in found_m
+        ]
     out = {"id": d.id, "title": d.title, "status": d.status, "created_by": d.created_by, "created_at": d.created_at,
            "chosen_concept_id": d.chosen_concept_id, "chosen_label": d.chosen_label, "decided_by": d.decided_by,
            "decided_at": d.decided_at, "reason": d.reason,
+           "cited_markup_ids": cited_ids, "cited_markups": cited_markups,
            "options": [{k: v for k, v in o.items() if k not in ("totals", "finance")} for o in options]}
     if with_rows:
         out["rows"] = _rows(options, money)
@@ -151,8 +171,14 @@ def create_decision(project_id: int, req: DecisionCreate, request: Request, db: 
     found = db.query(ConceptVersion).filter(ConceptVersion.project_id == project_id, ConceptVersion.id.in_(ids)).count()
     if found != len(ids):
         raise HTTPException(status_code=404, detail="A concept version was not found in this project")
+    cited_ids = list(dict.fromkeys(req.cited_markup_ids or []))
+    if cited_ids:
+        found_m = db.query(Issue).filter(Issue.project_id == project_id, Issue.id.in_(cited_ids)).count()
+        if found_m != len(cited_ids):
+            raise HTTPException(status_code=404, detail="A cited markup issue was not found in this project")
     d = ConceptDecision(project_id=project_id, title=title, option_ids_json=json.dumps(ids), status="open",
-                        created_by=_who(user), created_at=datetime.utcnow())
+                        created_by=_who(user), created_at=datetime.utcnow(),
+                        cited_markup_ids_json=json.dumps(cited_ids))
     db.add(d)
     db.commit()
     db.refresh(d)
@@ -188,6 +214,13 @@ def decide(project_id: int, decision_id: int, req: DecisionDecide, request: Requ
     d.snapshot_json = json.dumps({"options": options, "taken_at": datetime.utcnow().isoformat() + "Z"}, default=str)
     d.status, d.chosen_concept_id = "decided", chosen.id
     d.chosen_label = f"v{chosen.version_no} · {chosen.option_name}".strip(" ·")
+    if req.cited_markup_ids is not None:
+        cited_ids = list(dict.fromkeys(req.cited_markup_ids))
+        if cited_ids:
+            found_m = db.query(Issue).filter(Issue.project_id == project_id, Issue.id.in_(cited_ids)).count()
+            if found_m != len(cited_ids):
+                raise HTTPException(status_code=404, detail="A cited markup issue was not found in this project")
+        d.cited_markup_ids_json = json.dumps(cited_ids)
     d.decided_by, d.decided_at, d.reason = _who(user), datetime.utcnow(), reason[:4000]
     if req.show_on_site:
         db.query(ConceptVersion).filter(ConceptVersion.project_id == project_id).update({ConceptVersion.on_site: False})

@@ -114,6 +114,13 @@ export class TourPlayer {
       this.recorder.start();
       (this.overlay!.querySelector(".tour-rec") as HTMLElement).style.display = "";
     }
+    const p0 = this.path[0];
+    const cam = this.viewer.world.camera.three;
+    cam.position.set(p0.x, p0.y, p0.z);
+    cam.up.set(0, 1, 0);
+    const dir0 = new THREE.Vector3(-Math.sin(p0.yaw) * Math.cos(p0.pitch), Math.sin(p0.pitch), -Math.cos(p0.yaw) * Math.cos(p0.pitch));
+    cam.lookAt(cam.position.clone().add(dir0));
+    cam.updateMatrixWorld(true);
     this.state = "playing";
     this.skip = false;
     this.progress = 0;

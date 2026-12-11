@@ -154,9 +154,18 @@ def get_project(project_id: int, db: Session = Depends(get_db), _user=Depends(re
 @router.delete("/{project_id}", dependencies=[Depends(verify_csrf)])
 def delete_project(project_id: int, db: Session = Depends(get_db), _user=Depends(require_admin)):
     """Delete a project and its associated models and data (admin only)."""
+    from app.models import FmAsset, FmServiceLog, InfoStatusHistory, Issue, UserOnboarding
+
     project = db.get(Project, project_id)
     if not project:
         raise HTTPException(status_code=404, detail="Project not found")
+    db.query(UserOnboarding).filter(UserOnboarding.demo_project_id == project_id).update(
+        {"demo_project_id": None}
+    )
+    db.query(FmServiceLog).filter(FmServiceLog.project_id == project_id).delete()
+    db.query(FmAsset).filter(FmAsset.project_id == project_id).delete()
+    db.query(InfoStatusHistory).filter(InfoStatusHistory.project_id == project_id).delete()
+    db.query(Issue).filter(Issue.project_id == project_id).delete()
     db.delete(project)
     db.commit()
     return {"status": "ok", "message": f"Project {project_id} deleted"}

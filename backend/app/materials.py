@@ -257,6 +257,14 @@ def xlsx(db: Session, project_id: int, building: Optional[str] = None) -> bytes:
     for m in s["materials"]:
         ws.append([m["material"], m["elements"], m["area"], m["volume"], m["no_volume"],
                    "; ".join(f"{k} {v:,.2f}" for k, v in m["sections"].items())])
+    try:
+        from app.carbon import HONESTY_NOTICE, SOURCE
+
+        ws.append([])
+        ws.append(["Embodied carbon methodology (A1–A3, indicative, not certified):", HONESTY_NOTICE])
+        ws.append(["Published factor sources:", SOURCE])
+    except Exception:  # noqa: BLE001
+        pass
     ws.column_dimensions["A"].width = 48
     ws.column_dimensions["F"].width = 70
     wa = wb.create_sheet("Assemblies")

@@ -36,7 +36,7 @@ def boq_summary(project_id: int, building: Optional[str] = Query(None, max_lengt
 
 @router.get("/{project_id}/boq.xlsx")
 def boq_export(project_id: int, building: Optional[str] = Query(None, max_length=255), elements: bool = True,
-               db: Session = Depends(get_db), _u=Depends(require_authenticated), _credit=Depends(charged("export boq"))):
+               db: Session = Depends(get_db), _u=Depends(require_authenticated), _credit=Depends(charged("export boq"), scope="function")):
     p = _project(db, project_id)
     data = boq_xlsx(db, project_id, building or None, elements)
     safe = re.sub(r"[^\w\-.]", "_", p.name).strip("_") or f"project_{project_id}"
@@ -114,7 +114,7 @@ def materials_elements(project_id: int, material: str = Query(..., max_length=50
 
 @router.get("/{project_id}/materials.xlsx")
 def materials_export(project_id: int, building: Optional[str] = Query(None, max_length=255), db: Session = Depends(get_db),
-                     _u=Depends(require_authenticated), _credit=Depends(charged("export materials"))):
+                     _u=Depends(require_authenticated), _credit=Depends(charged("export materials"), scope="function")):
     p = _project(db, project_id)
     safe = re.sub(r"[^\w\-.]", "_", p.name).strip("_") or f"project_{project_id}"
     return Response(mats.xlsx(db, project_id, building or None), media_type=XLSX,

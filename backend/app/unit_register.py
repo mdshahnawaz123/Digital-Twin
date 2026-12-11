@@ -2,7 +2,7 @@
 
 Implements:
 - Three unit sources: 'model-explicit' > 'excel' > 'model-inferred'
-- Explicit unit extraction from model spaces (towers, townhouses and general IFC fixtures)
+- Explicit unit extraction from model spaces (a large project's tower, Townhouses, and general IFC fixtures)
 - Inferred geometry matching (Floors 4-9)
 - Balcony explicit key matching (no geometric balcony assignment)
 - Excel schedule merging with conflict detection (type mismatch, area > 1 m2)

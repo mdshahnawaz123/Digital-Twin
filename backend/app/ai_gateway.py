@@ -1,7 +1,7 @@
 """Platform F4: the AI gateway's policy. Every AI call asks `ai_refusal()` first; nothing calls a provider directly.
 
 Order of checks (the first that applies refuses):
-1. Project flagged confidential: never.
+1. Project flagged confidential (P2001): never.
 2. The firm switched AI off, or the firm has no setting and the install's default (MT_AI_DEFAULT_ON) is off.
 3. The project switched AI off.
 4. The firm's monthly token budget is used up (tokens of all its projects this calendar month, UTC).

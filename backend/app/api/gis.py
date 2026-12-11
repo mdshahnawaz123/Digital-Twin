@@ -25,7 +25,7 @@ def export_gis(
     include_ifc: bool = Query(True),
     db: Session = Depends(get_db),
     user=Depends(require_editor_or_admin),
-    _credit=Depends(charged("export gis")),
+    _credit=Depends(charged("export gis"), scope="function"),
 ):
     project = db.get(Project, project_id)
     if not project:

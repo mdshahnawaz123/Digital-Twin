@@ -184,7 +184,7 @@ def parse_programme(rows: List[Dict[str, Any]]) -> Tuple[List[Dict[str, Any]], L
 # ------------------------------------------------------------------------------------------------ linking
 
 def series_of(filename: str) -> str:
-    """'P1001-MDL-ABC0001-AR-0000001.ifc' -> 'P1001-MDL-ABC0001-AR' (both files of a building share it)."""
+    """'P2001-MDL-XYZ0115-AR-0000001.ifc' -> 'P2001-MDL-XYZ0115-AR' (both files of a building share it)."""
     return re.sub(r"-\d+$", "", re.sub(r"\.ifc$", "", filename or "", flags=re.IGNORECASE))
 
 
@@ -498,7 +498,7 @@ def template_xlsx(db: Session, project_id: int) -> bytes:
     for line in [
         "Fill Planned Start / Planned Finish for every row (dates: 2027-03-15, 15/03/2027 or 15-Mar-27).",
         "Actual Start / Actual Finish / % Complete: fill what has happened up to the data date (import asks for it).",
-        "Building matches the model file name (part of it is enough, e.g. ABC0001). Empty = all buildings.",
+        "Building matches the model file name (part of it is enough, e.g. XYZ0115). Empty = all buildings.",
         "Level = storey name exactly as in the model (several: separate with ;). Empty = all levels. (no level) = elements without a storey.",
         f"Category: {', '.join(TEMPLATE_CATEGORIES)}, All, or IFC class names (IfcWall;IfcSlab).",
         "GlobalIds (optional) links exact elements and wins over the rules.",

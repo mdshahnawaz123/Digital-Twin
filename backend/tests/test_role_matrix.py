@@ -236,6 +236,13 @@ ROLE_MATRIX = {
     ("POST", "/api/projects/{project_id}/issues/{issue_id}/photos"): "editor",
     ("DELETE", "/api/projects/{project_id}/issues/{issue_id}/photos/{photo_id}"): "editor",
 
+    # Onboarding (T-022) & Preferences (T-023)
+    ("GET", "/api/onboarding"): "viewer",
+    ("POST", "/api/onboarding/ensure-demo"): "editor",
+    ("POST", "/api/onboarding/guide"): "viewer",
+    ("GET", "/api/preferences"): "viewer",
+    ("PATCH", "/api/preferences"): "viewer",
+
     # Viewer + Editor + Admin
     ("GET", "/api/auth/me"): "viewer",
     ("GET", "/api/design-options/config"): "viewer",
@@ -244,9 +251,9 @@ ROLE_MATRIX = {
     ("GET", "/api/llm/status"): "viewer",
     ("GET", "/api/llm/providers"): "viewer",
     ("GET", "/api/llm/mcp-config"): "viewer",
-    ("POST", "/api/llm/setup-claude-mcp"): "viewer",
-    ("POST", "/api/llm/connect-local"): "viewer",
-    ("POST", "/api/llm/connect-cloud"): "viewer",
+    ("POST", "/api/llm/setup-claude-mcp"): "admin",
+    ("POST", "/api/llm/connect-local"): "admin",
+    ("POST", "/api/llm/connect-cloud"): "admin",
     ("GET", "/api/models/compare"): "viewer",
     ("GET", "/api/models/compare/export-excel"): "viewer",
     ("GET", "/api/models/{model_id}"): "viewer",

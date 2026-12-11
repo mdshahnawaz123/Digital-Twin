@@ -5,6 +5,7 @@
  * Excel export, saved schedules (editors). Server: app/schedules.py.
  */
 import { apiErrorMessage, getAuthHeaders, isOldServer, OLD_SERVER_MSG } from "./api";
+import { t } from "./i18n";
 
 const esc = (t: unknown) => String(t ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#039;" } as any)[c]);
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
@@ -29,7 +30,8 @@ export function setupSchedules(getViewer: () => any, getProjectId: () => number 
   btn.className = "app-btn menu-item";
   btn.setAttribute("role", "menuitem");
   btn.title = "Revit-style schedules: choose a category and fields, filter, sort and group, export to Excel";
-  btn.textContent = "🗂️ Schedules";
+  btn.dataset.i18n = "header.schedulesMenu";
+  btn.textContent = t("header.schedulesMenu");
   menu.appendChild(btn);
 
   const modal = document.createElement("div");
@@ -38,40 +40,40 @@ export function setupSchedules(getViewer: () => any, getProjectId: () => number 
   modal.style.display = "none";
   modal.innerHTML = `
     <div class="modal-card" style="max-width: 1180px; width: 97vw; max-height: 92vh; display: flex; flex-direction: column;">
-      <div class="modal-header"><span style="font-weight:600;font-size:15px;color:#fff">📋 Schedules</span>
-        <button id="close-schedules-btn" class="modal-close-btn" aria-label="Close">×</button></div>
+      <div class="modal-header"><span style="font-weight:600;font-size:15px;color:#fff" data-i18n="schedules.title">${esc(t("schedules.title"))}</span>
+        <button id="close-schedules-btn" class="modal-close-btn" aria-label="Close" data-i18n-aria="viewer.close">×</button></div>
       <div class="modal-body sc-body">
         <div class="sc-row">
-          <label class="sc-quiet">Saved <select id="sc-saved" class="app-select"><option value="">—</option></select></label>
+          <label class="sc-quiet"><span data-i18n="schedules.saved">${esc(t("schedules.saved"))}</span> <select id="sc-saved" class="app-select"><option value="">—</option></select></label>
           <button class="app-btn app-btn-sm sc-edit" id="sc-del" title="Delete the chosen saved schedule">🗑</button>
-          <label class="sc-quiet">Quick start <select id="sc-template" class="app-select"><option value="">—</option></select></label>
-          <label class="sc-quiet">Name <input id="sc-name" class="app-input" value="New schedule" style="width:200px"></label>
+          <label class="sc-quiet"><span data-i18n="schedules.quickStart">${esc(t("schedules.quickStart"))}</span> <select id="sc-template" class="app-select"><option value="">—</option></select></label>
+          <label class="sc-quiet"><span data-i18n="schedules.name">${esc(t("schedules.name"))}</span> <input id="sc-name" class="app-input" value="New schedule" style="width:200px"></label>
           <span style="flex:1"></span>
-          <button class="app-btn app-btn-sm app-btn-primary" id="sc-run">▶ Preview</button>
-          <button class="app-btn app-btn-sm" id="sc-xlsx">⬇ Excel</button>
-          <button class="app-btn app-btn-sm sc-edit" id="sc-save">💾 Save</button>
+          <button class="app-btn app-btn-sm app-btn-primary" id="sc-run" data-i18n="schedules.preview">${esc(t("schedules.preview"))}</button>
+          <button class="app-btn app-btn-sm" id="sc-xlsx" data-i18n="schedules.excel">${esc(t("schedules.excel"))}</button>
+          <button class="app-btn app-btn-sm sc-edit" id="sc-save" data-i18n="schedules.save">${esc(t("schedules.save"))}</button>
         </div>
-        <div class="sc-tabs"><button class="sc-tab sc-on" data-tab="fields">Fields</button><button class="sc-tab" data-tab="filter">Filter</button>
-          <button class="sc-tab" data-tab="sort">Sorting/Grouping</button></div>
+        <div class="sc-tabs"><button class="sc-tab sc-on" data-tab="fields" data-i18n="schedules.tabFields">${esc(t("schedules.tabFields"))}</button><button class="sc-tab" data-tab="filter" data-i18n="schedules.tabFilter">${esc(t("schedules.tabFilter"))}</button>
+          <button class="sc-tab" data-tab="sort" data-i18n="schedules.tabSort">${esc(t("schedules.tabSort"))}</button></div>
         <div id="sc-tab-fields" class="sc-pane">
-          <div class="sc-row"><label class="sc-quiet">Select available fields from: <select id="sc-cat" class="app-select" style="min-width:260px"></select></label>
-            <label class="sc-quiet">Parameter name search: <input id="sc-search" class="app-input" style="width:240px"></label></div>
+          <div class="sc-row"><label class="sc-quiet"><span data-i18n="schedules.selectCategory">${esc(t("schedules.selectCategory"))}</span> <select id="sc-cat" class="app-select" style="min-width:260px"></select></label>
+            <label class="sc-quiet"><span data-i18n="schedules.paramSearch">${esc(t("schedules.paramSearch"))}</span> <input id="sc-search" class="app-input" style="width:240px"></label></div>
           <div class="sc-lists">
-            <div><div class="sc-quiet">Available fields: <span id="sc-av-n"></span></div><select id="sc-avail" multiple size="14" class="sc-list"></select></div>
+            <div><div class="sc-quiet"><span data-i18n="schedules.availableFields">${esc(t("schedules.availableFields"))}</span> <span id="sc-av-n"></span></div><select id="sc-avail" multiple size="14" class="sc-list"></select></div>
             <div class="sc-mid"><button class="app-btn app-btn-sm" id="sc-add" title="Add">➜</button><button class="app-btn app-btn-sm" id="sc-rem" title="Remove">⬅</button></div>
-            <div><div class="sc-quiet">Scheduled fields (in order):</div><select id="sc-sched" multiple size="14" class="sc-list"></select></div>
+            <div><div class="sc-quiet" data-i18n="schedules.scheduledFields">${esc(t("schedules.scheduledFields"))}</div><select id="sc-sched" multiple size="14" class="sc-list"></select></div>
             <div class="sc-mid"><button class="app-btn app-btn-sm" id="sc-up" title="Move up">⬆</button><button class="app-btn app-btn-sm" id="sc-down" title="Move down">⬇</button></div>
           </div>
         </div>
         <div id="sc-tab-filter" class="sc-pane" style="display:none"><div id="sc-filters"></div></div>
         <div id="sc-tab-sort" class="sc-pane" style="display:none"><div id="sc-sorts"></div>
-          <div class="sc-row" style="margin-top:8px"><label><input type="checkbox" id="sc-itemize" checked> Itemize every instance</label>
-            <label><input type="checkbox" id="sc-headers"> Group headers (first sort field)</label><label><input type="checkbox" id="sc-totals" checked> Grand totals</label></div>
-          <div class="sc-quiet">Not itemized: one row per group of the sort fields, with Count, summed numbers and "&lt;varies&gt;" where values differ (as Revit).</div>
+          <div class="sc-row" style="margin-top:8px"><label><input type="checkbox" id="sc-itemize" checked> <span data-i18n="schedules.itemize">${esc(t("schedules.itemize"))}</span></label>
+            <label><input type="checkbox" id="sc-headers"> <span data-i18n="schedules.groupHeaders">${esc(t("schedules.groupHeaders"))}</span></label><label><input type="checkbox" id="sc-totals" checked> <span data-i18n="schedules.grandTotals">${esc(t("schedules.grandTotals"))}</span></label></div>
+          <div class="sc-quiet" data-i18n="schedules.notItemizedHint">${esc(t("schedules.notItemizedHint"))}</div>
         </div>
         <div id="sc-status" class="sc-quiet"></div>
-        <div id="sc-3d" class="sc-row" style="display:none"><span class="sc-quiet">Click a row to highlight its elements in 3D.</span>
-          <button class="app-btn app-btn-sm" id="sc-only">👁 Show only the row</button><button class="app-btn app-btn-sm" id="sc-showall">↺ Show all</button></div>
+        <div id="sc-3d" class="sc-row" style="display:none"><span class="sc-quiet" data-i18n="schedules.clickRowHint">${esc(t("schedules.clickRowHint"))}</span>
+          <button class="app-btn app-btn-sm" id="sc-only" data-i18n="schedules.showOnlyRow">${esc(t("schedules.showOnlyRow"))}</button><button class="app-btn app-btn-sm" id="sc-showall" data-i18n="schedules.showAll">${esc(t("schedules.showAll"))}</button></div>
         <div id="sc-preview"></div>
       </div>
     </div>`;
@@ -87,8 +89,8 @@ export function setupSchedules(getViewer: () => any, getProjectId: () => number 
     .sc-lists { display: grid; grid-template-columns: 1fr auto 1fr auto; gap: 8px; margin-top: 8px; }
     .sc-list { width: 100%; background: #0f172a; color: #e2e8f0; border: 1px solid #334155; border-radius: 4px; font-size: 12px; }
     .sc-mid { display: flex; flex-direction: column; justify-content: center; gap: 6px; }
-    .sc-body table { border-collapse: collapse; width: 100%; } .sc-body th, .sc-body td { padding: 4px 8px; border-bottom: 1px solid #1e293b; text-align: left; }
-    .sc-body th { background: #1e293b; text-align: center; position: sticky; top: 0; } .sc-body td.num { text-align: right; font-variant-numeric: tabular-nums; }
+    .sc-body table { border-collapse: collapse; width: 100%; } .sc-body th, .sc-body td { padding: 4px 8px; border-bottom: 1px solid #1e293b; text-align: start; }
+    .sc-body th { background: #1e293b; text-align: center; position: sticky; top: 0; } .sc-body td.num { text-align: end; font-variant-numeric: tabular-nums; }
     .sc-body tr.sc-grp td { font-weight: 600; background: #111c30; } .sc-body tr.sc-tot td { font-weight: 700; border-top: 2px solid #334155; }
     .sc-body tr.sc-r { cursor: pointer; } .sc-body tr.sc-r:hover td { background: #172033; } .sc-body tr.sc-sel td { background: #3b1d2c; }
     #sc-preview { max-height: 46vh; overflow: auto; } .sc-title { color: #f87171; font-style: italic; text-align: center; font-size: 14px; margin: 4px 0; }`;
@@ -121,7 +123,38 @@ export function setupSchedules(getViewer: () => any, getProjectId: () => number 
     $("sc-saved").innerHTML = '<option value="">—</option>' + hook.saved.map((s: any) => `<option value="${esc(s.id)}">${esc(s.name)}</option>`).join("");
     if (cur && keys.has(cur)) ($("sc-cat") as HTMLSelectElement).value = cur;
     else if (keys.has("rvt:Doors")) ($("sc-cat") as HTMLSelectElement).value = "rvt:Doors";
+    if (cats.length === 0) {
+      $("sc-avail").innerHTML = "";
+      $("sc-sched").innerHTML = "";
+      $("sc-av-n").textContent = "0 items";
+      const hostedDemoBtn = (window as any).__mtOnboarding?.getState?.().hosted
+        ? `<button type="button" class="app-btn app-btn-sm" id="sc-empty-demo">Open the demo project</button>`
+        : "";
+      $("sc-preview").innerHTML = `<div class="empty-state-card" id="schedules-empty-state">
+        <div class="empty-title">No schedules yet</div>
+        <div>Schedules build Revit-style element tables linked to the 3D view. Upload an IFC model to start scheduling elements.</div>
+        <div class="empty-state-actions">
+          <button type="button" class="app-btn app-btn-sm app-btn-primary" id="sc-empty-upload">Upload an IFC model</button>
+          ${hostedDemoBtn}
+        </div>
+      </div>`;
+      $("sc-empty-upload")?.addEventListener("click", () => { modal.style.display = "none"; document.getElementById("upload-ifc-btn")?.click(); });
+      $("sc-empty-demo")?.addEventListener("click", async () => { modal.style.display = "none"; await (window as any).__mtOnboarding?.openDemoProject?.(true); });
+      hook.loaded = true;
+      status("");
+      return;
+    }
     await loadFields(false);
+    if (!$("sc-preview").innerHTML.trim()) {
+      $("sc-preview").innerHTML = `<div class="empty-state-card" id="schedules-empty-state">
+        <div class="empty-title">Build or pick a schedule</div>
+        <div>Schedules turn your BIM elements into filterable, Excel-ready tables linked to 3D selection.</div>
+        <div class="empty-state-actions">
+          <button type="button" class="app-btn app-btn-sm app-btn-primary" id="sc-empty-run">▶ Preview schedule</button>
+        </div>
+      </div>`;
+      $("sc-empty-run")?.addEventListener("click", () => $("sc-run")?.click());
+    }
     status("");
   }
 

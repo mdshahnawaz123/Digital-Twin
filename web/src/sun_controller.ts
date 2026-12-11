@@ -34,6 +34,7 @@ export class SunSkyController {
   private sky: Sky | null = null;
   private starField: THREE.Points | null = null;
   private groundShadowPlane: THREE.Mesh | null = null;
+  private hiddenGridMeshes: Array<{ mesh: THREE.Object3D; prevVisible: boolean }> = [];
   private nightGlowGroup = new THREE.Group();
 
   private dirLight: THREE.DirectionalLight | null = null;
@@ -145,6 +146,24 @@ export class SunSkyController {
     }
     this.starField.visible = false;
 
+    // Hide the infinite CAD grid while Sun & Sky mode is active so its transparent plane
+    // does not cast a shadow onto the ground plane or draw grey grid lines over shadows.
+    this.hiddenGridMeshes = [];
+    scene.traverse((child: any) => {
+      if (
+        child.isMesh &&
+        child !== this.sky &&
+        child !== this.groundShadowPlane &&
+        child.material?.type === "ShaderMaterial" &&
+        !child.name
+      ) {
+        this.hiddenGridMeshes.push({ mesh: child, prevVisible: child.visible });
+        child.visible = false;
+        child.castShadow = false;
+        child.receiveShadow = false;
+      }
+    });
+
     // Set default shadows: ON if <= 5 models, OFF if > 5 models
     const modelCount = this.viewer.loadedModels.size;
     this.shadowsEnabled = modelCount <= 5;
@@ -179,6 +198,10 @@ export class SunSkyController {
       scene.remove(this.groundShadowPlane);
       this.groundShadowPlane.visible = false;
     }
+    for (const entry of this.hiddenGridMeshes) {
+      entry.mesh.visible = entry.prevVisible;
+    }
+    this.hiddenGridMeshes = [];
     this.clearNightGlow();
     if (this.nightGlowGroup.parent) {
       scene.remove(this.nightGlowGroup);
@@ -270,7 +293,7 @@ export class SunSkyController {
         uniforms["sunPosition"].value.copy(sunDir);
       }
       if (this.starField) this.starField.visible = false;
-      if (this.groundShadowPlane) this.groundShadowPlane.visible = true;
+      if (this.groundShadowPlane) this.groundShadowPlane.visible = this.shadowsEnabled;
       scene.background = null;
 
       // Color and intensity grading
@@ -542,9 +565,17 @@ export class SunSkyController {
     }
     this.groundShadowPlane.visible = this.shadowsEnabled;
 
-    // Ensure loaded meshes cast and receive shadows
+    // Ensure loaded building meshes cast and receive shadows, but never the ground plane,
+    // sky dome, or infinite CAD grid ShaderMaterial.
+    this.groundShadowPlane.castShadow = false;
+    this.groundShadowPlane.receiveShadow = true;
     this.viewer.world.scene.three.traverse((child: any) => {
-      if (child.isMesh && child !== this.sky) {
+      if (
+        child.isMesh &&
+        child !== this.sky &&
+        child !== this.groundShadowPlane &&
+        child.material?.type !== "ShaderMaterial"
+      ) {
         child.castShadow = true;
         child.receiveShadow = true;
       }
@@ -622,7 +653,7 @@ export class SunSkyController {
       const delta = now - this.lastFrameTime;
       this.lastFrameTime = now;
 
-      if (delta > 0) {
+      if (delta > 0 && delta < 500) {
         const instantFps = Math.min(120, 1000.0 / delta);
         this.fpsSamples.push({ time: now, fps: instantFps });
 
@@ -715,7 +746,6 @@ export function setupSunHandlers(
   };
 
   const openPanel = async () => {
-    if (panel) panel.style.display = "block";
     await sunController.activate();
     if (datePicker) {
       const y = sunController.currentDate.getUTCFullYear();
@@ -729,6 +759,7 @@ export function setupSunHandlers(
       locationBadge.textContent = `${sunController.location.lat.toFixed(2)}° N, ${sunController.location.lon.toFixed(2)}° E`;
       locationBadge.title = `Location source: ${sunController.location.source}, true north: ${sunController.location.true_north_deg}°`;
     }
+    if (panel) panel.style.display = "block";
   };
 
   const closePanel = async () => {

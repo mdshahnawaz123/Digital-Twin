@@ -103,8 +103,24 @@ def current_state(db: Session, project_id: int, with_fix_pack: bool = True) -> D
                    "by_id": {i["id"]: {"category": i["category"], "title": i["title"]} for i in issues}}
         except Exception:  # noqa: BLE001
             pass
+    carbon_snap: Optional[Dict[str, Any]] = None
+    try:
+        from app.carbon import compute as compute_carbon
+
+        c_res = compute_carbon(db, project_id, models=models)
+        carbon_snap = {
+            "scope": c_res["scope"],
+            "concrete_mix": c_res["concrete_mix"],
+            "total_kg_co2e": c_res["total_kg_co2e"],
+            "total_tonnes_co2e": c_res["total_tonnes_co2e"],
+            "by_category": c_res["by_category"],
+            "honesty_notice": c_res["honesty_notice"],
+            "source": c_res["source"],
+        }
+    except Exception:  # noqa: BLE001
+        carbon_snap = None
     return {"taken_at": datetime.utcnow().isoformat(timespec="seconds") + "Z", "project_id": project_id,
-            "models": mstate, "units": ustate, "fix_pack": fix}
+            "models": mstate, "units": ustate, "fix_pack": fix, "carbon": carbon_snap}
 
 
 def take_snapshot(db: Session, project_id: int, reason: str, kind: str = "auto") -> Dict[str, Any]:
@@ -254,6 +270,32 @@ def diff(db: Session, before: Dict[str, Any], after: Dict[str, Any]) -> Dict[str
     fixed_cat = Counter(by.get(i, {}).get("category", "?") for i in fixed_ids)
     new_cat = Counter(by.get(i, {}).get("category", "?") for i in new_ids)
 
+    def _carbon_for(st: Dict[str, Any]) -> Optional[Dict[str, Any]]:
+        if st.get("carbon") is not None:
+            return st["carbon"]
+        # Older snapshot without stored carbon: compute strictly from the stored model ids if still in DB
+        ids = [int(m["id"]) for m in (st.get("models") or {}).values() if m.get("id")]
+        if not ids:
+            return None
+        m_objs = db.query(ModelFile).filter(ModelFile.id.in_(ids)).order_by(ModelFile.id).all()
+        if len(m_objs) != len(ids):
+            return None
+        try:
+            from app.carbon import compute as compute_carbon
+            return compute_carbon(db, st["project_id"], models=m_objs)
+        except Exception:  # noqa: BLE001
+            return None
+
+    carbon_diff: Optional[Dict[str, Any]] = None
+    cb, ca = _carbon_for(before), _carbon_for(after)
+    if cb is not None and ca is not None:
+        from app.carbon import diff_carbon_results
+        carbon_diff = diff_carbon_results(
+            cb, ca,
+            base_meta={"taken_at": before["taken_at"], "reason": before.get("reason", "")},
+            target_meta={"taken_at": after["taken_at"], "reason": after.get("reason", "now")},
+        )
+
     def kpis(st):
         us = st["units"].values()
         return {"units": len(st["units"]), "area_known_m2": round(sum(u["total"] for u in us if not u["area_unknown"]), 1),
@@ -272,6 +314,7 @@ def diff(db: Session, before: Dict[str, Any], after: Dict[str, Any]) -> Dict[str
                      "new_by_category": dict(new_cat),
                      "fixed_titles": [by[i]["title"] for i in fixed_ids if i in by][:200],
                      "new_titles": [by[i]["title"] for i in new_ids if i in by][:200]},
+        "carbon": carbon_diff,
     }
 
 
@@ -289,7 +332,7 @@ def report(db: Session, project_id: int, before_id: Optional[str] = None, after_
 def headline(r: Dict[str, Any]) -> List[str]:
     k, d, fp = r["kpis"]["after"], r["kpis"]["delta"], r["fix_pack"]
     us = r["units_summary"]
-    return [
+    lines = [
         f"{len([m for m in r['models'] if m['change'] in ('revised', 'new model')])} model(s) revised or new, "
         f"{len([m for m in r['models'] if m['change'] == 'changed'])} changed without a new file",
         f"Units: {k['units']} ({d['units']:+.0f}); changed {us.get('changed', 0)}, added {us.get('added', 0)}, removed {us.get('removed', 0)}",
@@ -297,6 +340,13 @@ def headline(r: Dict[str, Any]) -> List[str]:
         f"Sold / reserved units affected: {len(r['sold_affected'])}",
         f"Fix pack: {fp['fixed']} issue(s) fixed, {fp['new']} new; {k['fix_pack_open']} open",
     ]
+    c = r.get("carbon")
+    if c:
+        lines.append(
+            f"Embodied carbon (A1–A3, indicative): {c['base']['total_tonnes_co2e']:.2f} → "
+            f"{c['target']['total_tonnes_co2e']:.2f} tCO₂e ({c['delta_tonnes_co2e']:+.2f} tCO₂e)"
+        )
+    return lines
 
 
 def excel(project_name: str, r: Dict[str, Any]) -> bytes:
@@ -314,6 +364,22 @@ def excel(project_name: str, r: Dict[str, Any]) -> bytes:
     ws.append([])
     for line in headline(r):
         ws.append([line])
+    c = r.get("carbon")
+    if c:
+        ws.append([])
+        ws.append(["Embodied Carbon Comparison (A1–A3 only, not a whole-life assessment, not certified)"])
+        ws[f"A{ws.max_row}"].font = Font(bold=True, size=11)
+        ws.append([c.get("honesty_notice") or ""])
+        ws.append([f"Sources: {c.get('source') or ''}"])
+        ws.append(["Material", "Unit", "Before Qty", "After Qty", "Delta Qty", "Before kgCO2e", "After kgCO2e", "Delta kgCO2e", "Factor source"])
+        for cell in ws[ws.max_row]:
+            cell.font, cell.fill = Font(bold=True, color="FFFFFF"), head
+        for row in c.get("by_category") or []:
+            ws.append([row["category"], row["unit"], row["base_quantity"], row["target_quantity"], row["delta_quantity"],
+                       row["base_kg_co2e"], row["target_kg_co2e"], row["delta_kg_co2e"], row.get("factor_source", "")])
+        ws.append(["TOTAL", "", "", "", "", c["base"]["total_kg_co2e"], c["target"]["total_kg_co2e"], c["delta_kg_co2e"], ""])
+        for cell in ws[ws.max_row]:
+            cell.font = Font(bold=True)
     ws.column_dimensions["A"].width = 110
 
     def sheet(title, header, rows, warn_col=None):

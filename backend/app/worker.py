@@ -195,7 +195,10 @@ def convert_ifc_to_frag_subprocess(ifc_path: Path, frag_path: Path) -> Dict[str,
 
     frag_path.parent.mkdir(parents=True, exist_ok=True)
 
-    max_old_space = os.environ.get("MT_NODE_MAX_OLD_SPACE", "8192")
+    from app.account_link import hosted
+
+    default_old_space = "1024" if hosted() else "8192"
+    max_old_space = os.environ.get("MT_NODE_MAX_OLD_SPACE", default_old_space)
     cmd = [
         "node",
         f"--max-old-space-size={max_old_space}",
@@ -225,7 +228,7 @@ def convert_ifc_to_frag_subprocess(ifc_path: Path, frag_path: Path) -> Dict[str,
     return output_data
 
 
-def process_model_job(model_id: int, db: Session) -> ModelFile:
+def process_model_job(model_id: int, db: Session, *, reuse_existing_frag: bool = False) -> ModelFile:
     """Executes the extraction and conversion pipeline for a single model."""
     model = db.get(ModelFile, model_id)
     if not model:
@@ -254,11 +257,14 @@ def process_model_job(model_id: int, db: Session) -> ModelFile:
     frag_path = settings.frags_dir / f"{model_id}.frag"
     early: Dict[str, Any] = {}
     early_thread = None
+    from app.account_link import hosted
+
+    default_par_mb = "0" if hosted() else "600"
     try:
-        par_max_mb = float(os.environ.get("MT_PARALLEL_CONVERT_MAX_MB", "600"))
+        par_max_mb = float(os.environ.get("MT_PARALLEL_CONVERT_MAX_MB", default_par_mb))
     except ValueError:
-        par_max_mb = 600.0
-    if ifc_path.stat().st_size <= par_max_mb * 1024 * 1024:
+        par_max_mb = float(default_par_mb)
+    if not (reuse_existing_frag and frag_path.exists()) and ifc_path.stat().st_size <= par_max_mb * 1024 * 1024:
         def _convert_early():
             try:
                 early["result"] = convert_ifc_to_frag_subprocess(ifc_path, frag_path)
@@ -821,7 +827,9 @@ def process_model_job(model_id: int, db: Session) -> ModelFile:
     model.status = "converting"
     db.commit()
 
-    if early_thread is not None:
+    if reuse_existing_frag and frag_path.exists():
+        frag_result = {"reused": True}
+    elif early_thread is not None:
         early_thread.join()
         if "error" in early:
             raise early["error"]
@@ -841,6 +849,9 @@ def process_model_job(model_id: int, db: Session) -> ModelFile:
             model.place_rot_deg = 0.0
 
     model.frag_path = str(frag_path)
+    from app.account_link import charge_deferred_for_model
+
+    charge_deferred_for_model(db, model.id)
     model.status = "ready"
     model.error_text = None
     db.commit()
@@ -1033,6 +1044,9 @@ def requeue_stale_jobs(max_attempts: int = 3) -> int:
                 model = db.get(ModelFile, job.model_id)
                 if model and job.kind != "post_upload_checks":
                     model.status, model.error_text = "failed", job.log
+                    from app.account_link import cancel_deferred_for_model
+
+                    cancel_deferred_for_model(db, job.model_id, reason=job.log)
             else:
                 job.status, job.locked_by = "queued", None
         db.commit()
@@ -1064,7 +1078,15 @@ def process_next_queued_job(worker_id: str = WORKER_ID) -> bool:
                     db.commit()
                     print(f"[WORKER] Job {job.id} post_upload_checks for model_id {job.model_id} finished", flush=True)
                 else:
-                    process_model_job(job.model_id, db)
+                    from app.account_link import heavy_job_slot
+
+                    with heavy_job_slot(
+                        "process_ifc",
+                        blocking=True,
+                        stop_event=_worker_stop_event,
+                        include_children=True,
+                    ):
+                        process_model_job(job.model_id, db)
                     job.status = "completed"
                     job.finished_at = datetime.utcnow()
                     job.log = "Processed successfully"
@@ -1094,6 +1116,9 @@ def process_next_queued_job(worker_id: str = WORKER_ID) -> bool:
                 if model:
                     model.status = "failed"
                     model.error_text = str(e)
+                from app.account_link import cancel_deferred_for_model
+
+                cancel_deferred_for_model(db, job_model_id, reason=str(e))
             db.commit()
 
         return True
@@ -1153,12 +1178,20 @@ def _worker_loop():
     # in-process mode (one server, one worker): anything still "running" was interrupted by the last stop
     requeue_interrupted_jobs()
     last_lease_check = 0.0
+    last_charge_retry = 0.0
 
     while not _worker_stop_event.is_set():
         try:
-            if time.time() - last_lease_check > 60:
-                last_lease_check = time.time()
+            now_mono = time.time()
+            if now_mono - last_lease_check > 60:
+                last_lease_check = now_mono
                 requeue_stale_jobs()
+            if now_mono - last_charge_retry > 5:
+                last_charge_retry = now_mono
+                from app.account_link import hosted, retry_pending_charges
+
+                if hosted():
+                    retry_pending_charges()
             processed = process_next_queued_job()
             if not processed:
                 with _job_condition:

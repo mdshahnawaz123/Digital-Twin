@@ -219,6 +219,27 @@ export function setupBoards(getViewer: () => any, getProjectId: () => number | n
 
   function renderAll() {
     hook.cards = cards;
+    if (cards.length === 0) {
+      const hasCats = (($("bd-new-cat") as HTMLSelectElement | null)?.options?.length || 0) > 0;
+      const hostedDemoBtn = (window as any).__mtOnboarding?.getState?.().hosted
+        ? `<button type="button" class="app-btn app-btn-sm" id="bd-empty-demo">Open the demo project</button>`
+        : "";
+      $("bd-grid").innerHTML = `<div class="empty-state-card" id="boards-empty-state" style="grid-column: 1 / -1;">
+        <div class="empty-title">No charts on this board yet</div>
+        <div>Boards group live 3D-linked charts and model checks for your project. ${hasCats ? "Add a chart above to inspect quantities and parameters." : "Upload an IFC model first to chart elements."}</div>
+        <div class="empty-state-actions">
+          ${hasCats
+            ? `<button type="button" class="app-btn app-btn-sm app-btn-primary" id="bd-empty-add">+ Add chart</button>`
+            : `<button type="button" class="app-btn app-btn-sm app-btn-primary" id="bd-empty-upload">Upload an IFC model</button>`}
+          ${hostedDemoBtn}
+        </div>
+      </div>`;
+      $("bd-empty-add")?.addEventListener("click", () => $("bd-add-btn")?.click());
+      $("bd-empty-upload")?.addEventListener("click", () => { panel.style.display = "none"; document.getElementById("upload-ifc-btn")?.click(); });
+      $("bd-empty-demo")?.addEventListener("click", async () => { panel.style.display = "none"; await (window as any).__mtOnboarding?.openDemoProject?.(true); });
+      renderFilters();
+      return;
+    }
     $("bd-grid").innerHTML = cards.map((c) => `<div class="bd-card" id="bd-c-${c.id}">
         <h5><span title="${esc(catLabel(c.category))}">${esc(c.title || cardTitle(c))}</span>
           ${c.group_by ? `<button class="app-btn app-btn-sm bd-colour" data-c="${c.id}" title="Colour the 3D model by this chart">🎨</button>` : ""}

@@ -379,6 +379,10 @@ class Issue(Base):
     viewpoint_data: Mapped[Optional[str]] = mapped_column(Text, nullable=True)  # JSON viewpoint
     linked_elements: Mapped[Optional[str]] = mapped_column(Text, nullable=True)  # JSON list of {model_id, global_id}
     snapshot_png_base64: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    markup_json: Mapped[Optional[str]] = mapped_column(Text, nullable=True)  # Vector markup JSON (T-034)
+    concept_version_id: Mapped[Optional[int]] = mapped_column(
+        ForeignKey("concept_versions.id", ondelete="SET NULL"), nullable=True
+    )
 
     project: Mapped["Project"] = relationship("Project")
     comments: Mapped[List["IssueComment"]] = relationship(
@@ -400,6 +404,9 @@ class IssueComment(Base):
     comment: Mapped[str] = mapped_column(Text, nullable=False)
     date: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow, nullable=False)
     modified_date: Mapped[Optional[datetime]] = mapped_column(DateTime, nullable=True)
+    markup_json: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    viewpoint_data: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    snapshot_png_base64: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
 
     issue: Mapped["Issue"] = relationship("Issue", back_populates="comments")
 
@@ -751,6 +758,7 @@ class ConceptDecision(Base):
     decided_at: Mapped[Optional[datetime]] = mapped_column(DateTime, nullable=True)
     reason: Mapped[str] = mapped_column(Text, nullable=False, default="")
     snapshot_json: Mapped[str] = mapped_column(Text, nullable=False, default="{}")  # the figures as they were when decided
+    cited_markup_ids_json: Mapped[str] = mapped_column(Text, nullable=False, default="[]")  # cited issue markup ids (T-034)
 
 
 class ApiToken(Base):
@@ -837,4 +845,54 @@ class FmServiceLog(Base):
     note: Mapped[str] = mapped_column(Text, nullable=False, default="")
     done_by: Mapped[str] = mapped_column(String(100), nullable=False, default="")
     created_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow, nullable=False)
+
+
+class PendingCreditCharge(Base):
+    """T-021: Unpaid or deferred credit charges in hosted mode (MT_HOSTED=1).
+
+    - status='deferred': IFC upload accepted (202); charged by the worker only when conversion succeeds.
+    - status='pending': work succeeded but /internal/usage failed transiently; retried with backoff using the same request_id.
+    - status='charged' | 'failed' | 'cancelled': terminal states.
+    T-037: no session token is stored; the worker charges by REA account id (from `username`, 'rea:<id>')
+    through the account service's service-key route /internal/usage-by-user.
+    """
+    __tablename__ = "pending_credit_charges"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    request_id: Mapped[str] = mapped_column(String(64), unique=True, nullable=False, index=True)
+    username: Mapped[str] = mapped_column(String(120), nullable=False, index=True)
+    action: Mapped[str] = mapped_column(String(120), nullable=False)
+    model_id: Mapped[Optional[int]] = mapped_column(Integer, nullable=True, index=True)
+    status: Mapped[str] = mapped_column(String(20), nullable=False, default="pending", index=True)
+    attempts: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    last_error: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow, nullable=False)
+    next_retry_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow, nullable=False, index=True)
+    charged_at: Mapped[Optional[datetime]] = mapped_column(DateTime, nullable=True)
+
+
+class UserOnboarding(Base):
+    """T-022: Server-side per-user onboarding state (demo project seeding + first-run guide dismissal)."""
+    __tablename__ = "user_onboarding"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), unique=True, nullable=False, index=True)
+    demo_project_id: Mapped[Optional[int]] = mapped_column(Integer, nullable=True)
+    demo_seeded: Mapped[bool] = mapped_column(Boolean, default=False, server_default="0", nullable=False)
+    guide_dismissed: Mapped[bool] = mapped_column(Boolean, default=False, server_default="0", nullable=False)
+    guide_step: Mapped[int] = mapped_column(Integer, default=0, server_default="0", nullable=False)
+    updated_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow, nullable=False)
+
+
+class UserPreference(Base):
+    """T-023: Server-side per-user UI preferences (language and Arabic-Indic numerals)."""
+    __tablename__ = "user_preferences"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), unique=True, nullable=False, index=True)
+    lang: Mapped[Optional[str]] = mapped_column(String(8), nullable=True)  # "en" | "ar" | None (browser default)
+    arabic_indic_digits: Mapped[bool] = mapped_column(Boolean, default=False, server_default="0", nullable=False)
+    updated_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow, nullable=False)
+
+
 

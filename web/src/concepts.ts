@@ -5,7 +5,7 @@
  * Finance and the package file are for editors and admins only (the server enforces it).
  */
 import * as THREE from "three";
-import { apiErrorMessage, getAuthHeaders } from "./api";
+import { apiErrorMessage, getAuthHeaders, getProjectIssues } from "./api";
 
 const esc = (t: unknown) => String(t ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#039;" } as any)[c]);
 const num = (v: any, d = 0) => (typeof v === "number" && isFinite(v) ? v.toLocaleString("en-GB", { maximumFractionDigits: d }) : "—");
@@ -175,6 +175,13 @@ export function setupConcepts(getViewer: () => any, getProjectId: () => number |
         </tbody></table></div>` : ""}
       </div>
       ${screeningBlock(o, d.source?.engine_version || d.engine_version || "")}
+      <div id="cc-markups" style="margin-top:8px">
+        <div class="cc-row" style="justify-content:space-between;">
+          <h4 style="margin:0">✏️ Design review markups</h4>
+          ${canEdit() ? `<button class="app-btn app-btn-sm" id="cc-add-markup-btn">+ Add markup for v${d.version_no}</button>` : ""}
+        </div>
+        <div id="cc-markups-list" class="cc-quiet" style="margin-top:4px">Loading markups…</div>
+      </div>
       <div id="cc-compare"></div>`;
     $("cc-3d").onclick = () => toggle3D(d);
     $("cc-site")?.addEventListener("click", () => setSite(d, !d.on_site));
@@ -187,6 +194,36 @@ export function setupConcepts(getViewer: () => any, getProjectId: () => number |
     });
     $("cc-register")?.addEventListener("click", () => toRegister(d));
     $("cc-download")?.addEventListener("click", () => download(d));
+    $("cc-add-markup-btn")?.addEventListener("click", () => {
+      modal.style.display = "none";
+      void (window as any).__mtMarkup?.start?.(d.id);
+    });
+    if (pid) {
+      getProjectIssues(pid, { concept_version_id: d.id, has_markup: true })
+        .then((mkList) => {
+          const box = document.getElementById("cc-markups-list");
+          if (!box) return;
+          if (!mkList.length) {
+            box.innerHTML = '<span class="cc-quiet">No review markups linked to this design option yet.</span>';
+            return;
+          }
+          box.innerHTML = `<div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:4px;">${mkList
+            .map(
+              (m) =>
+                `<button type="button" class="app-btn app-btn-sm cc-open-markup" data-mk-id="${m.id}" title="Restore viewpoint & markup in 3D">✏️ #${m.id}: ${esc(m.title)} (${esc(m.creation_author)})</button>`
+            )
+            .join("")}</div>`;
+          box.querySelectorAll<HTMLButtonElement>(".cc-open-markup").forEach((b) => {
+            b.addEventListener("click", () => {
+              void (window as any).__mtOpenIssueMarkup?.(Number(b.dataset.mkId));
+            });
+          });
+        })
+        .catch(() => {
+          const box = document.getElementById("cc-markups-list");
+          if (box) box.textContent = "Could not load markups.";
+        });
+    }
     wirePlacement(d);
     $("cc-compare-to")?.addEventListener("change", (e) => compareWith(d, Number((e.target as HTMLSelectElement).value)));
     document.querySelectorAll<HTMLElement>("#cc-list [data-v]").forEach((tr) => tr.classList.toggle("cc-on", Number(tr.dataset.v) === d.id));

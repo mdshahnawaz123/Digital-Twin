@@ -82,10 +82,15 @@ import { setupSchedules } from "./schedules";
 import { setupBoards } from "./boards";
 import { mountAccParams, setupAcc } from "./acc";
 import { setupSunHandlers } from "./sun_controller";
+import { setupRenderPanel } from "./render_panel";
 import { setupConstructionFilm } from "./film";
 import { setupSnagging } from "./snagging";
-import { setupAIConnect } from "./ai_connect";
+import { applyAIConnectMode, setupAIConnect } from "./ai_connect";
 import { setupAiChanges, setupApiKeys } from "./ai_changes";
+import { setupOnboarding, type OnboardingController } from "./onboarding";
+import { ReviewMarkupController } from "./markup_mode";
+import { isValidMarkupDocument } from "./markup_model";
+import { getLang, initI18n, setArabicIndicDigits, setLang, t } from "./i18n";
 import type {
   ModelRecord,
   TreeNode,
@@ -528,11 +533,11 @@ async function init() {
     personaWrap.style.cssText = "position:absolute;top:10px;left:50%;transform:translateX(-50%);z-index:24;display:flex;flex-direction:column;align-items:center;gap:6px;pointer-events:none;";
     personaWrap.innerHTML = `
       <div style="display:flex;gap:4px;background:rgba(15,23,42,0.86);backdrop-filter:blur(8px);border:1px solid #334155;border-radius:999px;padding:3px 5px;pointer-events:auto;box-shadow:0 4px 14px rgba(0,0,0,0.35);">
-        <button class="app-btn app-btn-sm persona-pill app-btn-primary" data-persona="all" id="persona-btn-all" style="border-radius:999px;padding:3px 10px;font-size:11px;">All</button>
-        <button class="app-btn app-btn-sm persona-pill" data-persona="board" id="persona-btn-board" style="border-radius:999px;padding:3px 10px;font-size:11px;">🏛️ Board</button>
-        <button class="app-btn app-btn-sm persona-pill" data-persona="architect" id="persona-btn-architect" style="border-radius:999px;padding:3px 10px;font-size:11px;">📐 Architect</button>
-        <button class="app-btn app-btn-sm persona-pill" data-persona="sales" id="persona-btn-sales" style="border-radius:999px;padding:3px 10px;font-size:11px;">💎 Sales</button>
-        <button class="app-btn app-btn-sm persona-pill" data-persona="site" id="persona-btn-site" style="border-radius:999px;padding:3px 10px;font-size:11px;">🏗️ Site</button>
+        <button class="app-btn app-btn-sm persona-pill app-btn-primary" data-persona="all" id="persona-btn-all" style="border-radius:999px;padding:3px 10px;font-size:11px;" data-i18n="viewer.roleAll">All</button>
+        <button class="app-btn app-btn-sm persona-pill" data-persona="board" id="persona-btn-board" style="border-radius:999px;padding:3px 10px;font-size:11px;">🏛️ <span data-i18n="viewer.roleBoard">Board</span></button>
+        <button class="app-btn app-btn-sm persona-pill" data-persona="architect" id="persona-btn-architect" style="border-radius:999px;padding:3px 10px;font-size:11px;">📐 <span data-i18n="viewer.roleArchitect">Architect</span></button>
+        <button class="app-btn app-btn-sm persona-pill" data-persona="sales" id="persona-btn-sales" style="border-radius:999px;padding:3px 10px;font-size:11px;">💎 <span data-i18n="viewer.roleSales">Sales</span></button>
+        <button class="app-btn app-btn-sm persona-pill" data-persona="site" id="persona-btn-site" style="border-radius:999px;padding:3px 10px;font-size:11px;">🏗️ <span data-i18n="viewer.roleSite">Site</span></button>
       </div>
       <div id="persona-quick-actions" style="display:none;gap:6px;background:rgba(15,23,42,0.92);border:1px solid #334155;border-radius:8px;padding:4px 8px;pointer-events:auto;"></div>
     `;
@@ -803,6 +808,7 @@ async function init() {
     const pId = Number(projectSelect.value);
     if (pId) {
       await selectProject(pId);
+      onboardingController?.onProjectChanged();
     }
   });
 
@@ -838,6 +844,7 @@ async function init() {
   if (viewer) {
     setupSalesHandlers(viewer, () => currentProjectId, () => currentUserRole);
     setupSunHandlers(viewer, () => currentProjectId, showStatusPill);
+    setupRenderPanel(viewer, () => currentProjectId);
   }
   setupGisExport(() => currentProjectId, () => currentUserRole, () => isAuthEnabled);
   if (viewer) setupProgressHandlers(viewer, () => currentProjectId, () => currentUserRole, () => isAuthEnabled);
@@ -861,10 +868,52 @@ async function init() {
   setupBoards(() => viewer, () => currentProjectId, () => !(isAuthEnabled && currentUserRole === "viewer"));
   setupAcc(() => viewer, () => currentProjectId, () => !(isAuthEnabled && currentUserRole === "viewer"),
     () => !isAuthEnabled || currentUserRole === "admin", () => refreshModels());
-  setupAIConnect();
+  setupAIConnect(() => isHostedWeb);
   setupAiChanges(() => currentProjectId, () => !(isAuthEnabled && currentUserRole === "viewer"));
   setupApiKeys(() => currentProjectId, () => !isAuthEnabled || currentUserRole === "admin");
   if (viewer) {
+    markupController = new ReviewMarkupController({
+      getProjectId: () => currentProjectId,
+      canEdit: () => !(isAuthEnabled && currentUserRole === "viewer"),
+      canSeePrices: () => !(isAuthEnabled && currentUserRole === "viewer"),
+      getViewerContainer: () => document.getElementById("viewer-container"),
+      setCameraFrozen: (frozen: boolean) => viewer?.setCameraControlsEnabled(!frozen),
+      getCurrentViewpoint: () => viewer?.getCurrentViewpointData() ?? null,
+      applyViewpoint: async (vp: any) => {
+        if (vp && viewer) await viewer.applyViewpointData(vp);
+      },
+      captureWebGLPng: () => viewer?.captureScreenshot() ?? null,
+      getSelectedElements: () => {
+        const sel = viewer?.selectedItem;
+        if (!sel) return [];
+        return [{ model_id: sel.modelId, global_id: sel.globalId }];
+      },
+      onSaved: (issueId: number) => {
+        currentSelectedIssueId = issueId;
+        if (issuesModal && issuesModal.style.display === "flex") {
+          void loadAndRenderIssues();
+        }
+      },
+      toast: (msg: string) => showStatusPill(msg, 3500),
+    });
+    document.getElementById("toggle-markup-btn")?.addEventListener("click", () => {
+      void markupController?.enterDrawMode();
+    });
+    (window as any).__mtOpenIssueMarkup = async (issueId: number) => {
+      try {
+        const iss = await getIssue(issueId);
+        if (issuesModal) issuesModal.style.display = "none";
+        const cm = document.getElementById("concepts-modal");
+        if (cm) cm.style.display = "none";
+        const dm = document.getElementById("decisions-modal");
+        if (dm) dm.style.display = "none";
+        await markupController?.openSavedMarkup(iss);
+        showStatusPill(`Opened markup: ${iss.title}`, 3000);
+      } catch (err: any) {
+        showStatusPill(`Could not open markup: ${err?.message || err}`, 4000);
+      }
+    };
+
     const walk = new WalkMode(viewer);
     document.getElementById("walk-btn")?.addEventListener("click", () => {
       if (walk.active || walk.picking) walk.exit();
@@ -923,18 +972,51 @@ async function init() {
   setupAuthHandlers();
   const authOk = await checkAuth();
 
+  // 7b. T-023: Initialize i18n / RTL from server preference (falling back to browser language)
+  await initI18n();
+  const toggleLanguage = async () => {
+    const next = getLang() === "ar" ? "en" : "ar";
+    await setLang(next, { persist: true });
+  };
+  document.getElementById("lang-switch-btn")?.addEventListener("click", () => { void toggleLanguage(); });
+  document.getElementById("menu-lang-switch-btn")?.addEventListener("click", () => {
+    void toggleLanguage();
+  });
+  document.getElementById("arabic-indic-digits-cb")?.addEventListener("change", (ev) => {
+    const checked = (ev.target as HTMLInputElement).checked;
+    void setArabicIndicDigits(checked, true);
+  });
+
   // 8. Load initial projects if authenticated or auth disabled
   if (authOk) {
-    await loadProjects();
+    onboardingController = setupOnboarding({
+      isHosted: () => !!reaAccountUrl,
+      canEdit: () => !(isAuthEnabled && currentUserRole === "viewer"),
+      getProjectId: () => currentProjectId,
+      getProjectName: () => currentProjects.find((p) => p.id === currentProjectId)?.name || "",
+      reloadProjects: async (preferredId?: number) => {
+        await loadProjects(preferredId);
+      },
+      openUpload: () => fileInput?.click(),
+    });
+    const demoId = await onboardingController.bootstrap();
+    await loadProjects(demoId ?? undefined);
+    onboardingController.onProjectChanged();
+    onboardingController.maybeStartGuide();
   }
 }
 
+let onboardingController: OnboardingController | null = null;
+let markupController: ReviewMarkupController | null = null;
 let reaAccountUrl: string | null = null;   // web version: the REA account page (sign out, credits, subscription)
+let isHostedWeb = false;                   // web version (shared server): desktop-only options are hidden
 
 async function checkAuth(): Promise<boolean> {
   try {
     const auth = await getAuthStatus();
     reaAccountUrl = auth.hosted ? auth.account_url || null : null;
+    isHostedWeb = !!auth.hosted;
+    applyAIConnectMode(isHostedWeb);
     isAuthEnabled = auth.auth_enabled;
     currentUserRole = auth.role || null;
     currentUsername = auth.username || null;
@@ -968,12 +1050,15 @@ async function checkAuth(): Promise<boolean> {
       if (logoutHeaderBtn) logoutHeaderBtn.style.display = "inline-block";
       if (loginModal) loginModal.style.display = "none";
 
+      const toggleMarkupBtn = document.getElementById("toggle-markup-btn");
       if (auth.role === "viewer") {
         if (uploadBtn) uploadBtn.style.display = "none";
         if (importLiveBtn) importLiveBtn.style.display = "none";
+        if (toggleMarkupBtn) toggleMarkupBtn.style.display = "none";
       } else {
         if (uploadBtn) uploadBtn.style.display = "inline-block";
         if (importLiveBtn) importLiveBtn.style.display = "inline-block";
+        if (toggleMarkupBtn) toggleMarkupBtn.style.display = "";
       }
       return true;
     } else {
@@ -1240,6 +1325,34 @@ async function loadProjects(preferredId?: number) {
         currentProjectId = null;
         return;
       }
+      if (reaAccountUrl) {
+        projectSelect.innerHTML = `<option value="">No projects yet</option>`;
+        currentProjects = [];
+        if (viewer && currentProjectId !== null) {
+          loadGeneration++;
+          await viewer.disposeAllModels();
+          modelTrees.clear();
+        }
+        currentProjectId = null;
+        if (modelsList) {
+          modelsList.innerHTML = `
+            <div class="empty-state-card" id="projects-empty-state">
+              <div class="empty-title" data-i18n="projects.noProjectsTitle">${t("projects.noProjectsTitle")}</div>
+              <div data-i18n="projects.noProjectsBody">${t("projects.noProjectsBody")}</div>
+              <div class="empty-state-actions">
+                <button type="button" class="app-btn app-btn-primary" id="empty-new-project-btn" data-i18n="projects.createProject">${t("projects.createProject")}</button>
+                <button type="button" class="app-btn" id="empty-open-demo-btn" data-i18n="projects.openDemo">${t("projects.openDemo")}</button>
+              </div>
+            </div>
+          `;
+          document.getElementById("empty-new-project-btn")?.addEventListener("click", () => newProjectBtn?.click());
+          document.getElementById("empty-open-demo-btn")?.addEventListener("click", async () => {
+            await onboardingController?.openDemoProject(true);
+          });
+        }
+        onboardingController?.onProjectChanged();
+        return;
+      }
       // Auto-create default project if none exist
       const defaultProj = await createProject("Masterplan Twin Default");
       projects = [defaultProj];
@@ -1261,6 +1374,7 @@ async function loadProjects(preferredId?: number) {
       : (preferredId || projects[0].id);
     projectSelect.value = String(targetId);
     await selectProject(targetId);
+    onboardingController?.onProjectChanged();
   } catch (err) {
     console.error("Failed to load projects:", err);
     projectSelect.innerHTML = `<option value="">Could not load projects</option>`;
@@ -2543,14 +2657,52 @@ function renderModelsList(models: ModelRecord[]) {
 
   if (models.length === 0) {
     lastModelsSignature = "";
+    const demoBtn = reaAccountUrl
+      ? `<button type="button" class="app-btn" id="empty-models-demo-btn" data-i18n="projects.openDemo">${t("projects.openDemo")}</button>`
+      : "";
     modelsList.innerHTML = `
-      <div class="empty-state">
-        No models in this project yet.<br />
-        Click <strong>Upload IFC</strong> to add buildings.
+      <div class="empty-state empty-state-card" id="models-empty-state">
+        <div class="empty-title" data-i18n="projects.noModelsTitle">${t("projects.noModelsTitle")}</div>
+        <div data-i18n="projects.noModelsBody">${t("projects.noModelsBody")}</div>
+        <div class="empty-state-actions">
+          <button type="button" class="app-btn app-btn-primary" id="empty-models-upload-btn" data-i18n="projects.uploadIfc">${t("projects.uploadIfc")}</button>
+          ${demoBtn}
+        </div>
       </div>
     `;
+    document.getElementById("empty-models-upload-btn")?.addEventListener("click", () => fileInput?.click());
+    document.getElementById("empty-models-demo-btn")?.addEventListener("click", async () => {
+      await onboardingController?.openDemoProject(true);
+    });
+    const vc = document.getElementById("viewer-container");
+    if (vc) {
+      let vo = document.getElementById("viewer-empty-state");
+      if (!vo) {
+        vo = document.createElement("div");
+        vo.id = "viewer-empty-state";
+        vc.appendChild(vo);
+      }
+      const mDemoBtn = reaAccountUrl
+        ? `<button type="button" class="app-btn" id="viewer-empty-demo-btn" data-i18n="projects.openDemo">${t("projects.openDemo")}</button>`
+        : "";
+      vo.innerHTML = `
+        <div class="empty-state-card">
+          <div class="empty-title" data-i18n="projects.noModelsTitle">${t("projects.noModelsTitle")}</div>
+          <div data-i18n="projects.noModelsBody">${t("projects.noModelsBody")}</div>
+          <div class="empty-state-actions">
+            <button type="button" class="app-btn app-btn-primary" id="viewer-empty-upload-btn" data-i18n="projects.uploadIfc">${t("projects.uploadIfc")}</button>
+            ${mDemoBtn}
+          </div>
+        </div>
+      `;
+      document.getElementById("viewer-empty-upload-btn")?.addEventListener("click", () => fileInput?.click());
+      document.getElementById("viewer-empty-demo-btn")?.addEventListener("click", async () => {
+        await onboardingController?.openDemoProject(true);
+      });
+    }
     return;
   }
+  document.getElementById("viewer-empty-state")?.remove();
 
   // Periodic refreshes must not rebuild unchanged cards: rebuilding wiped values the user was typing
   // (e.g. a placement being entered) and reset visibility checkboxes.
@@ -3012,7 +3164,9 @@ async function handleFileUpload(files: FileList) {
 
       showStatusPill(`File uploaded: ${file.name}. Processing in background...`, 2000);
     } catch (err: any) {
-      alert(`Upload failed for ${file.name}: ${err.message}`);
+      const msg = err?.message || "Upload failed";
+      showStatusPill(msg, 6000);
+      alert(`Upload failed for ${file.name}: ${msg}`);
     }
   }
 
@@ -3564,9 +3718,28 @@ async function loadAndRenderIssues() {
     if (issuesTotalBadge) issuesTotalBadge.textContent = String(issues.length);
 
     if (issues.length === 0) {
-      issuesListContainer.innerHTML = `<div style="padding: 24px; text-align: center; color: #64748b;">No issues found.</div>`;
+      const demoBtn = reaAccountUrl
+        ? `<button type="button" class="app-btn" id="empty-issues-demo-btn" data-i18n="projects.openDemo">${t("projects.openDemo")}</button>`
+        : "";
+      issuesListContainer.innerHTML = `
+        <div class="empty-state-card" id="issues-empty-state">
+          <div class="empty-title" data-i18n="issues.emptyTitle">${t("issues.emptyTitle")}</div>
+          <div data-i18n="issues.emptyBody">${t("issues.emptyBody")}</div>
+          <div class="empty-state-actions">
+            <button type="button" class="app-btn app-btn-primary" id="empty-issues-new-btn" data-i18n="issues.newIssue">${t("issues.newIssue")}</button>
+            ${demoBtn}
+          </div>
+        </div>
+      `;
+      document.getElementById("empty-issues-new-btn")?.addEventListener("click", () => {
+        document.getElementById("create-issue-btn")?.click();
+      });
+      document.getElementById("empty-issues-demo-btn")?.addEventListener("click", async () => {
+        if (issuesModal) issuesModal.style.display = "none";
+        await onboardingController?.openDemoProject(true);
+      });
       if (!currentSelectedIssueId && issueDetailPanel) {
-        issueDetailPanel.innerHTML = `<div style="color: #64748b; text-align: center; margin-top: 80px;">Select an issue or click "+ New Issue from 3D" to create one.</div>`;
+        issueDetailPanel.innerHTML = `<div style="color: #64748b; text-align: center; margin-top: 80px;" data-i18n="issues.selectPrompt">${t("issues.selectPrompt")}</div>`;
       }
       return;
     }
@@ -3599,11 +3772,12 @@ async function loadAndRenderIssues() {
       const sColor = statusColors[issue.status.toLowerCase()] || "#94a3b8";
       const pColor = prioColors[issue.priority.toLowerCase()] || "#94a3b8";
       const commentCount = issue.comments?.length || 0;
+      const hasCardMarkup = isValidMarkupDocument(issue.markup_json);
 
       card.innerHTML = `
         <div style="display: flex; align-items: center; justify-content: space-between; gap: 8px;">
           <div style="font-weight: 600; font-size: 13px; color: #f8fafc; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">
-            ${escapeHtml(issue.title)}
+            ${hasCardMarkup ? '<span title="Contains 3D vector markup" style="margin-right:4px;">✏️</span>' : ""}${escapeHtml(issue.title)}
           </div>
           <span style="font-size: 10px; font-weight: 600; padding: 2px 6px; border-radius: 3px; background: rgba(255,255,255,0.06); color: ${pColor}; border: 1px solid ${pColor}44;">
             ${escapeHtml(issue.priority)}
@@ -3650,11 +3824,14 @@ async function loadAndRenderIssueDetail(issueId: number) {
 
     const hasVp = !!issue.viewpoint_data;
     const hasElements = !!(issue.linked_elements && issue.linked_elements.length > 0);
+    const hasMarkup = isValidMarkupDocument(issue.markup_json);
 
     const html = `
       <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; border-bottom: 1px solid var(--border-color); padding-bottom: 8px;">
         <div>
           <span style="font-size: 10px; text-transform: uppercase; letter-spacing: 0.5px; color: #38bdf8; font-weight: 600;">${escapeHtml(issue.topic_type)}</span>
+          ${hasMarkup ? `<span style="font-size: 10px; margin-left: 6px; padding: 1px 5px; border-radius: 3px; background: rgba(56,189,248,0.18); color: #7dd3fc; font-weight: 600;">✏️ Markup (${issue.markup_json.shapes.length})</span>` : ""}
+          ${issue.concept_version_id ? `<span style="font-size: 10px; margin-left: 6px; padding: 1px 5px; border-radius: 3px; background: rgba(168,85,247,0.18); color: #d8b4fe; font-weight: 600;">📐 Option #${issue.concept_version_id}</span>` : ""}
           <h4 style="margin: 2px 0 0 0; font-size: 14px; font-weight: 600; color: #fff;">${escapeHtml(issue.title)}</h4>
         </div>
         ${!isViewer ? `<button id="delete-issue-btn" class="app-btn" style="padding: 2px 6px; font-size: 11px; color: #f87171;" title="Delete Issue">🗑️</button>` : ""}
@@ -3697,9 +3874,9 @@ async function loadAndRenderIssueDetail(issueId: number) {
         </div>
       ` : ""}
 
-      ${hasVp || hasElements ? `
+      ${hasMarkup || hasVp || hasElements ? `
         <button id="restore-issue-vp-btn" class="app-btn app-btn-primary" style="width: 100%; padding: 6px; font-size: 12px; font-weight: 600;">
-          👁️ Restore Viewpoint & Focus
+          ${hasMarkup ? "✏️ Open Markup & Restore Viewpoint" : "👁️ Restore Viewpoint & Focus"}
         </button>
       ` : ""}
 
@@ -3722,13 +3899,15 @@ async function loadAndRenderIssueDetail(issueId: number) {
       <div style="margin-top: 4px; border-top: 1px solid var(--border-color); padding-top: 8px;">
         <label style="color: #94a3b8; font-size: 11px; font-weight: 600; display: block; margin-bottom: 6px;">Comments (${issue.comments?.length || 0}):</label>
         <div id="comments-list-container" style="display: flex; flex-direction: column; gap: 6px; max-height: 120px; overflow-y: auto; margin-bottom: 8px;">
-          ${(issue.comments || []).map(c => `
+          ${(issue.comments || []).map((c, idx) => `
             <div style="padding: 6px 8px; background: rgba(0,0,0,0.25); border-radius: 4px; border: 1px solid var(--border-color); font-size: 11px;">
               <div style="display: flex; justify-content: space-between; color: #94a3b8; font-size: 10px; margin-bottom: 2px;">
                 <span style="font-weight: 600; color: #cbd5e1;">${escapeHtml(c.author)}</span>
                 <span>${new Date(c.date).toLocaleString()}</span>
               </div>
               <div style="color: #e2e8f0; white-space: pre-wrap;">${escapeHtml(c.comment)}</div>
+              ${c.snapshot_png_base64 ? `<img src="${c.snapshot_png_base64}" style="margin-top:4px;max-height:90px;max-width:100%;border-radius:3px;border:1px solid var(--border-color);" />` : ""}
+              ${isValidMarkupDocument(c.markup_json) ? `<div style="margin-top:4px;"><button type="button" class="app-btn open-comment-markup-btn" data-comment-idx="${idx}" style="padding:2px 8px;font-size:10px;">✏️ Open Comment Markup</button></div>` : ""}
             </div>
           `).join("")}
           ${(!issue.comments || issue.comments.length === 0) ? `<span style="font-size: 11px; color: #64748b; font-style: italic;">No comments yet.</span>` : ""}
@@ -3749,17 +3928,32 @@ async function loadAndRenderIssueDetail(issueId: number) {
     const restoreBtn = document.getElementById("restore-issue-vp-btn");
     restoreBtn?.addEventListener("click", async () => {
       if (issuesModal) issuesModal.style.display = "none";
-      if (issue.viewpoint_data && viewer) {
+      if (hasMarkup && markupController) {
+        await markupController.openSavedMarkup(issue);
+      } else if (issue.viewpoint_data && viewer) {
         await viewer.applyViewpointData(issue.viewpoint_data);
       }
       if (issue.linked_elements && issue.linked_elements.length > 0 && viewer) {
         for (const elem of issue.linked_elements) {
           const mId = elem.model_id || (viewer.loadedModels.keys().next().value ?? 1);
-          await viewer.flyToElement(mId, elem.global_id);
+          if (!hasMarkup) {
+            await viewer.flyToElement(mId, elem.global_id);
+          }
           await viewer.selectElement(mId, elem.global_id);
         }
       }
-      showStatusPill("Restored viewpoint and focused element", 3000);
+      showStatusPill(hasMarkup ? "Restored viewpoint & vector markup" : "Restored viewpoint and focused element", 3000);
+    });
+
+    issueDetailPanel.querySelectorAll<HTMLButtonElement>(".open-comment-markup-btn").forEach((btn) => {
+      btn.addEventListener("click", async () => {
+        const idx = Number(btn.dataset.commentIdx);
+        const c = (issue.comments || [])[idx];
+        if (!c || !isValidMarkupDocument(c.markup_json) || !markupController) return;
+        if (issuesModal) issuesModal.style.display = "none";
+        await markupController.openVectorMarkup(`${issue.title} · ${c.author}`, c.markup_json, c.viewpoint_data);
+        showStatusPill("Restored comment markup", 3000);
+      });
     });
 
     const statusSel = document.getElementById("issue-status-select") as HTMLSelectElement;
@@ -4082,6 +4276,35 @@ async function runComparison() {
     if (compareCountRemoved) compareCountRemoved.textContent = String(diff.summary.removed);
     if (compareCountChanged) compareCountChanged.textContent = String(diff.summary.changed);
     if (compareCountUnchanged) compareCountUnchanged.textContent = String(diff.summary.unchanged);
+
+    // T-024: Embodied carbon (A1-A3) comparison per model version
+    const summaryBar = document.getElementById("compare-summary-bar");
+    if (summaryBar) {
+      let cBox = document.getElementById("compare-carbon-summary");
+      if (!cBox) {
+        cBox = document.createElement("div");
+        cBox.id = "compare-carbon-summary";
+        cBox.style.cssText = "width:100%;font-size:11.5px;color:#cbd5e1;background:rgba(15,23,42,0.55);border:1px solid #334155;border-radius:6px;padding:8px 10px;";
+        summaryBar.appendChild(cBox);
+      }
+      const c = (diff as any).carbon;
+      if (c) {
+        const cats = (c.by_category || [])
+          .map((row: any) => `${row.category}: ${Number(row.base_tonnes_co2e).toFixed(2)} → ${Number(row.target_tonnes_co2e).toFixed(2)} tCO₂e (${row.delta_tonnes_co2e >= 0 ? "+" : ""}${Number(row.delta_tonnes_co2e).toFixed(2)})`)
+          .join(" · ");
+        cBox.style.display = "block";
+        cBox.innerHTML = `
+          <div><b>🌱 Embodied Carbon (A1–A3, indicative):</b>
+            <b>${Number(c.base.total_tonnes_co2e).toFixed(2)} → ${Number(c.target.total_tonnes_co2e).toFixed(2)} tCO₂e</b>
+            (${c.delta_tonnes_co2e >= 0 ? "+" : ""}${Number(c.delta_tonnes_co2e).toFixed(2)} tCO₂e)
+          </div>
+          ${cats ? `<div style="color:#94a3b8;font-size:11px;margin-top:3px;">${cats}</div>` : ""}
+          <div style="color:#64748b;font-size:10px;margin-top:3px;">${c.honesty_notice || "A1–A3 only; not a whole-life assessment; not certified."}</div>
+        `;
+      } else {
+        cBox.style.display = "none";
+      }
+    }
 
     // Enable Actions
     if (applyCompareColorsBtn) applyCompareColorsBtn.removeAttribute("disabled");

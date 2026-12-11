@@ -5,15 +5,58 @@
  */
 
 import { getAIProviders, setupClaudeMCP, connectLocalAI, connectCloudAI, getMCPConfig } from "./api";
+import { t } from "./i18n";
 
-export function setupAIConnect() {
+/** Web version (shared server): the AI is set up for everyone by the service, so the
+ * desktop-only connector (Claude Desktop config, local Qwen, your own API key) is hidden. */
+export function applyAIConnectMode(hosted: boolean) {
+  const btn = document.getElementById("ai-connect-btn");
+  if (btn) btn.style.display = hosted ? "none" : "";
+  const badge = document.getElementById("ai-status-badge");
+  if (badge) {
+    badge.title = hosted
+      ? "AI assistant status. On the web version the AI is set up for everyone by the service."
+      : "Click to 1-Click Connect Claude Desktop (MCP) or Local Qwen";
+  }
+}
+
+function showHostedNotice() {
+  let note = document.getElementById("ai-hosted-notice");
+  if (!note) {
+    note = document.createElement("div");
+    note.id = "ai-hosted-notice";
+    note.setAttribute("role", "dialog");
+    note.setAttribute("aria-modal", "true");
+    note.setAttribute("aria-labelledby", "ai-hosted-notice-title");
+    note.style.cssText = "position:fixed;inset:0;background:rgba(15,23,42,0.6);display:flex;align-items:center;justify-content:center;z-index:9999;font-family:system-ui,-apple-system,sans-serif;";
+    note.innerHTML = `
+      <div style="background:#0f172a;border:1px solid #334155;border-radius:14px;max-width:440px;width:92vw;padding:22px;color:#f8fafc;">
+        <h3 id="ai-hosted-notice-title" style="margin:0 0 10px;font-size:17px;">AI assistant on the web version</h3>
+        <p style="margin:0 0 10px;color:#cbd5e1;line-height:1.5;font-size:14px;">The AI assistant is already set up for everyone on this server, so there is nothing to connect.</p>
+        <p style="margin:0 0 16px;color:#cbd5e1;line-height:1.5;font-size:14px;">Connecting Claude Desktop, a local Qwen model or your own API key is part of the desktop version, which runs on your own computer.</p>
+        <button type="button" id="ai-hosted-notice-close" class="app-btn app-btn-sm">Close</button>
+      </div>`;
+    document.body.appendChild(note);
+    const close = () => { note!.style.display = "none"; };
+    note.addEventListener("click", (e) => { if (e.target === note) close(); });
+    note.addEventListener("keydown", (e) => { if ((e as KeyboardEvent).key === "Escape") close(); });
+    document.getElementById("ai-hosted-notice-close")?.addEventListener("click", close);
+  }
+  note.style.display = "flex";
+  (document.getElementById("ai-hosted-notice-close") as HTMLButtonElement | null)?.focus();
+}
+
+export function setupAIConnect(isHosted: () => boolean = () => false) {
   // 1. Create or mount the 1-Click AI Connect Button
   let btn = document.getElementById("ai-connect-btn");
   if (!btn) {
     btn = document.createElement("button");
     btn.id = "ai-connect-btn";
+    btn.setAttribute("type", "button");
     btn.className = "app-btn app-btn-sm header-ai-connect-btn";
-    btn.innerHTML = `<span>🤖</span> <span>Connect AI</span>`;
+    btn.title = "Connect AI (Claude Desktop MCP / Local Qwen / Cloud)";
+    btn.setAttribute("aria-label", "Connect AI");
+    btn.innerHTML = `<span>🤖</span> <span class="ai-connect-label" data-i18n="viewer.connectAi">${t("viewer.connectAi")}</span>`;
     const badge = document.getElementById("ai-status-badge");
     if (badge && badge.parentNode) {
       btn.style.cssText = `
@@ -25,14 +68,15 @@ export function setupAIConnect() {
         align-items: center;
         gap: 4px;
         cursor: pointer;
-        margin-left: 6px;
+        white-space: nowrap;
+        flex-shrink: 0;
       `;
-      // Inject CSS rule so button hides on screens <= 1400px to prevent header overflow
+      // At narrow desktop widths (<= 1360px), shrink to an icon with tooltip so the button stays keyboard-reachable without overflowing the header
       const styleId = "ai-connect-responsive-style";
       if (!document.getElementById(styleId)) {
         const styleEl = document.createElement("style");
         styleEl.id = styleId;
-        styleEl.textContent = `@media (max-width: 1400px) { #ai-connect-btn { display: none !important; } }`;
+        styleEl.textContent = `@media (max-width: 1360px) { #ai-connect-btn .ai-connect-label { display: none; } #ai-connect-btn { padding: 5px 8px; } }`;
         document.head.appendChild(styleEl);
       }
       badge.parentNode.insertBefore(btn, badge.nextSibling);
@@ -295,6 +339,7 @@ export function setupAIConnect() {
   }
 
   function openModal() {
+    if (isHosted()) { showHostedNotice(); return; }
     if (modal) modal.style.display = "flex";
     refreshModalStatus();
   }
