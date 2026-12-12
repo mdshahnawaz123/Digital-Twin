@@ -60,6 +60,8 @@ class Settings:
     business_country: Optional[str] = None
     plan_price: Optional[str] = None                    # monthly price shown on the pricing and legal pages
     plan_price_yearly: Optional[str] = None             # yearly price (optional)
+    plan_price_firm: Optional[str] = None               # Firm plan, per user per month (sold by contact, shown when set)
+    firm_min_users: int = 3
     plan_currency: Optional[str] = None
     refund_days: Optional[int] = None
     legal_reviewed: bool = False
@@ -164,6 +166,8 @@ def load_settings() -> Settings:
         business_country=_env("BUSINESS_COUNTRY"),
         plan_price=_env("PLAN_PRICE"),
         plan_price_yearly=_env("PLAN_PRICE_YEARLY"),
+        plan_price_firm=_env("PLAN_PRICE_FIRM"),
+        firm_min_users=_int("FIRM_MIN_USERS", 3),
         plan_currency=_env("PLAN_CURRENCY"),
         refund_days=int(_env("REFUND_DAYS")) if (_env("REFUND_DAYS") or "").isdigit() and int(_env("REFUND_DAYS")) > 0 else None,
         legal_reviewed=(_env("LEGAL_REVIEWED", "false") or "").strip().lower() == "true",

@@ -176,6 +176,8 @@ STYLE += fa.CSS + """
 .shell .side .skyline{max-width:520px;margin:12px 0}.side-list{list-style:none;padding:0;margin:0 0 18px;display:grid;gap:8px}
 .side-list li{color:#d7dfe2;font-size:15px;padding-left:22px;position:relative}.side-list li::before{content:"";position:absolute;left:2px;top:8px;width:8px;height:8px;border:1.5px solid var(--plot);transform:rotate(45deg)}
 .home-kit{margin:48px 0 0}
+.lhero+.steps{margin-top:0;border-top:1px solid rgba(242,244,243,.12)}
+.doc.wide{max-width:1040px}
 @media (max-width:860px){.shell .side .skyline{display:none}}
 """
 
@@ -256,36 +258,65 @@ def _public_header(product: str) -> str:
     return _top(product, '<div class="nav-right"><a class="nav-link" href="/pricing">Pricing</a><a class="btn quiet" href="/login?next=%2F">Sign in</a></div>')
 
 
-def landing(product: str, free: int) -> str:
-    """Public front page for visitors who are not signed in."""
-    start = f'<a class="btn solid" href="/login?next=%2F">Start with {free} free credits</a>'
-    return page(f"{product}: plot feasibility and BIM review in one place", f"""
+def _mailto(email: str | None, subject: str) -> str:
+    from urllib.parse import quote
+    return f"mailto:{escape(email)}?subject={quote(subject)}" if email else "/contact"
+
+
+def _money(price: str | None, cur: str | None) -> str:
+    return f"{escape(str(price))} {escape(cur or '')}".strip() if price else ""
+
+
+def landing(product: str, free: int, s=None) -> str:
+    """Public front page: one clear job (test a plot, get a feasibility report and a Revit model), then the rest."""
+    email = getattr(s, "contact_email", None)
+    cur = getattr(s, "plan_currency", None)
+    pro = _money(getattr(s, "plan_price", None), cur)
+    firm = _money(getattr(s, "plan_price_firm", None), cur)
+    start = f'<a class="btn solid" href="/login?next=%2F">Start free with {free} credits</a>'
+    study = f'<a class="btn quiet" href="{_mailto(email, "Feasibility study request")}">Get a study done for you</a>'
+    plans_line = " · ".join(x for x in (f"Free: {free} credits" if free else "", f"Pro: {pro} a month" if pro else "",
+                                        f"Firm: {firm} per user a month" if firm else "") if x)
+    return page(f"{product}: know what a plot can hold before anyone opens Revit", f"""
 <main><div class="lhero">
 {_public_header(product)}
 <section class="hero wrap">
-<div><h1 class="big">From plot to built model, in one place.</h1>
-<p class="lede">Test what a plot can hold in REA Spacio, then review, build and hand over the BIM model in Masterplan Twin. One sign-in opens both, in your browser.</p>
-<div class="pair"><span>Feasibility and massing</span><span>Floor plans</span><span>BIM review</span><span>4D and 5D</span><span>Handover</span></div>
-<div class="actions">{start}<a class="btn quiet" href="#toolkit">See what you can do</a></div>
+<div><h1 class="big">Know what a plot can hold before anyone opens Revit.</h1>
+<p class="lede">REA Spacio tests massing options against Dubai and international rules, counts homes, parking and areas, and gives you a feasibility report and a native Revit model. In your browser, in minutes.</p>
+<div class="pair"><span>Dubai and UAE fire rules</span><span>Unit mix and parking</span><span>Feasibility in AED</span><span>IFC, DXF, Excel</span><span>Live link to Revit</span></div>
+<div class="actions">{start}{study}</div>
 <p class="note">Sign in with an account you already have. No password to create, no card needed to start.</p></div>
 <div>{_skyline()}</div>
 </section></div>
-<section class="toolkit wrap" id="toolkit"><h2>Everything from the first plot sketch to the handover pack</h2>
-<p>Two apps, one project. Start a concept in REA Spacio, send it to Masterplan Twin, and keep working on the same buildings as the design becomes a built asset.</p>
+<section class="steps"><div class="wrap"><h2>From plot to decision in three steps</h2>
+<ol><li><b>Bring the plot</b><span>Import it from GIS, KML or CAD, or draw it on the map. Setbacks and buildable area follow straight away.</span></li>
+<li><b>Compare options</b><span>Massing, floor plans, parking and landscape, with code checks and areas updating as you change the design.</span></li>
+<li><b>Hand it over</b><span>A feasibility report and drawing sheets for the client, IFC, DXF and Excel for the team, and the design built in Revit with REA for Revit.</span></li></ol></div></section>
+<section class="local wrap"><h2>Made for the people who decide early</h2>
+<div><p><strong>Developers and landowners:</strong> see the likely yield of a plot, homes, areas and parking, before you buy or brief a consultant.</p>
+<p><strong>Architects and consultants:</strong> test several options in a day and start the Revit model from the chosen one, not from a blank file.</p>
+<p><strong>Brokers:</strong> show a buyer what a plot can hold, with a clear report instead of a guess.</p></div></section>
+<section class="local wrap" id="study"><h2>Short on time? We'll run the study for you.</h2>
+<div><p>Send the plot and what you want to build. A structural and BIM engineer runs REA Spacio on it and sends you the options, the feasibility report and the Revit model.</p>
+<p>You'll get a quote and a delivery date by reply.</p>
+<div class="actions"><a class="btn solid" href="{_mailto(email, "Feasibility study request")}">Ask for a quote</a></div></div></section>
+<section class="film wrap"><h2>See it in 30 seconds</h2><p>A plot outline becomes massing, floor plans and exports, then the model is reviewed in Masterplan Twin.</p>
+<video src="/media/intro.mp4" poster="/media/intro-poster.jpg" autoplay muted loop playsinline controls preload="metadata"
+aria-label="Animation: a plot is drawn, blocks rise into 3D massing, floor plans and daylight are checked, the model is exported, then reviewed in Masterplan Twin with schedules, 4D progress and an asset record."></video></section>
+<section class="toolkit wrap" id="toolkit"><h2>Then carry the same project into delivery</h2>
+<p>Your account also opens Masterplan Twin: review the BIM model in 3D, run schedules, quantities and cost, track 4D progress and prepare the handover pack.</p>
 <div class="stage"><div class="stage-head"><h3>Concept in REA Spacio</h3><p><b>Plot</b>: test what it can hold, before anyone draws in Revit.</p></div>
 {fa.cards(fa.SPACIO)}</div>
 <div class="stage"><div class="stage-head"><h3>Delivery in Masterplan Twin</h3><p><b>Model</b>: review, build, cost and hand over the BIM model.</p></div>
 {fa.cards(fa.TWIN)}</div>
 </section>
-<section class="film wrap"><h2>Both apps in 30 seconds</h2><p>From a plot outline to massing, floor plans and exports, then BIM review, 4D progress and asset handover.</p>
-<video src="/media/intro.mp4" poster="/media/intro-poster.jpg" autoplay muted loop playsinline controls preload="metadata"
-aria-label="Animation: a plot is drawn, blocks rise into 3D massing, floor plans and daylight are checked, the model is exported, then reviewed in Masterplan Twin with schedules, 4D progress and an asset record."></video></section>
-<section class="steps"><div class="wrap"><h2>Start free, pay only when you need more</h2>
-<ol><li><b>Sign in once</b><span>Use an account you already have. The same sign-in works in both apps.</span></li>
-<li><b>Use {free} free credits</b><span>Credits are spent only on heavy work such as analyses, exports and model uploads. Viewing and editing are free.</span></li>
-<li><b>Subscribe when they run out</b><span>One subscription, monthly or yearly, covers both apps. Cancel any time from your account.</span></li></ol></div></section>
+<section class="local wrap"><h2>Plans</h2>
+<div><p>{plans_line or "Start free, subscribe when you need more."}</p>
+<p>One subscription covers REA Spacio and Masterplan Twin. Cancel any time from your account.</p>
+<div class="actions"><a class="btn quiet" href="/pricing">See plans and what uses a credit</a></div></div></section>
 <section class="local wrap"><h2>Your projects stay where you choose.</h2>
 <div><p>Save a project in your account to open it anywhere, or keep it only in this browser or in a folder on your computer. Projects kept locally never reach our servers.</p>
+<p>Figures are concept-stage estimates to guide early decisions. Confirm them with the authority and your consultants before submission.</p>
 <p>Payments are handled by Paddle. We never see your card details or your password.</p></div></section>
 </main>
 {_footer(product, '<a href="/login?next=%2F">Sign in</a>')}""")
@@ -485,13 +516,14 @@ def message(title: str, text: str, link: tuple[str, str] | None = None, product:
 
 
 def pricing_page(s) -> str:
-    """Public pricing page for Paddle domain approval and visitor clarity."""
-    if s.plan_price and s.plan_currency:
-        price_html = f'<div class="price-tag">{escape(s.plan_price)} {escape(s.plan_currency)}</div><div class="price-sub">per month · covers both apps · cancel any time</div>'
+    """Public pricing page: Free, Pro (monthly or yearly) and Firm (by contact), then what uses a credit."""
+    cur = s.plan_currency
+    if s.plan_price and cur:
+        price_html = f'<div class="price-tag">{escape(s.plan_price)} {escape(cur)}</div><div class="price-sub">per month · covers both apps · cancel any time</div>'
     else:
         price_html = f'<div class="price-tag">{_val(None, "monthly price and currency")}</div><div class="price-sub">One plan covers both apps · cancel any time</div>'
-    yearly_card = ""
-    if s.plan_price_yearly and s.plan_currency:
+    yearly = ""
+    if s.plan_price_yearly and cur:
         saving = ""
         try:
             m, y = float(s.plan_price), float(s.plan_price_yearly)
@@ -499,46 +531,56 @@ def pricing_page(s) -> str:
                 saving = f" · {round(12 - y / m, 1):g} months free compared with monthly"
         except (TypeError, ValueError):
             pass
-        yearly_card = f"""
+        yearly = (f'<p class="price-sub"><strong>Pro yearly:</strong> {escape(s.plan_price_yearly)} {escape(cur)} per year{saving}</p>'
+                  '<a class="btn quiet" href="/login?next=%2Fbilling%2Fsubscribe%3Fplan%3Dyearly">Sign in to subscribe yearly</a>')
+    firm_card = ""
+    if s.plan_price_firm and cur:
+        firm_card = f"""
   <div class="plan-card">
-    <h2>Yearly Subscription</h2>
-    <div class="price-tag">{escape(s.plan_price_yearly)} {escape(s.plan_currency)}</div><div class="price-sub">per year · covers both apps{saving}</div>
+    <h2>Firm</h2>
+    <div class="price-tag">{escape(s.plan_price_firm)} {escape(cur)}</div><div class="price-sub">per user per month · {s.firm_min_users} users or more</div>
     <ul>
-      <li>Everything in the monthly plan, billed once a year</li>
-      <li>Cancel any time; keep access until the paid year ends</li>
+      <li>Everything in Pro for each person in your team</li>
+      <li>One invoice for the firm, users added or removed as the team changes</li>
+      <li>Help setting up your first projects and REA for Revit</li>
     </ul>
-    <a class="btn solid" href="/login?next=%2Fbilling%2Fsubscribe%3Fplan%3Dyearly">Sign in to subscribe</a>
+    <a class="btn quiet" href="{_mailto(s.contact_email, "Firm plan")}">Talk to us</a>
   </div>"""
-
     return page(f"Pricing — {s.product_name}", f"""
 {_public_header(s.product_name)}
-<main class="wrap doc">
-<h1>Simple pricing for both apps</h1>
-<p class="lede">One account and one plan cover both <strong>REA Spacio</strong> (plot feasibility, massing and floor plans) and <strong>Masterplan Twin</strong> (3D BIM review, quantities, 4D progress and handover).</p>
+<main class="wrap doc wide">
+<h1>Pricing</h1>
+<p class="lede">Start free. One plan covers both <strong>REA Spacio</strong> (plot feasibility, massing, floor plans and the Revit link) and <strong>Masterplan Twin</strong> (3D BIM review, quantities, 4D progress and handover).</p>
 
 <div class="plan-grid">
   <div class="plan-card">
-    <h2>Starter (Free credits)</h2>
+    <h2>Free</h2>
     <div class="price-tag">{s.free_credits} free credits</div>
     <div class="price-sub">Included on every new account · no card required</div>
     <ul>
       <li>Full access to REA Spacio and Masterplan Twin in the browser</li>
       <li>Viewing, editing, saving and in-browser renders are always free</li>
-      <li>Spend 1 credit only when running heavy analyses, exports or IFC uploads</li>
+      <li>1 credit only for heavy analyses, exports and IFC uploads</li>
     </ul>
     <a class="btn quiet" href="/login?next=%2F">Start with {s.free_credits} free credits</a>
   </div>
   <div class="plan-card featured">
-    <h2>Monthly Subscription</h2>
+    <h2>Pro</h2>
     {price_html}
     <ul>
-      <li>Unlimited heavy actions across both REA Spacio and Masterplan Twin</li>
-      <li>Cloud project storage linked to your account (plus local browser/folder save)</li>
-      <li>Cancel any time from your account billing portal; keep access until the period ends</li>
+      <li>Unlimited heavy actions in REA Spacio and Masterplan Twin</li>
+      <li>Feasibility reports, drawing sheets, IFC, DXF and Excel exports</li>
+      <li>Live link to Revit with REA for Revit</li>
+      <li>Cancel any time from your account; keep access until the period ends</li>
     </ul>
-    <a class="btn solid" href="/login?next=%2Fbilling%2Fsubscribe">Sign in to subscribe</a>
-  </div>{yearly_card}
+    <a class="btn solid" href="/login?next=%2Fbilling%2Fsubscribe">Sign in to subscribe monthly</a>
+    {yearly}
+  </div>{firm_card}
 </div>
+
+<div class="contact-card"><h2 style="margin:0 0 8px;padding:0;border:0">Feasibility study, done for you</h2>
+<p>Send the plot and what you want to build. A structural and BIM engineer runs the study and sends you the options, the feasibility report and the Revit model. You'll get a quote and a delivery date by reply.</p>
+<a class="btn quiet" href="{_mailto(s.contact_email, "Feasibility study request")}">Ask for a quote</a></div>
 
 <h2>What uses a credit (heavy actions only)</h2>
 <p>Opening projects, navigating 3D models, editing layouts, reviewing issues, saving projects and running in-browser renders do <strong>not</strong> use credits. Only the server-side heavy actions below spend 1 credit each (or 0 credits on an active subscription):</p>

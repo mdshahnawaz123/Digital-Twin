@@ -3,7 +3,8 @@
 # then restart the account service.  Run on the server:  sudo bash /tmp/set-secret.sh GOOGLE
 # Names: GOOGLE, MICROSOFT, FACEBOOK, GITHUB (asks for client id + secret), PADDLE (asks for API key,
 # webhook secret, client-side token, monthly and yearly price ids and environment) or BUSINESS (the details shown on the pricing,
-# terms, refund, privacy and contact pages: business name, country, support email, prices, currency, refund days).
+# terms, refund, privacy and contact pages: business name, country, support email, prices, currency, refund days)
+# or PRICES (only the Pro monthly, Pro yearly and Firm per-user prices shown on the site).
 set -euo pipefail
 ENVF=/opt/rea/masterplan_twin/platform/deploy/.env
 [ -f "$ENVF" ] || { echo "No .env at $ENVF"; exit 1; }
@@ -54,7 +55,13 @@ case "${1:-}" in
     printf %s "$n" | setv BUSINESS_NAME; printf %s "$c" | setv BUSINESS_COUNTRY; printf %s "$e" | setv CONTACT_EMAIL
     printf %s "$pm" | setv PLAN_PRICE; printf %s "$py" | setv PLAN_PRICE_YEARLY; printf %s "$cur" | setv PLAN_CURRENCY
     printf %s "$rd" | setv REFUND_DAYS ;;
-  *) echo "Usage: sudo bash set-secret.sh GOOGLE|MICROSOFT|FACEBOOK|GITHUB|PADDLE|BUSINESS"; exit 1 ;;
+  PRICES)
+    # prices shown on the site; the Paddle prices themselves are changed in the Paddle dashboard
+    pm=$(ask "Pro monthly price (number, e.g. 39)" 0)
+    read -r -p "Pro yearly price (number, e.g. 390, or Enter for none): " py; py="$(printf %s "$py" | tr -d '\r ')"
+    read -r -p "Firm price per user per month (number, e.g. 99, or Enter to hide the Firm plan): " pf; pf="$(printf %s "$pf" | tr -d '\r ')"
+    printf %s "$pm" | setv PLAN_PRICE; printf %s "$py" | setv PLAN_PRICE_YEARLY; printf %s "$pf" | setv PLAN_PRICE_FIRM ;;
+  *) echo "Usage: sudo bash set-secret.sh GOOGLE|MICROSOFT|FACEBOOK|GITHUB|PADDLE|BUSINESS|PRICES"; exit 1 ;;
 esac
 chmod 600 "$ENVF"
 cd "$(dirname "$ENVF")" && docker compose -f docker-compose.small.yml up -d --force-recreate account >/dev/null 2>&1

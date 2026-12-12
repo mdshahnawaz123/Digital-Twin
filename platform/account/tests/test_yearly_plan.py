@@ -46,7 +46,7 @@ def test_pricing_and_terms_show_both_plans(make_client):
     with make_client(business_name="BIM Digital Design", business_country="India", contact_email="help@sample-firm.example",
                      plan_price="10", plan_price_yearly="100", plan_currency="USD", refund_days=15) as c:
         pricing = c.get("/pricing").text
-        assert "10 USD" in pricing and "100 USD" in pricing and "Yearly Subscription" in pricing
+        assert "10 USD" in pricing and "100 USD" in pricing and "Pro yearly" in pricing
         assert "2 months free compared with monthly" in pricing
         terms = c.get("/terms").text
         assert "10 USD per month" in terms and "100 USD per year" in terms and "BIM Digital Design" in terms and "India" in terms
@@ -56,7 +56,7 @@ def test_pricing_and_terms_show_both_plans(make_client):
 def test_pricing_without_yearly_has_one_paid_card(make_client):
     with make_client(plan_price="10", plan_currency="USD") as c:
         pricing = c.get("/pricing").text
-        assert "Yearly Subscription" not in pricing and "10 USD" in pricing
+        assert "Pro yearly" not in pricing and "10 USD" in pricing
         assert "per year" not in c.get("/terms").text
 
 
