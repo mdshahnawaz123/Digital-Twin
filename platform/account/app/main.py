@@ -15,13 +15,14 @@ import os
 import re
 from contextlib import asynccontextmanager
 from datetime import timedelta
+from html import escape
 from pathlib import Path
 from typing import Optional
 from urllib.parse import quote, urlencode, urlsplit
 
 import httpx
 from fastapi import Depends, FastAPI, Form, Header, HTTPException, Request
-from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, RedirectResponse
+from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, PlainTextResponse, RedirectResponse, Response
 from pydantic import BaseModel, Field
 from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session as DB
@@ -130,6 +131,12 @@ def create_app(settings: Optional[Settings] = None, http: Optional[httpx.AsyncCl
             raise HTTPException(403, "Cross-site request refused.")
         if req.headers.get("sec-fetch-site") == "cross-site":
             raise HTTPException(403, "Cross-site request refused.")
+
+    def public_host(internal: str) -> dict:
+        """The Host header of the app at this internal address (http://spacio:8080 -> spacio.example.com).
+        REA Spacio answers only to its public name, so without it the deletion of cloud projects is refused."""
+        name = (urlsplit(internal).hostname or "").split(".")[0]
+        return next(({"Host": urlsplit(o).netloc} for o in s.app_origins if (urlsplit(o).hostname or "").split(".")[0] == name), {})
 
     def apps_list() -> list[tuple[str, str]]:
         names = {"spacio": "REA Spacio", "twin": "Masterplan Twin"}
@@ -304,14 +311,17 @@ def create_app(settings: Optional[Settings] = None, http: Optional[httpx.AsyncCl
         failed = []
         for base in s.app_internal_urls:
             try:
-                r = await request.app.state.http.post(f"{base}/internal/delete-user", json={"user_id": user.id}, headers={"X-Service-Key": s.service_key}, timeout=20)
+                r = await request.app.state.http.post(f"{base}/internal/delete-user", json={"user_id": user.id},
+                                                      headers={"X-Service-Key": s.service_key, **public_host(base)}, timeout=20)
                 if r.status_code != 200:
                     failed.append(base)
             except httpx.HTTPError:
                 failed.append(base)
         audit(db, "account_deleted", user.id, apps_failed=failed)
         db.commit()
-        resp = HTMLResponse(pages.message("Account deleted", "Your sign-in details were removed. " + ("Your cloud projects could not all be deleted just now. Write to us and we will finish it." if failed else "Your cloud projects were deleted too.")))
+        resp = HTMLResponse(pages.message("Account deleted", "Your sign-in details and your cloud projects were removed." if not failed else
+                                          "Your sign-in details were removed, but some cloud projects could not be deleted just now. Contact us and we will remove them.",
+                                          ("Contact", "/contact") if failed else ("Front page", "/")))
         resp.delete_cookie(SESSION_COOKIE, path="/", domain=s.cookie_domain)
         return resp
 
@@ -350,7 +360,7 @@ def create_app(settings: Optional[Settings] = None, http: Optional[httpx.AsyncCl
         try:
             url = await billing.checkout_url(request.app.state.http, s, db, user, plan)
         except billing.BillingError as e:
-            return HTMLResponse(pages.message("Payments not available", str(e), ("Back", "/")), status_code=503)
+            return HTMLResponse(pages.message("Payments not available", f"{e} Nothing was charged. Contact us and we will help you subscribe.", ("Contact", "/contact")), status_code=503)
         audit(db, "checkout_started", user.id, plan=plan)
         db.commit()
         return RedirectResponse(url, 303)
@@ -417,7 +427,7 @@ def create_app(settings: Optional[Settings] = None, http: Optional[httpx.AsyncCl
         out = {**r, **status(user, s)}
         if not r["allowed"]:
             out["message"] = f"Your {s.free_credits} free credits are used up. Subscribe to keep using REA Spacio and Masterplan Twin."
-            out["subscribe_url"] = f"{s.base_url}/billing/subscribe"
+            out["subscribe_url"] = f"{s.base_url}/pricing"          # shows the price and both periods before Paddle opens
             return JSONResponse(out, status_code=402)
         return out
 
@@ -479,13 +489,27 @@ def create_app(settings: Optional[Settings] = None, http: Optional[httpx.AsyncCl
 
     # ------------------------------------------------------------------ the front page's intro video (fixed list, no paths from the request)
     MEDIA_DIR = Path(__file__).parent / "static"
-    MEDIA = {"intro.mp4": "video/mp4", "intro-poster.jpg": "image/jpeg"}
+    MEDIA = {"intro.mp4": "video/mp4", "intro-poster.jpg": "image/jpeg", "site/icon.svg": "image/svg+xml", "site/og.jpg": "image/jpeg",
+             "site/sample-report.pdf": "application/pdf",       # made by REA Spacio from its sample project (tests/browser/capture_pictures.js)
+             **{f"site/{n}.webp": "image/webp" for n in ("money", "money-phone", "client-phone", "floor-plan", *(f"report-{i}" for i in range(1, 7)))}}
 
     @app.get("/media/{name}")
     def media(name: str):
-        if name not in MEDIA:
+        key = name if name in MEDIA else f"site/{name}"
+        if key not in MEDIA:
             raise HTTPException(404, "Not found.")
-        return FileResponse(MEDIA_DIR / name, media_type=MEDIA[name])
+        return FileResponse(MEDIA_DIR / key, media_type=MEDIA[key])
+
+    # ------------------------------------------------------------------ search engines
+    # /login is not blocked here: it carries "noindex", which a crawler must be able to read.
+    @app.get("/robots.txt", response_class=PlainTextResponse)
+    def robots():
+        return "User-agent: *\n" + "".join(f"Disallow: {p}\n" for p in ("/admin/", "/api/", "/auth/", "/billing/", "/internal/")) + f"\nSitemap: {s.base_url}/sitemap.xml\n"
+
+    @app.get("/sitemap.xml")
+    def sitemap():
+        urls = "".join(f"<url><loc>{escape(s.base_url + p)}</loc></url>" for p in ("/", "/pricing", "/sample-report", "/revit", "/contact", "/terms", "/privacy", "/refund-policy"))
+        return Response(f'<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">{urls}</urlset>', media_type="application/xml")
 
     # ------------------------------------------------------------------ REA for Revit: installer and update list
     # REA_REVIT_DOWNLOADS lets tests use a temporary folder (never the real installer files)
@@ -516,8 +540,18 @@ def create_app(settings: Optional[Settings] = None, http: Optional[httpx.AsyncCl
 
     # ------------------------------------------------------------------ public legal, pricing & contact pages
     @app.get("/pricing", response_class=HTMLResponse)
-    def pricing_view():
-        return pages.pricing_page(s)
+    def pricing_view(request: Request, db: DB = Depends(get_db)):
+        found = signed_in(request, db)
+        return pages.pricing_page(s, status(found[1], s) if found else None)
+
+    @app.get("/subscribe")
+    def subscribe_short():
+        """The address REA Spacio opens when it sees, before a render, that the credits are used up."""
+        return RedirectResponse("/pricing", 303)
+
+    @app.get("/sample-report", response_class=HTMLResponse)
+    def sample_report_view():
+        return pages.sample_report_page(s)
 
     @app.get("/terms", response_class=HTMLResponse)
     def terms_view():

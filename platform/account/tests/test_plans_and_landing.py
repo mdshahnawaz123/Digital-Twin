@@ -27,11 +27,12 @@ def test_firm_min_users_is_configurable(make_client):
 def test_landing_leads_with_one_job_and_offers_a_study(make_client):
     with make_client(plan_price="39", plan_price_firm="99", plan_currency="USD", contact_email="help@sample-firm.example") as c:
         t = c.get("/").text
-        assert "Know what a plot can hold before anyone opens Revit." in t
+        assert "Know what a Dubai plot is worth and what fits on it." in t
         assert "Start free with 500 credits" in t
         assert "Get a study done for you" in t and "mailto:help@sample-firm.example?subject=Feasibility%20study%20request" in t
-        assert "Pro: 39 USD a month" in t and "Firm: 99 USD per user a month" in t
-        assert "concept-stage estimates" in t  # honest about what the figures are
+        assert "39 USD a month" in t and "99 USD per user a month" in t and "For 3 users or more" in t
+        assert "A licensed consultant must confirm" in t and "Sample project, sample figures" in t  # honest about what the figures are
+        assert "/login?next=https%3A%2F%2Fspacio.example.com%2F" in t     # straight to the sample project after sign-up
         assert 'href="/pricing"' in t.split("</header>")[0]
 
 

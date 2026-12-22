@@ -38,7 +38,7 @@ def test_out_of_credits_then_subscribe(make_client, fake):
         _, tok = sign_in(c, fake)
         assert [use(c, tok).status_code for _ in range(2)] == [200, 200]
         r = use(c, tok)
-        assert r.status_code == 402 and r.json()["subscribe_url"] == ACCOUNT + "/billing/subscribe" and "Subscribe" in r.json()["message"]
+        assert r.status_code == 402 and r.json()["subscribe_url"] == ACCOUNT + "/pricing" and "Subscribe" in r.json()["message"]
         # subscribe: the page sends the browser to Paddle's checkout
         r = c.get("/billing/subscribe", follow_redirects=False)
         assert r.status_code == 303 and r.headers["location"] == fake.paddle_checkout

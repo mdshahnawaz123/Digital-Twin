@@ -169,4 +169,4 @@ def test_intro_media_served_from_a_fixed_list(client):
     assert client.get("/media/intro-poster.jpg").headers["content-type"] == "image/jpeg"
     for bad in ("../main.py", "..%2Fmain.py", "main.py", "intro.MP4"):
         assert client.get("/media/" + bad).status_code == 404
-    assert 'src="/media/intro.mp4"' in client.get("/").text
+    assert "/media/intro.mp4" not in client.get("/").text     # 2 MB: only behind a link on the signed-in home page

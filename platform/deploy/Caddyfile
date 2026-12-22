@@ -25,6 +25,7 @@ account.{$DOMAIN} {
 	request_body {
 		max_size 1MB
 	}
+	encode zstd gzip
 	reverse_proxy account:8080
 }
 spacio.{$DOMAIN} {
@@ -32,7 +33,7 @@ spacio.{$DOMAIN} {
 	request_body {
 		max_size 9MB
 	}
-	encode gzip
+	encode zstd gzip
 	reverse_proxy spacio:8080
 }
 twin.{$DOMAIN} {
