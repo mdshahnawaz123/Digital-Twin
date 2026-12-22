@@ -1,16 +1,44 @@
 # The main address opens the shared home page: one sign-in, both apps.
+{
+	servers {
+		timeouts {
+			read_header 10s
+			read_body 1h
+			idle 2m
+		}
+	}
+}
+(common) {
+	header {
+		>Strict-Transport-Security "max-age=31536000"
+		-Server
+	}
+	# the apps call each other inside the server; these addresses are never for the outside
+	@internal path /internal/*
+	respond @internal 404
+}
 {$DOMAIN} {
 	redir https://account.{$DOMAIN}/ 302
 }
 account.{$DOMAIN} {
+	import common
+	request_body {
+		max_size 1MB
+	}
 	reverse_proxy account:8080
 }
 spacio.{$DOMAIN} {
+	import common
+	request_body {
+		max_size 9MB
+	}
+	encode gzip
 	reverse_proxy spacio:8080
 }
 twin.{$DOMAIN} {
-	reverse_proxy twin:8000
+	import common
 	request_body {
 		max_size 2GB
 	}
+	reverse_proxy twin:8000
 }

@@ -8,7 +8,8 @@
 #
 # What a backup holds (in /opt/rea/backups/<date>/):
 #   - every SQLite database of each service, copied with SQLite's online backup (safe while the apps run): accounts,
-#     credits and subscriptions; REA Spacio cloud projects; Masterplan Twin projects, issues and their records;
+#     credits and subscriptions; Masterplan Twin projects, issues and their records;
+#   - REA Spacio cloud projects and shared reports (files), without their earlier versions;
 #   - on Sundays, also the full data folders (uploaded IFC models, converted models, documents).
 # Kept: 14 daily database backups and the last 2 full ones. Backups stay on this server: copy them off it now and then
 # (see README.md) so a lost server does not lose them too.
@@ -29,6 +30,11 @@ import pathlib, sqlite3, shutil
 root = pathlib.Path("/data"); out = root / ".backup"
 shutil.rmtree(out, ignore_errors=True); out.mkdir()
 n = 0
+# REA Spacio keeps projects and shared reports as files, not in a database
+for name in ("users", "shares"):
+    if (root / name).is_dir():
+        shutil.copytree(root / name, out / name, ignore=shutil.ignore_patterns("*.tmp", "history"), ignore_dangling_symlinks=True)
+        print(f"{name}: {sum(1 for f in (out / name).rglob('*') if f.is_file())} file(s) copied")
 for p in list(root.rglob("*.db")) + list(root.rglob("*.sqlite")):
     if out in p.parents:
         continue

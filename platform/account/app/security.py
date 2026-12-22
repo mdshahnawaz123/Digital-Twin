@@ -37,6 +37,9 @@ class RateLimiter:
             return True
         t = time.monotonic()
         with self.lock:
+            if len(self.hits) > 10000:        # forget addresses that have been quiet for a minute
+                for k in [k for k, v in self.hits.items() if not v or t - v[-1] > 60]:
+                    del self.hits[k]
             q = self.hits[key]
             while q and t - q[0] > 60:
                 q.popleft()

@@ -46,7 +46,7 @@ def verify_signature(header: Optional[str], raw: bytes, secret: str, tolerance_s
     if abs((now or time.time()) - int(ts)) > tolerance_s:
         return False
     expected = hmac.new(secret.encode("utf-8"), ts.encode("ascii") + b":" + raw, hashlib.sha256).hexdigest()
-    return any(hmac.compare_digest(expected, s) for s in sigs)
+    return any(hmac.compare_digest(expected.encode("ascii"), s.encode("utf-8", "replace")) for s in sigs)
 
 
 def _headers(s: Settings) -> dict:
@@ -145,6 +145,8 @@ def handle_event(db: DB, event: dict) -> str:
         last = aware(user.sub_event_at)
         if occurred and last and occurred < last:
             return "stale"
+        if user.sub_id and data.get("id") and data["id"] != user.sub_id and data.get("status") in ("canceled", "past_due", "paused") and user.sub_status in ("active", "trialing"):
+            return "ignored: another subscription ended"        # an old one, while the current one is running
         user.sub_id = data.get("id") or user.sub_id
         user.sub_status = data.get("status") or user.sub_status
         period = data.get("current_billing_period") or {}

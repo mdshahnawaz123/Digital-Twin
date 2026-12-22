@@ -36,6 +36,7 @@ SESSION_COOKIE, DEVICE_COOKIE, BIND_COOKIE = "rea_session", "rea_device", "rea_l
 APP_RE = re.compile(r"^[a-z]{2,20}$")
 ACTION_RE = re.compile(r"^[A-Za-z0-9_.\- ]{1,120}$")
 REQUEST_RE = re.compile(r"^[A-Za-z0-9_\-]{8,64}$")
+MAX_BODY = 1024 * 1024       # sign-in forms, app calls and Paddle events are all far smaller
 
 
 class SessionIn(BaseModel):
@@ -141,6 +142,11 @@ def create_app(settings: Optional[Settings] = None, http: Optional[httpx.AsyncCl
 
     @app.middleware("http")
     async def guard(req: Request, call_next):
+        size = req.headers.get("content-length") or "0"
+        if not size.isdigit() or int(size) > MAX_BODY:
+            return JSONResponse({"detail": "Request is too large."}, status_code=413, headers={"Connection": "close"})
+        if len(req.headers.get("range") or "") > 100:
+            return JSONResponse({"detail": "Bad range."}, status_code=416)
         if not req.url.path.startswith(("/internal/", "/media/", "/downloads/")) and not limiter.allow(f"{ip_of(req)}:{req.url.path.split('/')[1]}"):
             return JSONResponse({"detail": "Too many requests. Try again in a minute."}, status_code=429)
         resp = await call_next(req)
@@ -305,7 +311,7 @@ def create_app(settings: Optional[Settings] = None, http: Optional[httpx.AsyncCl
                 failed.append(base)
         audit(db, "account_deleted", user.id, apps_failed=failed)
         db.commit()
-        resp = HTMLResponse(pages.message("Account deleted", "Your sign-in details were removed. Cloud projects in the apps are deleted with the account."))
+        resp = HTMLResponse(pages.message("Account deleted", "Your sign-in details were removed. " + ("Your cloud projects could not all be deleted just now. Write to us and we will finish it." if failed else "Your cloud projects were deleted too.")))
         resp.delete_cookie(SESSION_COOKIE, path="/", domain=s.cookie_domain)
         return resp
 
@@ -375,7 +381,11 @@ def create_app(settings: Optional[Settings] = None, http: Optional[httpx.AsyncCl
 
     @app.post("/webhooks/paddle")
     async def paddle_webhook(request: Request, db: DB = Depends(get_db)):
-        raw = await request.body()
+        raw = b""
+        async for part in request.stream():       # nothing large is held before the signature is checked
+            raw += part
+            if len(raw) > MAX_BODY:
+                raise HTTPException(413, "Request is too large.")
         if not billing.verify_signature(request.headers.get("paddle-signature"), raw, s.paddle_webhook_secret or "", s.paddle_tolerance_s):
             raise HTTPException(401, "Bad signature.")
         try:

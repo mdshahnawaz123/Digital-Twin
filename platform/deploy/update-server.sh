@@ -37,6 +37,12 @@ if ! docker compose -f docker-compose.small.yml up -d "${SERVICES[@]}"; then
   clear_leftovers
   docker compose -f docker-compose.small.yml up -d --force-recreate "${SERVICES[@]}"
 fi
+# The web server reads its settings only when it starts. Check the new ones first: with a mistake in them the old ones keep running.
+if docker compose -f docker-compose.small.yml run --rm --no-deps -T caddy caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile >/tmp/caddy-check.log 2>&1; then
+  docker compose -f docker-compose.small.yml up -d --no-deps --force-recreate caddy
+else
+  echo "The new Caddyfile has a mistake, so the running web server was left as it is:"; tail -5 /tmp/caddy-check.log
+fi
 sleep 8
 docker compose -f docker-compose.small.yml ps
 if [[ " ${SERVICES[*]} " == *" account "* ]]; then

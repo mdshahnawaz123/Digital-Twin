@@ -37,7 +37,7 @@ services:
       SPACIO_DATA_DIR: /data
       PORT: "8080"
     volumes: ["spacio_data:/data"]
-    mem_limit: 192m
+    mem_limit: 256m
     restart: unless-stopped
 
   twin:

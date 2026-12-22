@@ -96,7 +96,7 @@ async def profile(http: httpx.AsyncClient, spec: ProviderSpec, access_token: str
     if n == "facebook":
         r = await http.get("https://graph.facebook.com/v19.0/me", params={"fields": "id,name,email"}, headers=h, timeout=15)
         j = _ok(r, spec)
-        return Profile(n, str(j["id"]), j.get("email"), bool(j.get("email")), j.get("name"))
+        return Profile(n, str(j["id"]), j.get("email"), False, j.get("name"))   # Facebook does not say whether the address was confirmed
     if n == "github":
         r = await http.get("https://api.github.com/user", headers=h, timeout=15)
         j = _ok(r, spec)

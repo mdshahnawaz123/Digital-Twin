@@ -98,3 +98,25 @@ def test_admin(client, fake):
     assert client.post(f"/admin/users/{uid}/credits", json={"delta": 1, "note": "x y z"}, headers={"Origin": "https://evil.net"}).status_code == 403
     assert client.post(f"/admin/users/{uid}/disabled", json={"disabled": True}, headers={"Origin": ACCOUNT}).json()["disabled"]
     assert internal(client, "/internal/session", {"token": utok}).status_code == 401
+
+
+def test_large_requests_are_refused_before_they_are_held(client):
+    big = b"x" * (1024 * 1024 + 1)
+    assert client.post("/webhooks/paddle", content=big).status_code == 413
+    assert client.post("/webhooks/paddle", content=(big[:300000] for _ in range(5))).status_code == 413, "also without a stated length"
+    assert client.post("/internal/session", content=big).status_code == 413
+    assert client.get("/", headers={"Range": "bytes=" + "0-1," * 100}).status_code == 416
+
+
+def test_odd_signature_is_refused_and_an_old_subscription_cannot_end_the_current_one(client, fake):
+    _, tok = sign_in(client, fake)
+    uid = internal(client, "/internal/session", {"token": tok}).json()["user"]["id"]
+    raw, h = signed(ev("transaction.completed", {"id": "txn_1"}))
+    assert client.post("/webhooks/paddle", content=raw, headers={"paddle-signature": (next(v for k, v in h.items() if k.lower() == "paddle-signature") + "é").encode("latin-1")}).status_code == 401
+
+    def send(etype, sub, st, at):
+        raw, h = signed(ev(etype, {"id": sub, "status": st, "customer_id": "ctm_t", "custom_data": {"user_id": uid}}, at))
+        return client.post("/webhooks/paddle", content=raw, headers=h).json()["result"]
+    assert send("subscription.created", "sub_new", "active", "2099-01-01T00:00:00Z") == "subscription active"
+    assert send("subscription.canceled", "sub_old", "canceled", "2099-01-02T00:00:00Z").startswith("ignored")
+    assert internal(client, "/internal/session", {"token": tok}).json()["subscription"]["active"]
