@@ -30,7 +30,7 @@ def test_every_picture_exists_is_small_and_is_described(make_client):
                 assert re.search(r'alt="[^"]{20,}"', tag) and 'width="' in tag and 'height="' in tag, tag
             for name in set(re.findall(r'/media/([a-z0-9.\-]+)', t)):
                 r = c.get("/media/" + name)
-                assert r.status_code == 200 and len(r.content) < 260_000, name
+                assert r.status_code == 200 and len(r.content) < (700_000 if name.endswith(".pdf") else 260_000), name      # the PDF is a download, not part of the page
         assert c.get("/media/sample-report.pdf").content[:5] == b"%PDF-"
         assert c.get("/media/site").status_code == 404 and c.get("/media/og.png").status_code == 404
     first_view = sum((SITE / n).stat().st_size for n in ("money.webp",))
@@ -39,7 +39,7 @@ def test_every_picture_exists_is_small_and_is_described(make_client):
 
 def test_sample_report_is_labelled(client):
     t = client.get("/sample-report").text
-    assert "The plot is invented" in t and "placeholder values" in t and "licensed consultant must confirm" in t
+    assert "The plot and the prices are invented" in t and "licensed consultant must confirm" in t
     assert t.count("/media/report-") == 12       # six pages, each a picture and a link to it
 
 
