@@ -179,6 +179,35 @@ STYLE += fa.CSS + """
 .lhero+.steps{margin-top:0;border-top:1px solid rgba(242,244,243,.12)}
 .doc.wide{max-width:1040px}
 @media (max-width:860px){.shell .side .skyline{display:none}}
+/* public front page: the app's own pictures. The plot line (saffron) marks one picture only, the hero. */
+.sell{grid-template-columns:minmax(0,.82fr) minmax(0,1.18fr);gap:48px}.sell h1.big{font-size:clamp(38px,4.7vw,62px);max-width:13ch;text-wrap:balance}
+.shot{margin:0}.shot img{display:block;width:100%;height:auto;background:var(--sheet);border:1px solid var(--line);border-radius:3px}
+.shot figcaption,.phone figcaption{font-size:14px;color:var(--muted);margin-top:10px}
+.plotline img{border:3px solid var(--plot)}.lhero .shot figcaption{color:#b8c4c9}
+.proof{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.4fr);gap:56px;align-items:center;padding:88px 0 0}
+.proof.flip{grid-template-columns:minmax(0,1.4fr) minmax(0,.8fr)}.proof.flip>div{order:2}
+.proof h2,.client h2,.limits h2,.plans h2{font:600 clamp(26px,3vw,36px)/1.12 var(--display);letter-spacing:-.02em;margin:0 0 14px;text-wrap:balance}
+.proof p,.limits p,.plans p{color:var(--muted);margin:0 0 14px;max-width:62ch}
+.client{background:var(--survey-soft);margin-top:88px}.client>.wrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,.9fr);gap:56px;align-items:center;padding:0}
+.client p{margin:0 0 14px;max-width:52ch}.client .actions{margin-top:24px}.client>.wrap>div{padding:64px 0}
+.phone{margin:0;padding:48px 0 32px;justify-self:center;width:min(300px,78vw)}.phone img{display:block;width:100%;height:auto;border:9px solid var(--ink);border-radius:30px}.phone figcaption{text-align:center;color:var(--ink)}
+.limits{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:56px;border-top:3px solid var(--plot);padding:32px 0 0}.limits h2{margin:0}.limits strong,.local strong{color:var(--ink)}
+.plans{padding:88px 0 0}.plans ul{list-style:none;margin:0 0 20px;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));border-top:1.5px solid var(--ink)}
+.plans li{padding:18px 24px 20px 0}.plans li+li{border-left:1px solid var(--line);padding-left:24px}.plans li b,.plans li strong,.plans li span{display:block}
+.plans li strong{font:600 24px/1.2 var(--display);letter-spacing:-.02em;margin:4px 0 8px}.plans li span{color:var(--muted);font-size:16px}
+.sample{padding:24px 0 72px}.sample h1{font:600 clamp(34px,4.6vw,54px)/1.05 var(--display);letter-spacing:-.03em;margin:0 0 14px}
+.sheets{list-style:none;margin:48px 0 64px;padding:0;display:grid;gap:48px}.sheets li{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,3fr);gap:32px;border-top:1px solid var(--line);padding-top:20px}
+.sheets h2{font:600 21px/1.2 var(--display);letter-spacing:-.01em;margin:0 0 6px}.sheets p{margin:0;color:var(--muted);font-size:16px}
+.sheets img{display:block;width:100%;height:auto;border:1px solid var(--line);background:var(--sheet)}
+.spent{background:#fff8e6;border:1.5px solid var(--plot);border-radius:6px;padding:12px 16px;margin:0 0 20px;color:var(--ink)}
+.meter .btn{margin-top:14px;background:var(--plot);border-color:var(--plot);color:var(--ink)}
+details.erase summary{list-style:none}details.erase summary::-webkit-details-marker{display:none}details.erase[open] summary{margin-bottom:12px}details.erase p{font-size:15px;color:var(--muted);margin:0 0 12px}
+@media (max-width:860px){.sell,.proof,.proof.flip,.client>.wrap,.limits,.sheets li{grid-template-columns:minmax(0,1fr);gap:24px}.proof.flip>div{order:0}
+.proof,.plans{padding-top:56px}.client{margin-top:56px}.client>.wrap>div{padding:48px 0 0}.phone{padding:8px 0 40px}.sheets li{gap:14px}.lhero .hero.sell{padding:8px 0 40px}
+.lhero header.top{padding:16px 0;gap:4px 16px}.local{padding:56px 0}}
+@media (max-width:860px){.shell .side-list,.shell .side p{display:none}.shell main{padding:32px 24px}.shell{min-height:0}}
+@media (max-width:480px){.wide-only{display:none}header.top{flex-wrap:nowrap}header.top .mark{font-size:18px;gap:8px}.nav-right{gap:10px;flex-wrap:nowrap}.nav-right .btn{padding:0 14px}}
+@media (max-width:620px){.plans li,.plans li+li{border-left:0;border-top:1px solid var(--line);padding:18px 0}.plans li:first-child{border-top:0}}
 """
 
 ICONS = {"google": "G", "microsoft": "⊞", "facebook": "f", "github": "⌥"}
@@ -218,9 +247,25 @@ def site_plan(dark: bool = False) -> str:
 </g></svg>"""
 
 
-def page(title: str, body: str) -> str:
+DESCRIPTION = "REA Spacio and Masterplan Twin: plot feasibility and BIM model review in the browser, with one sign-in."
+
+
+def page(title: str, body: str, desc: str = DESCRIPTION, base: str = "", path: str = "", index: bool = True) -> str:
+    """base + path: the page's public address, for search engines and the preview shown when it is posted in a chat.
+    index=False: sign-in, account and message pages, which search engines should leave out."""
+    head = f'<meta name="description" content="{escape(desc)}">'
+    if not index:
+        head += '<meta name="robots" content="noindex">'
+    elif base and path:
+        url = escape(base + path)
+        head += (f'<link rel="canonical" href="{url}"><meta property="og:type" content="website"><meta property="og:url" content="{url}">'
+                 f'<meta property="og:site_name" content="{escape(BRAND)}"><meta property="og:title" content="{escape(title)}">'
+                 f'<meta property="og:description" content="{escape(desc)}"><meta property="og:image" content="{escape(base)}/media/og.jpg">'
+                 '<meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">'
+                 '<meta property="og:image:alt" content="The Money screen of REA Spacio with sample figures">'
+                 '<meta name="twitter:card" content="summary_large_image">')
     return f"""<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="description" content="REA Spacio and Masterplan Twin: plot feasibility and BIM model review in the browser, with one sign-in.">
+{head}<link rel="icon" href="/media/icon.svg" type="image/svg+xml">
 <title>{escape(title)}</title><style>{STYLE}</style></head><body>{body}</body></html>"""
 
 
@@ -232,6 +277,7 @@ def _footer(product: str, extra: str = "") -> str:
     links = (
         '<nav class="foot-links" aria-label="Site links">'
         '<a href="/pricing">Pricing</a>'
+        '<a href="/sample-report">Sample report</a>'
         '<a href="/terms">Terms</a>'
         '<a href="/refund-policy">Refund policy</a>'
         '<a href="/privacy">Privacy</a>'
@@ -254,8 +300,10 @@ def _draft_note(reviewed: bool) -> str:
     return '<div class="draft-banner" role="note">Draft: to be reviewed before taking payments.</div>'
 
 
-def _public_header(product: str) -> str:
-    return _top(product, '<div class="nav-right"><a class="nav-link" href="/pricing">Pricing</a><a class="btn quiet" href="/login?next=%2F">Sign in</a></div>')
+def _public_header(product: str, signed_in: bool = False) -> str:
+    door = '<a class="btn quiet" href="/">Your account</a>' if signed_in else '<a class="btn quiet" href="/login?next=%2F">Sign in</a>'
+    return _top(product, '<nav class="nav-right" aria-label="Main"><a class="nav-link wide-only" href="/sample-report">Sample report</a>'
+                         f'<a class="nav-link" href="/pricing">Pricing</a>{door}</nav>')
 
 
 def _mailto(email: str | None, subject: str) -> str:
@@ -267,59 +315,115 @@ def _money(price: str | None, cur: str | None) -> str:
     return f"{escape(str(price))} {escape(cur or '')}".strip() if price else ""
 
 
+def _start_url(s) -> str:
+    """Where "Start free" leads after sign-in: straight into REA Spacio, where the sample project is waiting."""
+    from urllib.parse import quote
+    spacio = next((o for o in getattr(s, "app_origins", ()) or () if "://spacio" in o), None)
+    return "/login?next=" + quote(f"{spacio}/" if spacio else "/", safe="")
+
+
+def _pic(name: str, w: int, h: int, alt: str, extra: str = 'loading="lazy" decoding="async"') -> str:
+    return f'<img src="/media/{name}" width="{w}" height="{h}" alt="{escape(alt)}" {extra}>'
+
+
+def _study_card(s) -> str:
+    return f"""<h2>Rather have the study done for you?</h2>
+<div><p>Send the plot and what you want to build. A structural and BIM engineer runs REA Spacio on it and sends you the options, the feasibility report and the Revit model. You'll get a quote and a delivery date by reply.</p>
+<div class="actions"><a class="btn quiet" href="{_mailto(getattr(s, "contact_email", None), "Feasibility study request")}">Get a study done for you</a></div></div>"""
+
+
 def landing(product: str, free: int, s=None) -> str:
-    """Public front page: one clear job (test a plot, get a feasibility report and a Revit model), then the rest."""
-    email = getattr(s, "contact_email", None)
+    """Public front page: what a Dubai plot is worth and what fits on it, shown with the app's own sample project."""
     cur = getattr(s, "plan_currency", None)
-    pro = _money(getattr(s, "plan_price", None), cur)
-    firm = _money(getattr(s, "plan_price_firm", None), cur)
-    start = f'<a class="btn solid" href="/login?next=%2F">Start free with {free} credits</a>'
-    study = f'<a class="btn quiet" href="{_mailto(email, "Feasibility study request")}">Get a study done for you</a>'
-    plans_line = " · ".join(x for x in (f"Free: {free} credits" if free else "", f"Pro: {pro} a month" if pro else "",
-                                        f"Firm: {firm} per user a month" if firm else "") if x)
-    return page(f"{product}: know what a plot can hold before anyone opens Revit", f"""
-<main><div class="lhero">
+    pro, year, firm = (_money(getattr(s, k, None), cur) for k in ("plan_price", "plan_price_yearly", "plan_price_firm"))
+    start = f'<a class="btn solid" href="{_start_url(s)}">Start free with {free} credits</a>'
+    plans = f"<li><b>Free</b><strong>{free} credits</strong><span>Both apps in full. A credit is spent only on heavy work such as an analysis, an export or a client report.</span></li>"
+    if pro:
+        plans += f'<li><b>Pro</b><strong>{pro} a month</strong><span>{f"Or {year} a year. " if year else ""}No credit limit. Cancel any time from your account.</span></li>'
+    if firm:
+        plans += f'<li><b>Firm</b><strong>{firm} per user a month</strong><span>For {s.firm_min_users} users or more, with one invoice and help setting up.</span></li>'
+    return page("What is a Dubai plot worth, and what fits on it? REA Spacio", f"""
+<div class="lhero">
 {_public_header(product)}
-<section class="hero wrap">
-<div><h1 class="big">Know what a plot can hold before anyone opens Revit.</h1>
-<p class="lede">REA Spacio tests massing options against Dubai and international rules, counts homes, parking and areas, and gives you a feasibility report and a native Revit model. In your browser, in minutes.</p>
-<div class="pair"><span>Dubai and UAE fire rules</span><span>Unit mix and parking</span><span>Feasibility in AED</span><span>IFC, DXF, Excel</span><span>Live link to Revit</span></div>
-<div class="actions">{start}{study}</div>
-<p class="note">Sign in with an account you already have. No password to create, no card needed to start.</p></div>
-<div>{_skyline()}</div>
+<main id="main"><section class="hero sell wrap">
+<div><h1 class="big">Know what a Dubai plot is worth and what fits on it.</h1>
+<p class="lede">Draw or import the plot, compare designs, and see the highest land price that still leaves your profit. Send your client the report the same day.</p>
+<div class="actions">{start}<a class="btn quiet" href="/sample-report">See a sample report</a></div>
+<p class="note">Sign in with Google, Microsoft or another account you already have. No card needed to start.</p></div>
+<figure class="shot plotline"><picture><source media="(max-width:620px)" srcset="/media/money-phone.webp" width="780" height="1187">
+{_pic("money.webp", 1400, 1060, "Money screen of the sample project: for 20 percent profit, pay no more than AED 13.6 million for the land. Below it, two designs compared, a cost breakdown, cash by month and what happens if prices or costs move.", 'fetchpriority="high"')}</picture>
+<figcaption>The Money screen in REA Spacio. Sample project, sample figures.</figcaption></figure>
 </section></div>
-<section class="steps"><div class="wrap"><h2>From plot to decision in three steps</h2>
-<ol><li><b>Bring the plot</b><span>Import it from GIS, KML or CAD, or draw it on the map. Setbacks and buildable area follow straight away.</span></li>
-<li><b>Compare options</b><span>Massing, floor plans, parking and landscape, with code checks and areas updating as you change the design.</span></li>
-<li><b>Hand it over</b><span>A feasibility report and drawing sheets for the client, IFC, DXF and Excel for the team, and the design built in Revit with REA for Revit.</span></li></ol></div></section>
-<section class="local wrap"><h2>Made for the people who decide early</h2>
-<div><p><strong>Developers and landowners:</strong> see the likely yield of a plot, homes, areas and parking, before you buy or brief a consultant.</p>
-<p><strong>Architects and consultants:</strong> test several options in a day and start the Revit model from the chosen one, not from a blank file.</p>
-<p><strong>Brokers:</strong> show a buyer what a plot can hold, with a clear report instead of a guess.</p></div></section>
-<section class="local wrap" id="study"><h2>Short on time? We'll run the study for you.</h2>
-<div><p>Send the plot and what you want to build. A structural and BIM engineer runs REA Spacio on it and sends you the options, the feasibility report and the Revit model.</p>
-<p>You'll get a quote and a delivery date by reply.</p>
-<div class="actions"><a class="btn solid" href="{_mailto(email, "Feasibility study request")}">Ask for a quote</a></div></div></section>
-<section class="film wrap"><h2>See it in 30 seconds</h2><p>A plot outline becomes massing, floor plans and exports, then the model is reviewed in Masterplan Twin.</p>
-<video src="/media/intro.mp4" poster="/media/intro-poster.jpg" autoplay muted loop playsinline controls preload="metadata"
-aria-label="Animation: a plot is drawn, blocks rise into 3D massing, floor plans and daylight are checked, the model is exported, then reviewed in Masterplan Twin with schedules, 4D progress and an asset record."></video></section>
-<section class="toolkit wrap" id="toolkit"><h2>Then carry the same project into delivery</h2>
-<p>Your account also opens Masterplan Twin: review the BIM model in 3D, run schedules, quantities and cost, track 4D progress and prepare the handover pack.</p>
-<div class="stage"><div class="stage-head"><h3>Concept in REA Spacio</h3><p><b>Plot</b>: test what it can hold, before anyone draws in Revit.</p></div>
-{fa.cards(fa.SPACIO)}</div>
-<div class="stage"><div class="stage-head"><h3>Delivery in Masterplan Twin</h3><p><b>Model</b>: review, build, cost and hand over the BIM model.</p></div>
-{fa.cards(fa.TWIN)}</div>
-</section>
-<section class="local wrap"><h2>Plans</h2>
-<div><p>{plans_line or "Start free, subscribe when you need more."}</p>
-<p>One subscription covers REA Spacio and Masterplan Twin. Cancel any time from your account.</p>
-<div class="actions"><a class="btn quiet" href="/pricing">See plans and what uses a credit</a></div></div></section>
-<section class="local wrap"><h2>Your projects stay where you choose.</h2>
-<div><p>Save a project in your account to open it anywhere, or keep it only in this browser or in a folder on your computer. Projects kept locally never reach our servers.</p>
-<p>Figures are concept-stage estimates to guide early decisions. Confirm them with the authority and your consultants before submission.</p>
-<p>Payments are handled by Paddle. We never see your card details or your password.</p></div></section>
+
+<section class="proof wrap"><div><h2>What fits on the plot</h2>
+<p>Set the limits from the plot's affection plan: floor area ratio, coverage, height and setbacks. Draw the buildings yourself or let REA Spacio propose them. It counts homes, areas and parking as you change the design.</p>
+<p>Every report lists which limits a design meets and which it misses.</p></div>
+<figure class="shot">{_pic("floor-plan.webp", 1400, 422, "Typical floor of the sample project: studios and one, two and three bedroom homes along a corridor with two stair and lift cores")}
+<figcaption>A typical floor from the sample report, with 16 homes.</figcaption></figure></section>
+
+<section class="proof flip wrap"><div><h2>What the land is worth to you</h2>
+<p>Enter your own sale price, building cost and target profit. You get the most you can pay for the land, the cash needed month by month, and the same answer if prices fall, costs rise or construction runs late.</p>
+<p>The app starts with placeholder prices and says so until you replace them. It doesn't supply market data.</p></div>
+<figure class="shot">{_pic("report-5.webp", 1400, 990, "The report page Does it pay: income and costs, cash position month by month, and the highest land price at different sale prices and building costs")}
+<figcaption>The money page of the sample report. Leave it out when the client shouldn't see it.</figcaption></figure></section>
+
+<section class="client"><div class="wrap"><div><h2>What your client opens</h2>
+<p>A PDF to attach, or a private link that opens on a phone without an account. The client picks the option they prefer and writes back on the same page.</p>
+<p>Links stay out of search engines, end by themselves after 30 days, and stop at once when you say so.</p>
+<div class="actions"><a class="btn solid" href="/sample-report">See a sample report</a></div></div>
+<figure class="phone">{_pic("client-phone.webp", 600, 1200, "The sample report opened from its link on a phone: the cover with the building in 3D, then the options compared")}
+<figcaption>The client link on a phone.</figcaption></figure></div></section>
+
+<section class="local wrap"><h2>Who uses it, and when</h2>
+<div><p><strong>Developers:</strong> compare what two or three designs earn before you brief a consultant.</p>
+<p><strong>Land buyers:</strong> know your highest price before you make an offer.</p>
+<p><strong>Architects:</strong> show a client options within a day, then carry the chosen one on in Revit, IFC, DXF or Excel.</p></div></section>
+
+<section class="limits wrap"><h2>A concept tool, not an approval</h2>
+<div><p>REA Spacio gives early estimates from the figures you enter. It is not a valuation, and its checks do not replace an authority's review.</p>
+<p><strong>A licensed consultant must confirm the design, the areas and the rules before you buy, submit or build.</strong></p></div></section>
+
+<section class="plans wrap"><h2>Plans</h2><ul>{plans}</ul>
+<p>One plan covers REA Spacio and Masterplan Twin, our app for reviewing the BIM model, quantities and progress once the design moves on. Payments are handled by Paddle, so we never see your card.</p>
+<div class="actions">{start}<a class="btn quiet" href="/pricing">Compare plans</a></div></section>
+
+<section class="local wrap" id="study">{_study_card(s)}</section>
 </main>
-{_footer(product, '<a href="/login?next=%2F">Sign in</a>')}""")
+{_footer(product, f'<a href="{_start_url(s)}">Sign in</a>')}""",
+                desc="Test a Dubai plot in your browser: what fits on it, the highest land price for your target profit, and a client report the same day. Concept estimates; start free.",
+                base=getattr(s, "base_url", ""), path="/")
+
+
+REPORT_PAGES = (("The cover", "The answer in one sentence, with the main figures."),
+                ("The options compared", "Homes, areas, parking, cost and land value side by side."),
+                ("The recommended scheme", "Site plan, setback line and the mix of homes."),
+                ("A typical floor", "Homes with their areas, corridor and cores."),
+                ("Does it pay?", "Costs, cash by month, and what happens if prices, costs or timing move."),
+                ("Checks and assumptions", "Every limit that is met or missed, and every price the study relies on."))
+REPORT_ALT = ("Cover: sample project, 8,000 square metre plot, 80 homes, land worth up to AED 13.6 million",
+              "Options A and B in two columns with their figures",
+              "Site plan of the recommended option with areas and homes by type",
+              "Typical floor plan with 16 homes and two cores",
+              "Income and cost table, monthly cash curve and a table of land prices",
+              "List of checks marked met or not met, and the study's assumptions")
+
+
+def sample_report_page(s) -> str:
+    """The report the app makes from its sample project, page by page, with the PDF itself."""
+    items = "".join(f'<li><div><h2>{escape(t)}</h2><p>{escape(d)}</p></div>'
+                    + f'<a href="/media/report-{i}.webp">{_pic(f"report-{i}.webp", 1400, 990, alt, "" if i == 1 else 'loading="lazy" decoding="async"')}</a></li>'
+                    for i, ((t, d), alt) in enumerate(zip(REPORT_PAGES, REPORT_ALT), 1))
+    return page("Sample feasibility report for a Dubai plot | REA Spacio", f"""
+{_public_header(s.product_name)}
+<main class="wrap sample">
+<h1>A sample client report</h1>
+<p class="lede">REA Spacio made these six pages from its sample project. The plot is invented and the prices are the app's placeholder values, so read it for the form, not the figures.</p>
+<div class="actions"><a class="btn solid" href="/media/sample-report.pdf">Open the PDF</a><a class="btn quiet" href="{_start_url(s)}">Make one from the sample project</a></div>
+<ol class="sheets">{items}</ol>
+<section class="limits"><h2>A concept study, not an approval</h2><div><p>The report says so on every page. It is not a valuation, and a licensed consultant must confirm the design, the areas and the rules before anyone buys, submits or builds.</p></div></section>
+</main>
+{_footer(s.product_name)}""", desc="The six-page client report REA Spacio makes from its sample project: options, floor plan, land value, cash by month and checks. Sample figures.",
+                base=s.base_url, path="/sample-report")
 
 
 def choose(product: str, req_id: str, providers: list[tuple[str, str]], free: int) -> str:
@@ -332,9 +436,9 @@ def choose(product: str, req_id: str, providers: list[tuple[str, str]], free: in
 <li>Work moves from one app to the other on the same project</li></ul>
 <p>One account for REA Spacio and Masterplan Twin.</p></div></aside>
 <main><div class="panel"><h1>Sign in to REA Spacio and Masterplan Twin</h1>
-<p>One sign-in opens both apps. We never see or store your password. New accounts get {free} free credits to use in either app.</p>
+<p>New here? The same buttons create your account, with {free} free credits and no card. We never see or store your password.</p>
 {buttons}<p class="fine">By continuing you agree to the <a href="/terms">Terms</a> and <a href="/privacy">Privacy Policy</a>.</p></div></main></div>
-{_footer(product)}""")
+{_footer(product)}""", index=False)
 
 
 
@@ -435,8 +539,10 @@ def account(product: str, st: dict, csrf: str, billing_ready: bool, apps: list[t
         meter = '<div class="meter"><div class="meter-top"><b>Unlimited</b><span>subscription active</span></div><div class="bar"><i style="width:100%"></i></div><small>Both apps are covered by your subscription.</small></div>'
     else:
         pct = max(0, min(100, round(100 * credits / free)))
+        low = billing_ready and credits <= free * 0.1
+        see = '<a class="btn" href="/pricing">See plans</a>' if low else ""
         meter = (f'<div class="meter"><div class="meter-top"><b>{credits}</b><span>of {free} free credits left</span></div>'
-                 f'<div class="bar"><i style="width:{pct}%"></i></div><small>Credits are used only for heavy work such as analyses, exports and model uploads.</small></div>')
+                 f'<div class="bar"><i style="width:{pct}%"></i></div><small>Credits are used only for heavy work such as analyses, exports and model uploads.</small>{see}</div>')
     art = {"REA Spacio": _art_spacio(), "Masterplan Twin": _art_twin()}
     url = dict(apps)
     doors = "".join(
@@ -470,9 +576,10 @@ def account(product: str, st: dict, csrf: str, billing_ready: bool, apps: list[t
 <section class="acct"><div><h2>Your account</h2><p class="who">{who}{(', ' + escape(u['email'])) if u['email'] and u['name'] else ''}</p>
 <dl class="facts"><div><dt>Plan</dt><dd>{plan}</dd></div><div><dt>Covers</dt><dd>REA Spacio and Masterplan Twin</dd></div></dl></div>
 <div class="stack">{billing}
-<form method="post" action="/account/delete"><input type="hidden" name="csrf" value="{escape(csrf)}"><button class="btn danger block" type="submit">Delete my account</button></form></div></section>
+<details class="erase"><summary class="btn danger block">Delete my account</summary><p>This removes your sign-in details and every cloud project in both apps. It cannot be undone.</p>
+<form method="post" action="/account/delete"><input type="hidden" name="csrf" value="{escape(csrf)}"><button class="btn danger block" type="submit">Delete account and projects</button></form></details></div></section>
 <p class="note">Cloud projects are stored in your account. Projects saved in your browser or a folder on your computer never reach our servers.</p></main>
-{_footer(product, f'<span>Signed in as {who}</span>')}""")
+{_footer(product, f'<span>Signed in as {who}</span>')}""", index=False)
 
 
 def _subscribe_buttons(plans: dict) -> str:
@@ -507,16 +614,28 @@ def checkout_page(product: str, client_token: str, env: str, success_url: str, n
     eventCallback: function (e) {{ if (e && e.name === "checkout.closed") msg.textContent = "The payment form was closed. You can go back to your account and subscribe again."; }} }});
   if (!/[?&]_ptxn=/.test(location.search)) msg.textContent = "Start from Subscribe on your account page.";
 }})();
-</script>{_footer(product)}""")
+</script>{_footer(product)}""", index=False)
 
 
 def message(title: str, text: str, link: tuple[str, str] | None = None, product: str = "REA") -> str:
     extra = f'<a class="btn solid" href="{escape(link[1])}">{escape(link[0])}</a>' if link else ""
-    return page(title, f'<div class="solo"><div class="panel"><h1>{escape(title)}</h1><p>{escape(text)}</p>{extra}</div></div>{_footer(product)}')
+    return page(title, f'<div class="solo"><div class="panel"><h1>{escape(title)}</h1><p>{escape(text)}</p>{extra}</div></div>{_footer(product)}', index=False)
 
 
-def pricing_page(s) -> str:
-    """Public pricing page: Free, Pro (monthly or yearly) and Firm (by contact), then what uses a credit."""
+def pricing_page(s, st: dict | None = None) -> str:
+    """Public pricing page: Free, Pro (monthly or yearly) and Firm (by contact), then what uses a credit.
+    st: the signed-in person's account status, or None for a visitor."""
+    active = bool(st and st["subscription"]["active"])
+    credits = int(st.get("credits") or 0) if st else 0
+    note = ""
+    if active:
+        note = '<p class="spent">Your subscription is active. Change the card, see invoices or cancel from <a href="/">your account</a>.</p>'
+    elif st:
+        note = (f'<p class="spent">You have {credits} credit{"" if credits == 1 else "s"} left. Pro has no credit limit.</p>' if credits else
+                '<p class="spent">Your free credits are used up. Your projects are safe and you can still open, edit and save them. Subscribe to Pro to run analyses, exports and reports again.</p>')
+    sub_m, sub_y = ("/billing/subscribe", "/billing/subscribe?plan=yearly") if st else ("/login?next=%2Fbilling%2Fsubscribe", "/login?next=%2Fbilling%2Fsubscribe%3Fplan%3Dyearly")
+    lead = "Subscribe" if st else "Sign in to subscribe"
+    free_btn = f'<a class="btn quiet" href="{_start_url(s)}">Start with {s.free_credits} free credits</a>' if not st else ""
     cur = s.plan_currency
     if s.plan_price and cur:
         price_html = f'<div class="price-tag">{escape(s.plan_price)} {escape(cur)}</div><div class="price-sub">per month · covers both apps · cancel any time</div>'
@@ -532,7 +651,7 @@ def pricing_page(s) -> str:
         except (TypeError, ValueError):
             pass
         yearly = (f'<p class="price-sub"><strong>Pro yearly:</strong> {escape(s.plan_price_yearly)} {escape(cur)} per year{saving}</p>'
-                  '<a class="btn quiet" href="/login?next=%2Fbilling%2Fsubscribe%3Fplan%3Dyearly">Sign in to subscribe yearly</a>')
+                  + ("" if active else f'<a class="btn quiet" href="{sub_y}">{lead} yearly</a>'))
     firm_card = ""
     if s.plan_price_firm and cur:
         firm_card = f"""
@@ -547,9 +666,10 @@ def pricing_page(s) -> str:
     <a class="btn quiet" href="{_mailto(s.contact_email, "Firm plan")}">Talk to us</a>
   </div>"""
     return page(f"Pricing — {s.product_name}", f"""
-{_public_header(s.product_name)}
+{_public_header(s.product_name, bool(st))}
 <main class="wrap doc wide">
 <h1>Pricing</h1>
+{note}
 <p class="lede">Start free. One plan covers both <strong>REA Spacio</strong> (plot feasibility, massing, floor plans and the Revit link) and <strong>Masterplan Twin</strong> (3D BIM review, quantities, 4D progress and handover).</p>
 
 <div class="plan-grid">
@@ -562,7 +682,7 @@ def pricing_page(s) -> str:
       <li>Viewing, editing, saving and in-browser renders are always free</li>
       <li>1 credit only for heavy analyses, exports and IFC uploads</li>
     </ul>
-    <a class="btn quiet" href="/login?next=%2F">Start with {s.free_credits} free credits</a>
+    {free_btn}
   </div>
   <div class="plan-card featured">
     <h2>Pro</h2>
@@ -573,7 +693,7 @@ def pricing_page(s) -> str:
       <li>Live link to Revit with REA for Revit</li>
       <li>Cancel any time from your account; keep access until the period ends</li>
     </ul>
-    <a class="btn solid" href="/login?next=%2Fbilling%2Fsubscribe">Sign in to subscribe monthly</a>
+    {"" if active else f'<a class="btn solid" href="{sub_m}">{lead} monthly</a>'}
     {yearly}
   </div>{firm_card}
 </div>
@@ -602,7 +722,7 @@ def pricing_page(s) -> str:
     <h3>REA Spacio</h3>
     <ul>
       <li><strong>Analysis runs</strong> (daylight, sun, wind, circulation or compliance analysis)</li>
-      <li><strong>Exports</strong> (IFC, Excel, DXF, Rhino, image, concept package, drawing DXF/SVG)</li>
+      <li><strong>Exports</strong> (IFC, Excel, DXF, Rhino, image, concept package, drawing DXF/SVG, client report PDF, creating or updating a client link)</li>
       <li><strong>Layout generation</strong> (generating towers, floor plans or fixed-size homes)</li>
     </ul>
   </div>
@@ -611,7 +731,9 @@ def pricing_page(s) -> str:
 <h2>Billing, cancellation and refunds</h2>
 <p>Payments, tax invoicing and subscription renewals are handled by <strong>Paddle</strong> as our merchant of record. You can cancel your subscription at any time from your account home page without contacting support. See our <a href="/refund-policy">Refund Policy</a> and <a href="/terms">Terms and Conditions</a> for details.</p>
 </main>
-{_footer(s.product_name)}""")
+{_footer(s.product_name)}""",
+                desc=f"Start free with {s.free_credits} credits. Pro and Firm plans cover REA Spacio (plot feasibility) and Masterplan Twin (BIM review). Cancel any time.",
+                base=s.base_url, path="/pricing")
 
 
 def terms_page(s) -> str:

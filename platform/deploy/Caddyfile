@@ -3,6 +3,7 @@
 	redir https://account.{$DOMAIN}/ 302
 }
 account.{$DOMAIN} {
+	encode zstd gzip
 	reverse_proxy account:8080
 }
 spacio.{$DOMAIN} {
