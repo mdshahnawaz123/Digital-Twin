@@ -351,15 +351,15 @@ def landing(product: str, free: int, s=None) -> str:
 <div class="actions">{start}<a class="btn quiet" href="/sample-report">See a sample report</a></div>
 <p class="note">Sign in with Google, Microsoft or another account you already have. No card needed to start.</p></div>
 <figure class="shot plotline"><picture><source media="(max-width:620px)" srcset="/media/money-phone.webp" width="780" height="1187">
-{_pic("money.webp", 1400, 995, "Money screen of the sample project: for 20 percent profit, pay no more than AED 27.6 million for the land. Below it, three designs compared, a cost breakdown, cash by month and what happens if prices or costs move.", 'fetchpriority="high"')}</picture>
+{_pic("money.webp", 1400, 1350, "Money screen of the sample project: for 20 percent profit, pay no more than AED 65.7 million for the land. Below it, three designs compared, a cost breakdown, cash by month and what happens if prices or costs move.", 'fetchpriority="high"')}</picture>
 <figcaption>The Money screen in REA Spacio. Sample project, sample figures.</figcaption></figure>
 </section></div>
 
 <section class="proof wrap"><div><h2>What fits on the plot</h2>
 <p>Set the limits from the plot's affection plan: floor area ratio, coverage, height and setbacks. Draw the buildings yourself or let REA Spacio propose them. It counts homes, areas and parking as you change the design.</p>
 <p>Every report lists which limits a design meets and which it misses.</p></div>
-<figure class="shot">{_pic("floor-plan.webp", 1400, 1105, "Typical floor of the sample project: studios and one, two and three bedroom homes along an L-shaped corridor with two stair and lift cores")}
-<figcaption>A typical floor from the sample report, with 20 homes.</figcaption></figure></section>
+<figure class="shot">{_pic("floor-plan.webp", 1400, 427, "Typical floor of the sample project: studios and one, two and three bedroom homes with their rooms along one corridor, a stair and lift core and a second stair")}
+<figcaption>A typical floor from the sample report, with 18 homes.</figcaption></figure></section>
 
 <section class="proof flip wrap"><div><h2>What the land is worth to you</h2>
 <p>Enter your own sale price, building cost and target profit. You get the most you can pay for the land, the cash needed month by month, and the same answer if prices fall, costs rise or construction runs late.</p>
@@ -400,10 +400,10 @@ REPORT_PAGES = (("The cover", "The answer in one sentence, with the main figures
                 ("A typical floor", "Homes with their areas, corridor and cores."),
                 ("Does it pay?", "Costs, cash by month, and what happens if prices, costs or timing move."),
                 ("Checks and assumptions", "Every limit that is met or missed, and every price the study relies on."))
-REPORT_ALT = ("Cover: sample project, 4,200 square metre plot, 140 homes, land worth up to AED 27.6 million",
+REPORT_ALT = ("Cover: sample project, 6,750 square metre plot, 252 homes, land worth up to AED 65.7 million",
               "Three options in columns with their figures",
               "Site plan of the recommended option with areas and homes by type",
-              "Typical floor plan with 20 homes and two cores",
+              "Typical floor plan with 18 homes, their rooms and two stairs",
               "Income and cost table, monthly cash curve and a table of land prices",
               "List of checks marked met or not met, and the study's assumptions")
 

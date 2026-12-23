@@ -22,7 +22,7 @@ def save(name, width, target=None, crop=None, **kw):
 save("money", 1400)
 save("money-phone", 780)
 save("client-phone", 600)
-save("report-4", 1400, "floor-plan.webp", crop=(0.175, 0.12, 0.825, 0.845))
+save("report-4", 1400, "floor-plan.webp", crop=(0.14, 0.32, 0.86, 0.63))
 for i in range(1, 7):
     save(f"report-{i}", 1400)
 save("og", 1200, "og.jpg", quality=82)
