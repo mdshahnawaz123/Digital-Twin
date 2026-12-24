@@ -8,7 +8,7 @@ Spacio is applied in Revit (only what changed, one undo step each, edits made in
 |---|---|
 | `REA.Revit/` | The add-in: REA ribbon tab (Live Link, About), live link listener, "Allow?" prompt, model builder and sync, automatic updates. Builds for Revit 2022–2024 (net48), 2025–2026 (net8), 2027 (net10). |
 | `REA.Revit.Setup/` | `REA-for-Revit-Setup.exe`: per-user installer (no admin), versioned folders, uninstall in Windows Settings › Apps. `/quiet`, `/uninstall`. |
-| `REA.Revit.Tests/` | 55 tests that need no Revit: handoff reader, plan geometry, sync keys, live link (pairing by approval, typed code, sessions, origins), updater safety checks, installer. |
+| `REA.Revit.Tests/` | 78 tests that need no Revit: handoff reader, roofs, plan geometry, sync keys, live link (pairing by approval, typed code, sessions, origins), updater safety checks, installer. |
 | `tools/package.sh` | Builds everything and writes the installer and `latest.json` to `platform/account/app/static/downloads/rea-revit/`. |
 
 ## How it fits together
@@ -33,6 +33,13 @@ Spacio is applied in Revit (only what changed, one undo step each, edits made in
 - **Updates:** shortly after Revit starts (at most every 12 h) the add-in reads `latest.json`; a newer version is
   downloaded from the same site over https, its SHA-256 checked, and installed quietly into a new folder. It loads at the
   next Revit start. About › Check for updates now forces a check.
+
+## Shaped roofs (not yet released, not yet seen in Revit)
+The handoff may carry `roof` and `facade_system` per building (optional; 1.1.1 and older ignore them and make a flat slab).
+Hip, gable and one-slope roofs become Revit roofs by footprint; a cut hip, or a roof Revit refuses or builds at the wrong
+height, becomes a DirectShape in the Roofs category. Gable end walls and roof windows are DirectShapes. The facade system
+name is written to the exterior walls' comments. To check in Revit before release: slope and height of each roof kind,
+eaves and verge, a courtyard outline, a second update (nothing duplicated), and the flat-slab fallback.
 
 ## Release a new version
 1. Raise `<Version>` in both `REA.Revit/REA.Revit.csproj` and `REA.Revit.Setup/REA.Revit.Setup.csproj` (same number).

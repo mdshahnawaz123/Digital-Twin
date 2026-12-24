@@ -90,6 +90,12 @@ namespace REA.Revit
         [JsonProperty("wall_thickness_assumed")] public bool WallThicknessAssumed { get; set; }
         [JsonProperty("grids")] public ReaGrids? Grids { get; set; }
         [JsonProperty("levels")] public List<ReaBuildingLevel> Levels { get; set; } = new List<ReaBuildingLevel>();
+        // optional; kept as raw JSON so that nothing in them can make the file unreadable
+        [JsonProperty("roof")] public JToken? RoofData { get; set; }
+        [JsonProperty("facade_system")] public JToken? FacadeData { get; set; }
+        [JsonIgnore] public ReaRoof? Roof { get; set; }
+        [JsonIgnore] public string RoofProblem { get; set; } = "";
+        [JsonIgnore] public string FacadeSystem { get; set; } = "";
     }
 
     public sealed class ReaBuildingLevel
@@ -194,6 +200,9 @@ namespace REA.Revit
             foreach (var b in h.Buildings)
             {
                 if (string.IsNullOrWhiteSpace(b.Tag)) b.Tag = b.Id;
+                b.Roof = ReaRoofRules.Read(b.RoofData, out var problem);
+                b.RoofProblem = problem;
+                b.FacadeSystem = ReaRoofRules.FacadeName(b.FacadeData);
                 if (b.Grids != null)
                 {
                     foreach (var g in b.Grids.XLines.Concat(b.Grids.YLines)) { Pt(g.Start, $"grid {g.Name}"); Pt(g.End, $"grid {g.Name}"); }
@@ -261,6 +270,7 @@ namespace REA.Revit
                 }
             s.GridLines = h.Buildings.Sum(b => (b.Grids?.XLines.Count ?? 0) + (b.Grids?.YLines.Count ?? 0));
             s.Columns = h.Buildings.Sum(b => b.Grids?.Columns.Count ?? 0) ;
+            s.Roofs = h.Buildings.Count(b => b.Roof != null);
             s.AssumedThickness = h.Buildings.Any(b => b.WallThicknessAssumed || b.Levels.Any(l => l.ExteriorWalls.Any(w => w.ThicknessAssumed)));
             return s;
         }
@@ -269,12 +279,13 @@ namespace REA.Revit
     public sealed class ReaSummary
     {
         public string Project = "", Option = "";
-        public int Buildings, Levels, Homes, Rooms, Windows, Doors, Fins, ExteriorWalls, GridLines, Columns;
+        public int Buildings, Levels, Homes, Rooms, Windows, Doors, Fins, ExteriorWalls, GridLines, Columns, Roofs;
         public bool AssumedThickness;
 
         public override string ToString() =>
             $"{Project}{(Option.Length > 0 ? " · " + Option : "")}: {Buildings} building(s), {Levels} levels, {Homes} homes, {Rooms} rooms, " +
-            $"{ExteriorWalls} exterior wall segments, {Windows} windows, {Doors} doors, {Fins} shading fins, {GridLines} grid lines.";
+            $"{ExteriorWalls} exterior wall segments, {Windows} windows, {Doors} doors, {Fins} shading fins, {GridLines} grid lines" +
+            (Roofs > 0 ? $", {Roofs} shaped roof(s)." : ".");
     }
 
     public sealed class ReaHandoffException : Exception

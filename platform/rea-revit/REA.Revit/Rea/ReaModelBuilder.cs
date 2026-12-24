@@ -114,6 +114,7 @@ namespace REA.Revit
                 if (_o.Grids) Step("REA grids", CreateGrids);
                 if (_o.Floors) Step("REA floors", CreateFloors);
                 var hosts = new Dictionary<(string b, int lv, int w), Wall>();
+                if (_o.RoofSlab) CreateShapedRoofs();           // its own transactions: a roof Revit refuses never stops the import
                 if (_o.ExteriorWalls) Step("REA exterior walls", () => CreateExteriorWalls(hosts));
                 if (_o.CoreWalls) Step("REA core walls", CreateCoreWalls);
                 if (_o.HomeWalls || _o.RoomWalls || _o.Rooms) Step("REA interior walls", CreateInteriorWalls);
@@ -274,6 +275,9 @@ namespace REA.Revit
                     return $"G|{R(c0.X)},{R(c0.Y)},{R(c1.X)},{R(c1.Y)}|{g.Name}";
                 case Level lv:
                     return $"L|{R(lv.Elevation)}|{lv.Name}";
+                case FootPrintRoof roof:
+                    var rb = roof.get_BoundingBox(null);                  // heights count: a slope changed in Revit is an edit
+                    return rb == null ? $"F|{roof.GetTypeId()}" : $"F|{R(rb.Min.X)},{R(rb.Min.Y)},{R(rb.Max.X)},{R(rb.Max.Y)}|{R(rb.Max.Z - rb.Min.Z)}|{roof.GetTypeId()}";
                 default:
                     var bb = e.get_BoundingBox(null);
                     return bb == null ? $"E|{e.GetTypeId()}" : $"E|{R(bb.Min.X)},{R(bb.Min.Y)},{R(bb.Max.X)},{R(bb.Max.Y)}|{e.GetTypeId()}|{e.LevelId}";
@@ -531,7 +535,7 @@ namespace REA.Revit
                 foreach (var bl in b.Levels)
                     foreach (var (fo, i) in bl.FloorOutlines.Select((x, i) => (x, i)))
                         MakeFloor(fo, bl.Elevation, type, $"{b.Id}:{bl.LevelId}:floor{i}", "floor", "floors");
-                if (_o.RoofSlab && b.Levels.Count > 0)
+                if (_o.RoofSlab && b.Levels.Count > 0 && b.Roof == null)        // a shaped roof takes the place of the flat slab
                 {
                     var top = b.Levels.OrderBy(l => l.Elevation).Last();
                     foreach (var (fo, i) in top.FloorOutlines.Select((x, i) => (x, i)))
@@ -629,8 +633,19 @@ namespace REA.Revit
                                              FaceOutwards(wall, bl);
                                              wall.get_Parameter(BuiltInParameter.FUNCTION_PARAM)?.Set(1);   // Exterior
                                          });
-                        if (w != null) hosts[(b.Id, bl.Index, i)] = w;
+                        if (w != null) { hosts[(b.Id, bl.Index, i)] = w; NameFacade(w, b.FacadeSystem); }
                     }
+        }
+
+        /// <summary>The facade system chosen in REA Spacio, noted in the wall's comments (a comment typed in Revit is left alone).</summary>
+        private static void NameFacade(Wall w, string system)
+        {
+            var p = w.get_Parameter(BuiltInParameter.ALL_MODEL_INSTANCE_COMMENTS);
+            if (p == null || p.IsReadOnly) return;
+            var now = p.AsString() ?? "";
+            if (now.Length > 0 && !now.StartsWith("REA facade: ")) return;
+            var want = system.Length > 0 ? "REA facade: " + system : "";
+            if (now != want) p.Set(want);
         }
 
         /// <summary>Revit's exterior face is on the Orientation side; flip the wall if that side points into the building.</summary>
@@ -867,6 +882,187 @@ namespace REA.Revit
                                 return true;
                             });
                     }
+        }
+
+        // ------------------------------------------------------------------ shaped roofs
+        /// <summary>
+        /// Hip, gable and one-slope roofs as Revit roofs by footprint; a cut hip, or anything Revit will not make, as a
+        /// DirectShape in the Roofs category. If even that fails, the flat roof slab is made and the report says why.
+        /// </summary>
+        private void CreateShapedRoofs()
+        {
+            foreach (var b in _h.Buildings)
+            {
+                if (b.RoofProblem.Length > 0) _r.Note($"{b.Name}: the roof was left flat because {b.RoofProblem}.");
+                var roof = b.Roof;
+                if (roof == null) continue;
+                var id = $"{b.Id}:shaperoof";
+                var hash = ReaSync.Hash(Newtonsoft.Json.JsonConvert.SerializeObject(roof));
+                bool made = false;
+                if (ReaRoofRules.UsesFootprint(roof))
+                {
+                    made = true;
+                    for (int i = 0; made && i < roof.Footprint.Count; i++) made = TryRoofStep(b.Name, () => FootprintRoof(b, roof, roof.Footprint[i], $"{id}:foot{i}", hash));
+                    if (made && roof.Faces.Any(f => f.Wall))
+                        TryRoofStep(b.Name, () => FacesShape($"{id}:ends", hash, roof.Faces.Where(f => f.Wall), "#e9e2d6", BuiltInCategory.OST_Walls, "REA roof end wall", "roof end walls"));
+                    // some parts made natively and then one refused: take those away before shaping the whole roof
+                    if (!made) TryRoofStep(b.Name, () => { for (int i = 0; i < roof.Footprint.Count; i++) Drop($"{id}:foot{i}"); return true; });
+                }
+                if (!made) made = TryRoofStep(b.Name, () => FacesShape($"{id}:shape", hash, roof.Faces, roof.Colour, BuiltInCategory.OST_Roofs, $"REA {roof.Kind} roof", "roofs (shaped from faces)"));
+                if (made && roof.Skylights.Count > 0)
+                    TryRoofStep(b.Name, () => FacesShape($"{id}:windows", hash, roof.Skylights.Select(s => new ReaRoofFace { Points = s.Points }),
+                                                         "#7fa8c4", BuiltInCategory.OST_GenericModel, "REA roof window", "roof windows (simple shapes)"));
+                if (!made)
+                {
+                    _r.Note($"{b.Name}: Revit could not make the {roof.Kind} roof, so a flat roof slab was made instead.");
+                    var top = b.Levels.OrderBy(l => l.Elevation).LastOrDefault();
+                    if (top != null) TryRoofStep(b.Name, () =>
+                    {
+                        var type = FloorTypeFor(_o.SlabThickness);
+                        foreach (var (fo, i) in top.FloorOutlines.Select((x, i) => (x, i))) MakeFloor(fo, b.Top, type, $"{b.Id}:roof{i}", "roof slab", "roof slabs");
+                        return true;
+                    });
+                }
+            }
+        }
+
+        /// <summary>One transaction that is rolled back, not thrown, when Revit refuses it.</summary>
+        private bool TryRoofStep(string building, Func<bool> work)
+        {
+            var added = new Dictionary<string, int>(_r.Created);
+            int removed = _r.Removed;
+            using (var t = new Transaction(_doc, "REA roof"))
+            {
+                try
+                {
+                    var opts = t.GetFailureHandlingOptions();
+                    opts.SetFailuresPreprocessor(new RollBackErrors(_r));
+                    opts.SetClearAfterRollback(true);
+                    t.SetFailureHandlingOptions(opts);
+                    t.Start();
+                    bool ok = work();
+                    if (ok) { FlushTags(); if (t.Commit() == TransactionStatus.Committed) return true; }
+                }
+                catch (Exception ex) { _r.Note($"{building}: part of the roof was not made: {ex.Message}"); }
+                _pendingTags.Clear();
+                if (t.GetStatus() == TransactionStatus.Started) t.RollBack();
+                // nothing of this step is in the model: put the counts back
+                _r.Created.Clear(); foreach (var kv in added) _r.Created[kv.Key] = kv.Value;
+                _r.Removed = removed;
+                return false;
+            }
+        }
+
+        private sealed class RollBackErrors : IFailuresPreprocessor
+        {
+            private readonly AcceptWarnings _warnings;
+            public RollBackErrors(ReaBuildReport r) { _warnings = new AcceptWarnings(r); }
+            public FailureProcessingResult PreprocessFailures(FailuresAccessor a)
+            {
+                if (a.GetFailureMessages().Any(f => f.GetSeverity() != FailureSeverity.Warning)) return FailureProcessingResult.ProceedWithRollBack;
+                return _warnings.PreprocessFailures(a);
+            }
+        }
+
+        private void Drop(string sourceId)
+        {
+            if (_existing.TryGetValue(sourceId, out var e) && e.IsValidObject && Fp(e) == Field(e, "Fp")) _doc.Delete(e.Id);
+        }
+
+        private bool FootprintRoof(ReaBuilding b, ReaRoof roof, ReaRoofOutline outline, string sourceId, string hash)
+        {
+            var level = LevelAt(roof.TopOfWalls) ?? LevelAt(b.Top);
+            if (level == null) return false;
+            var type = RoofTypeFor(roof.Colour);
+            var made = Upsert<FootPrintRoof>(sourceId, "roof", hash, () =>
+            {
+                var curves = new CurveArray();
+                var slopes = new List<bool>();
+                foreach (var (edge, sloped) in outline.Edges())
+                {
+                    curves.Append(Line.CreateBound(new XYZ(F(edge.X1), F(edge.Y1), level.Elevation), new XYZ(F(edge.X2), F(edge.Y2), level.Elevation)));
+                    slopes.Add(sloped);
+                }
+                var mapping = new ModelCurveArray();
+                var fp = _doc.Create.NewFootPrintRoof(curves, level, type, out mapping);
+                for (int i = 0; i < mapping.Size; i++)
+                {
+                    var mc = mapping.get_Item(i);
+                    // match by place: Revit may hand the curves back in another order
+                    var mid = mc.GeometryCurve.Evaluate(0.5, true);
+                    bool sloped = outline.Edges().Where(e => ReaGeometry.DistToSeg(mid.X * M, mid.Y * M, e.edge.X1, e.edge.Y1, e.edge.X2, e.edge.Y2) < 0.02).Any(e => e.slopes);
+                    fp.set_DefinesSlope(mc, sloped);
+                    if (sloped) fp.set_SlopeAngle(mc, ReaRoofRules.SlopeRatio(roof.Slope));
+                }
+                fp.get_Parameter(BuiltInParameter.ROOF_LEVEL_OFFSET_PARAM)?.Set(F(roof.EavesElevation) - level.Elevation);
+                _doc.Regenerate();
+                var box = fp.get_BoundingBox(null);
+                if (roof.Footprint.Count == 1 && (box == null || !ReaRoofRules.HeightMatches(roof, box.Max.Z * M)))
+                    throw new InvalidOperationException("the Revit roof does not reach the height REA Spacio shows");
+                _r.Add("roofs");
+                return fp;
+            });
+            return made != null;
+        }
+
+        private readonly Dictionary<string, ElementId> _roofMaterials = new Dictionary<string, ElementId>();
+
+        private ElementId RoofMaterial(string? colour)
+        {
+            var hex = colour != null && colour.Length == 7 && colour[0] == '#' && int.TryParse(colour.Substring(1), NumberStyles.HexNumber, CultureInfo.InvariantCulture, out _) ? colour.ToLowerInvariant() : "#8a5a44";
+            var name = $"REA Roof {hex}";
+            if (_roofMaterials.TryGetValue(name, out var id)) return id;
+            var mat = new FilteredElementCollector(_doc).OfClass(typeof(Material)).Cast<Material>().FirstOrDefault(m => m.Name == name);
+            if (mat == null)
+            {
+                mat = (Material)_doc.GetElement(Material.Create(_doc, name));
+                byte Part(int at) => byte.Parse(hex.Substring(at, 2), NumberStyles.HexNumber, CultureInfo.InvariantCulture);
+                mat.Color = new Color(Part(1), Part(3), Part(5));
+            }
+            return _roofMaterials[name] = mat.Id;
+        }
+
+        private RoofType RoofTypeFor(string? colour)
+        {
+            var material = RoofMaterial(colour);
+            var name = $"REA Roof 150 {_doc.GetElement(material).Name.Substring("REA Roof ".Length)}";
+            var all = new FilteredElementCollector(_doc).OfClass(typeof(RoofType)).Cast<RoofType>().ToList();
+            var rt = all.FirstOrDefault(t => t.Name == name);
+            if (rt != null) return rt;
+            var src = all.FirstOrDefault(t => t.GetCompoundStructure() != null) ?? throw new InvalidOperationException("The project has no basic roof type to copy.");
+            rt = (RoofType)src.Duplicate(name);
+            SetSingleLayer(rt, MaterialFunctionAssignment.Structure, F(0.15), material, name);
+            _r.Add("roof types");
+            return rt;
+        }
+
+        /// <summary>The faces as REA Spacio drew them, as one DirectShape (a surface: no thickness, not editable as a roof).</summary>
+        private bool FacesShape(string sourceId, string hash, IEnumerable<ReaRoofFace> faces, string? colour, BuiltInCategory category, string name, string countAs)
+        {
+            var list = faces.ToList();
+            if (list.Count == 0) return true;
+            var made = Upsert<DirectShape>(sourceId, "roof shape", hash, () =>
+            {
+                var material = RoofMaterial(colour);
+                var builder = new TessellatedShapeBuilder { Target = TessellatedShapeBuilderTarget.Mesh, Fallback = TessellatedShapeBuilderFallback.Salvage };
+                builder.OpenConnectedFaceSet(false);
+                foreach (var face in list)
+                    foreach (var t in ReaRoofRules.Triangles(face.Points))
+                    {
+                        var tri = new TessellatedFace(t.Select(p => new XYZ(F(p[0]), F(p[1]), F(p[2]))).ToList(), material);
+                        if (builder.DoesFaceHaveEnoughLoopsAndVertices(tri)) builder.AddFace(tri);
+                    }
+                builder.CloseConnectedFaceSet();
+                builder.Build();
+                var ds = DirectShape.CreateElement(_doc, new ElementId(category));
+                ds.ApplicationId = "REA for Revit";
+                ds.ApplicationDataId = sourceId;
+                ds.SetShape(builder.GetBuildResult().GetGeometricalObjects());
+                ds.Name = name;
+                _r.Add(countAs);
+                return ds;
+            });
+            return made != null;
         }
 
         private void CreateColumns()

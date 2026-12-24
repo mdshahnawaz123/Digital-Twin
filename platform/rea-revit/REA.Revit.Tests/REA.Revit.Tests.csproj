@@ -9,6 +9,7 @@
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="..\REA.Revit\Rea\ReaHandoff.cs" Link="Linked\ReaHandoff.cs" />
+    <Compile Include="..\REA.Revit\Rea\ReaRoof.cs" Link="Linked\ReaRoof.cs" />
     <Compile Include="..\REA.Revit\Rea\ReaGeometry.cs" Link="Linked\ReaGeometry.cs" />
     <Compile Include="..\REA.Revit\Rea\ReaSync.cs" Link="Linked\ReaSync.cs" />
     <Compile Include="..\REA.Revit\Rea\ReaChanges.cs" Link="Linked\ReaChanges.cs" />
