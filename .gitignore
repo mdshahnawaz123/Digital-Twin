@@ -16,3 +16,6 @@ playwright-report/
 
 # ACC / APS app credentials (never commit)
 .env
+
+# Working output: test reports, names of private projects (never commit)
+output/

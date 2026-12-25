@@ -14,7 +14,8 @@ const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 const toolsDir = path.resolve(__dirname, "..");
 const repoRoot = path.resolve(toolsDir, "..");
-const pythonExe = path.resolve(repoRoot, "backend/.venv/Scripts/python.exe");
+const ownPython = path.resolve(repoRoot, "backend/.venv/Scripts/python.exe");
+const pythonExe = fs.existsSync(ownPython) ? ownPython : process.env.PYTHON || "python3";
 
 test("IfcSpace items have real 3D geometry in generated .frag", async () => {
   const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "mt_space_test_"));

@@ -1,0 +1,13 @@
+#!/bin/sh
+# Runs on your computer before "git push" sends anything; the push is stopped when something private or wrong is found.
+# Switch on once, in this folder:   git config core.hooksPath tools/checks
+# (GitHub's own tests run after the files have arrived there. For private files that is too late, so this runs before.)
+PY=$(command -v python || command -v python3) || { echo "Python not found: nothing was sent."; exit 1; }
+[ -f output/private-words.txt ] || { echo "output/private-words.txt (names of private projects) is missing: nothing was sent."; exit 1; }
+none=0000000000000000000000000000000000000000
+while read -r _ new _ old; do
+  [ "$new" = "$none" ] && continue
+  if [ "$old" = "$none" ] || ! git cat-file -e "$old" 2>/dev/null; then span="$new --not --remotes=$1"; else span="$old..$new"; fi
+  "$PY" tools/checks/privacy.py "$span" || { echo "Something private may be in this push: NOTHING WAS SENT."; exit 1; }
+done
+"$PY" tools/checks/run.py account || { echo "A test failed: NOTHING WAS SENT."; exit 1; }

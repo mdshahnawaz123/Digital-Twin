@@ -4,6 +4,7 @@
 # Names: GOOGLE, MICROSOFT, FACEBOOK, GITHUB (asks for client id + secret), PADDLE (asks for API key,
 # webhook secret, client-side token, monthly and yearly price ids and environment) or BUSINESS (the details shown on the pricing,
 # terms, refund, privacy and contact pages: business name, country, support email, prices, currency, refund days)
+# or BACKUP (where the encrypted nightly copy goes; see RECOVERY.md)
 # or PRICES (only the Pro monthly, Pro yearly and Firm per-user prices shown on the site).
 set -euo pipefail
 ENVF=/opt/rea/masterplan_twin/platform/deploy/.env
@@ -61,7 +62,15 @@ case "${1:-}" in
     read -r -p "Pro yearly price (number, e.g. 390, or Enter for none): " py; py="$(printf %s "$py" | tr -d '\r ')"
     read -r -p "Firm price per user per month (number, e.g. 99, or Enter to hide the Firm plan): " pf; pf="$(printf %s "$pf" | tr -d '\r ')"
     printf %s "$pm" | setv PLAN_PRICE; printf %s "$py" | setv PLAN_PRICE_YEARLY; printf %s "$pf" | setv PLAN_PRICE_FIRM ;;
-  *) echo "Usage: sudo bash set-secret.sh GOOGLE|MICROSOFT|FACEBOOK|GITHUB|PADDLE|BUSINESS|PRICES"; exit 1 ;;
+  BACKUP)
+    k=$(ask "Public key for the backups (starts with age1)" 0); u=$(ask "Upload address (hidden, starts with https://)" 1)
+    case "$k" in age1*) ;; *) echo "That is not a public key: it starts with age1. Never paste the secret key (AGE-SECRET-KEY-...) here. Nothing changed."; exit 1 ;; esac
+    case "$u" in https://*) ;; *) echo "The address must start with https://. Nothing changed."; exit 1 ;; esac
+    command -v age >/dev/null || apt-get install -y -qq age >/dev/null || { echo "Could not install the program 'age'. Nothing changed."; exit 1; }
+    printf %s "$k" | age -r "$k" -o /dev/null || { echo "The public key is not complete. Nothing changed."; exit 1; }
+    printf %s "$k" | setv BACKUP_PUBLIC_KEY; printf %s "${u%/}/" | setv BACKUP_UPLOAD_URL; chmod 600 "$ENVF"
+    echo "Saved. Send the first copy now:  sudo bash $(dirname "$ENVF")/backup-server.sh offsite"; exit 0 ;;
+  *) echo "Usage: sudo bash set-secret.sh GOOGLE|MICROSOFT|FACEBOOK|GITHUB|PADDLE|BUSINESS|PRICES|BACKUP"; exit 1 ;;
 esac
 chmod 600 "$ENVF"
 cd "$(dirname "$ENVF")" && docker compose -f docker-compose.small.yml up -d --force-recreate account >/dev/null 2>&1

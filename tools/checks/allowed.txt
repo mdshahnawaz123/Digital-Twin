@@ -1,0 +1,8 @@
+# Looked at by hand and allowed: file | fingerprint of the made-up key, or "file" for a kind of file normally refused | why
+backend/app/demo_assets/duplex/Duplex_A_20110907.ifc | file | public sample model used by the demo project
+backend/app/demo_assets/duplex/Duplex_MEP_20110907.ifc | file | public sample model used by the demo project
+backend/tests/test_live_mcp_and_ai.py | 45d2e7aa3790 | made-up key, to test that keys are never shown
+backend/tests/test_live_mcp_and_ai.py | c0d4d632a8cf | made-up key, to test that keys are never shown
+backend/tests/test_phase_f_operations.py | 6d3781237b8f | made-up key, to test that keys are taken out of the log
+backend/tests/test_step4_ai_assistant.py | a91b7a49f1db | made-up key, to test that keys are never shown
+backend/tests/test_step4_ai_assistant.py | efbf4e62bab0 | made-up key, to test that keys are never shown

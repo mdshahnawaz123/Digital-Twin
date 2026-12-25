@@ -1,0 +1,50 @@
+# Runs the automatic tests on every change. What each one protects: docs/AUTOMATIC_TESTS.md. It never deploys anything.
+name: Tests
+on:
+  push: { branches: [main, stage-1] }
+  pull_request:
+  workflow_dispatch:
+permissions: { contents: read }
+concurrency: { group: "tests-${{ github.ref }}", cancel-in-progress: true }
+env: { PRIVATE_WORDS: "${{ secrets.PRIVATE_WORDS }}" }
+jobs:
+  server:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.11", cache: pip, cache-dependency-path: backend/requirements.txt }
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: pip install -r backend/requirements.txt && npm ci --prefix tools && npm ci --prefix web && npm run build --prefix web
+      - run: python tools/checks/run.py server
+  web:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.11", cache: pip, cache-dependency-path: backend/requirements.txt }
+      - run: pip install -r backend/requirements.txt && npm ci --prefix web && npm ci --prefix tools
+      - run: python tools/checks/run.py web
+  account:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: pip install -r platform/account/requirements-dev.txt
+      - run: python tools/checks/run.py account
+  recovery:
+    name: Backup, restore, update, rollback
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq age shellcheck
+      - run: shellcheck -S warning platform/deploy/backup-server.sh platform/deploy/update-server.sh platform/deploy/rollback-server.sh platform/deploy/set-secret.sh platform/deploy/tests/recovery_test.sh
+      - run: python3 tools/checks/run.py recovery
