@@ -12,7 +12,9 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 60
     steps:
-      - uses: actions/checkout@v4
+      - name: Get the code        # actions/checkout@v4 cannot read a repository with SHA-256 version codes
+        run: git clone -q --depth 1 "https://x-access-token:$TOKEN@github.com/$GITHUB_REPOSITORY" . && git fetch -q --depth 1 origin "$GITHUB_REF" && git checkout -q FETCH_HEAD && git log --oneline -1
+        env: { TOKEN: "${{ github.token }}" }
       - uses: actions/setup-python@v5
         with: { python-version: "3.11", cache: pip, cache-dependency-path: backend/requirements.txt }
       - uses: actions/setup-node@v4
@@ -23,7 +25,9 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
-      - uses: actions/checkout@v4
+      - name: Get the code        # actions/checkout@v4 cannot read a repository with SHA-256 version codes
+        run: git clone -q --depth 1 "https://x-access-token:$TOKEN@github.com/$GITHUB_REPOSITORY" . && git fetch -q --depth 1 origin "$GITHUB_REF" && git checkout -q FETCH_HEAD && git log --oneline -1
+        env: { TOKEN: "${{ github.token }}" }
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
       - uses: actions/setup-python@v5
@@ -34,7 +38,9 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v4
+      - name: Get the code        # actions/checkout@v4 cannot read a repository with SHA-256 version codes
+        run: git clone -q --depth 1 "https://x-access-token:$TOKEN@github.com/$GITHUB_REPOSITORY" . && git fetch -q --depth 1 origin "$GITHUB_REF" && git checkout -q FETCH_HEAD && git log --oneline -1
+        env: { TOKEN: "${{ github.token }}" }
       - uses: actions/setup-python@v5
         with: { python-version: "3.12" }
       - run: pip install -r platform/account/requirements-dev.txt
@@ -44,7 +50,9 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
-      - uses: actions/checkout@v4
+      - name: Get the code        # actions/checkout@v4 cannot read a repository with SHA-256 version codes
+        run: git clone -q --depth 1 "https://x-access-token:$TOKEN@github.com/$GITHUB_REPOSITORY" . && git fetch -q --depth 1 origin "$GITHUB_REF" && git checkout -q FETCH_HEAD && git log --oneline -1
+        env: { TOKEN: "${{ github.token }}" }
       - run: sudo apt-get update -qq && sudo apt-get install -y -qq age shellcheck
       - run: shellcheck -S warning platform/deploy/backup-server.sh platform/deploy/update-server.sh platform/deploy/rollback-server.sh platform/deploy/set-secret.sh platform/deploy/tests/recovery_test.sh
       - run: python3 tools/checks/run.py recovery
