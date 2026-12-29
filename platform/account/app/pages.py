@@ -212,11 +212,11 @@ details.erase summary{list-style:none}details.erase summary::-webkit-details-mar
 
 ICONS = {"google": "G", "microsoft": "⊞", "facebook": "f", "github": "⌥"}
 
-APP_TEXT = {"REA Spacio": "Test a plot: massing, floor plans, landscape and the numbers, then export to IFC, DXF and Excel.",
-            "Masterplan Twin": "Review the built model: 3D BIM, schedules, quantities, cost, 4D progress and handover."}
+APP_TEXT = {"ArchiTwin Concept": "Test a plot: massing, floor plans, landscape and the numbers, then export to IFC, DXF and Excel.",
+            "ArchiTwin Hub": "Review the built model: 3D BIM, schedules, quantities, cost, 4D progress and handover."}
 
 # Name shown next to the logo (the product name stays in page titles and text).
-BRAND = os.environ.get("BRAND_NAME", "BIM Digital Design")
+BRAND = os.environ.get("BRAND_NAME", "ArchiTwin")
 
 MARK = """<svg width="28" height="28" viewBox="0 0 28 28" aria-hidden="true"><path d="M3 22 L9 4 L25 8 L22 24 Z" fill="none" stroke="#e3a21a" stroke-width="2.4" stroke-linejoin="round"/>
 <rect x="10" y="10" width="7" height="9" fill="currentColor"/></svg>"""
@@ -247,7 +247,7 @@ def site_plan(dark: bool = False) -> str:
 </g></svg>"""
 
 
-DESCRIPTION = "REA Spacio and Masterplan Twin: plot feasibility and BIM model review in the browser, with one sign-in."
+DESCRIPTION = "ArchiTwin Concept and ArchiTwin Hub: plot feasibility and BIM model review in the browser, with one sign-in."
 
 
 def page(title: str, body: str, desc: str = DESCRIPTION, base: str = "", path: str = "", index: bool = True) -> str:
@@ -262,7 +262,7 @@ def page(title: str, body: str, desc: str = DESCRIPTION, base: str = "", path: s
                  f'<meta property="og:site_name" content="{escape(BRAND)}"><meta property="og:title" content="{escape(title)}">'
                  f'<meta property="og:description" content="{escape(desc)}"><meta property="og:image" content="{escape(base)}/media/og.jpg">'
                  '<meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">'
-                 '<meta property="og:image:alt" content="The Money screen of REA Spacio with sample figures">'
+                 '<meta property="og:image:alt" content="The Money screen of ArchiTwin Concept with sample figures">'
                  '<meta name="twitter:card" content="summary_large_image">')
     return f"""<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 {head}<link rel="icon" href="/media/icon.svg" type="image/svg+xml">
@@ -285,7 +285,7 @@ def _footer(product: str, extra: str = "") -> str:
         + (extra if extra else "")
         + "</nav>"
     )
-    return f'<footer class="foot wrap"><span>{escape(product)}: REA Spacio and Masterplan Twin</span>{links}</footer>'
+    return f'<footer class="foot wrap"><span>{escape(product)}: ArchiTwin Concept and ArchiTwin Hub</span>{links}</footer>'
 
 
 def _val(value: str | int | None, label: str) -> str:
@@ -328,7 +328,7 @@ def _pic(name: str, w: int, h: int, alt: str, extra: str = 'loading="lazy" decod
 
 def _study_card(s) -> str:
     return f"""<h2>Rather have the study done for you?</h2>
-<div><p>Send the plot and what you want to build. A structural and BIM engineer runs REA Spacio on it and sends you the options, the feasibility report and the Revit model. You'll get a quote and a delivery date by reply.</p>
+<div><p>Send the plot and what you want to build. A structural and BIM engineer runs ArchiTwin Concept on it and sends you the options, the feasibility report and the Revit model. You'll get a quote and a delivery date by reply.</p>
 <div class="actions"><a class="btn quiet" href="{_mailto(getattr(s, "contact_email", None), "Feasibility study request")}">Get a study done for you</a></div></div>"""
 
 
@@ -342,7 +342,7 @@ def landing(product: str, free: int, s=None) -> str:
         plans += f'<li><b>Pro</b><strong>{pro} a month</strong><span>{f"Or {year} a year. " if year else ""}No credit limit. Cancel any time from your account.</span></li>'
     if firm:
         plans += f'<li><b>Firm</b><strong>{firm} per user a month</strong><span>For {s.firm_min_users} users or more, with one invoice and help setting up.</span></li>'
-    return page("What is a Dubai plot worth, and what fits on it? REA Spacio", f"""
+    return page("What is a Dubai plot worth, and what fits on it? ArchiTwin Concept", f"""
 <div class="lhero">
 {_public_header(product)}
 <main id="main"><section class="hero sell wrap">
@@ -352,11 +352,11 @@ def landing(product: str, free: int, s=None) -> str:
 <p class="note">Sign in with Google, Microsoft or another account you already have. No card needed to start.</p></div>
 <figure class="shot plotline"><picture><source media="(max-width:620px)" srcset="/media/money-phone.webp" width="780" height="1187">
 {_pic("money.webp", 1400, 1350, "Money screen of the sample project: for 20 percent profit, pay no more than AED 65.7 million for the land. Below it, three designs compared, a cost breakdown, cash by month and what happens if prices or costs move.", 'fetchpriority="high"')}</picture>
-<figcaption>The Money screen in REA Spacio. Sample project, sample figures.</figcaption></figure>
+<figcaption>The Money screen in ArchiTwin Concept. Sample project, sample figures.</figcaption></figure>
 </section></div>
 
 <section class="proof wrap"><div><h2>What fits on the plot</h2>
-<p>Set the limits from the plot's affection plan: floor area ratio, coverage, height and setbacks. Draw the buildings yourself or let REA Spacio propose them. It counts homes, areas and parking as you change the design.</p>
+<p>Set the limits from the plot's affection plan: floor area ratio, coverage, height and setbacks. Draw the buildings yourself or let ArchiTwin Concept propose them. It counts homes, areas and parking as you change the design.</p>
 <p>Every report lists which limits a design meets and which it misses.</p></div>
 <figure class="shot">{_pic("floor-plan.webp", 1400, 427, "Typical floor of the sample project: studios and one, two and three bedroom homes with their rooms along one corridor, a stair and lift core and a second stair")}
 <figcaption>A typical floor from the sample report, with 18 homes.</figcaption></figure></section>
@@ -380,11 +380,11 @@ def landing(product: str, free: int, s=None) -> str:
 <p><strong>Architects:</strong> show a client options within a day, then carry the chosen one on in Revit, IFC, DXF or Excel.</p></div></section>
 
 <section class="limits wrap"><h2>A concept tool, not an approval</h2>
-<div><p>REA Spacio gives early estimates from the figures you enter. It is not a valuation, and its checks do not replace an authority's review.</p>
+<div><p>ArchiTwin Concept gives early estimates from the figures you enter. It is not a valuation, and its checks do not replace an authority's review.</p>
 <p><strong>A licensed consultant must confirm the design, the areas and the rules before you buy, submit or build.</strong></p></div></section>
 
 <section class="plans wrap"><h2>Plans</h2><ul>{plans}</ul>
-<p>One plan covers REA Spacio and Masterplan Twin, our app for reviewing the BIM model, quantities and progress once the design moves on. Payments are handled by Paddle, so we never see your card.</p>
+<p>One plan covers ArchiTwin Concept and ArchiTwin Hub, our app for reviewing the BIM model, quantities and progress once the design moves on. Payments are handled by Paddle, so we never see your card.</p>
 <div class="actions">{start}<a class="btn quiet" href="/pricing">Compare plans</a></div></section>
 
 <section class="local wrap" id="study">{_study_card(s)}</section>
@@ -413,16 +413,16 @@ def sample_report_page(s) -> str:
     items = "".join(f'<li><div><h2>{escape(t)}</h2><p>{escape(d)}</p></div>'
                     + f'<a href="/media/report-{i}.webp">{_pic(f"report-{i}.webp", 1400, 990, alt, "" if i == 1 else 'loading="lazy" decoding="async"')}</a></li>'
                     for i, ((t, d), alt) in enumerate(zip(REPORT_PAGES, REPORT_ALT), 1))
-    return page("Sample feasibility report for a Dubai plot | REA Spacio", f"""
+    return page("Sample feasibility report for a Dubai plot | ArchiTwin Concept", f"""
 {_public_header(s.product_name)}
 <main class="wrap sample">
 <h1>A sample client report</h1>
-<p class="lede">REA Spacio made these six pages from its sample project. The plot and the prices are invented, so read it for the form, not the figures.</p>
+<p class="lede">ArchiTwin Concept made these six pages from its sample project. The plot and the prices are invented, so read it for the form, not the figures.</p>
 <div class="actions"><a class="btn solid" href="/media/sample-report.pdf">Open the PDF</a><a class="btn quiet" href="{_start_url(s)}">Make one from the sample project</a></div>
 <ol class="sheets">{items}</ol>
 <section class="limits"><h2>A concept study, not an approval</h2><div><p>The report says so on every page. It is not a valuation, and a licensed consultant must confirm the design, the areas and the rules before anyone buys, submits or builds.</p></div></section>
 </main>
-{_footer(s.product_name)}""", desc="The six-page client report REA Spacio makes from its sample project: options, floor plan, land value, cash by month and checks. Sample figures.",
+{_footer(s.product_name)}""", desc="The six-page client report ArchiTwin Concept makes from its sample project: options, floor plan, land value, cash by month and checks. Sample figures.",
                 base=s.base_url, path="/sample-report")
 
 
@@ -431,11 +431,11 @@ def choose(product: str, req_id: str, providers: list[tuple[str, str]], free: in
                       for p, label in providers) or "<p>No sign-in providers are set up yet.</p>"
     return page(f"Sign in to {product}", f"""<div class="shell">
 <aside class="side"><a class="mark" href="/">{MARK}<span>{escape(BRAND)}</span></a>{_skyline()}
-<div><ul class="side-list"><li>REA Spacio: plot, massing, floor plans, daylight, cost and IFC export</li>
-<li>Masterplan Twin: 3D BIM, schedules, BOQ, 4D and 5D, clashes, COBie handover</li>
+<div><ul class="side-list"><li>ArchiTwin Concept: plot, massing, floor plans, daylight, cost and IFC export</li>
+<li>ArchiTwin Hub: 3D BIM, schedules, BOQ, 4D and 5D, clashes, COBie handover</li>
 <li>Work moves from one app to the other on the same project</li></ul>
-<p>One account for REA Spacio and Masterplan Twin.</p></div></aside>
-<main><div class="panel"><h1>Sign in to REA Spacio and Masterplan Twin</h1>
+<p>One account for ArchiTwin Concept and ArchiTwin Hub.</p></div></aside>
+<main><div class="panel"><h1>Sign in to ArchiTwin</h1>
 <p>New here? The same buttons create your account, with {free} free credits and no card. We never see or store your password.</p>
 {buttons}<p class="fine">By continuing you agree to the <a href="/terms">Terms</a> and <a href="/privacy">Privacy Policy</a>.</p></div></main></div>
 {_footer(product)}""", index=False)
@@ -521,8 +521,8 @@ _Q_ICON = {
     "play": '<svg width="30" height="30" viewBox="0 0 30 30" aria-hidden="true"><circle cx="15" cy="15" r="12" fill="none" stroke="#15232c" stroke-width="2"/><path d="M12 10 L21 15 L12 20 Z" fill="#e3a21a"/></svg>',
 }
 
-_APP_TAGS = {"REA Spacio": ["Plot from GIS", "Massing + KPIs", "Floor plans", "Daylight", "Parking", "IFC · DXF · Excel"],
-             "Masterplan Twin": ["IFC in 3D", "Schedules", "BOQ + cost", "4D progress", "Issues + clashes", "COBie handover"]}
+_APP_TAGS = {"ArchiTwin Concept": ["Plot from GIS", "Massing + KPIs", "Floor plans", "Daylight", "Parking", "IFC · DXF · Excel"],
+             "ArchiTwin Hub": ["IFC in 3D", "Schedules", "BOQ + cost", "4D progress", "Issues + clashes", "COBie handover"]}
 
 
 def account(product: str, st: dict, csrf: str, billing_ready: bool, apps: list[tuple[str, str]],
@@ -543,7 +543,7 @@ def account(product: str, st: dict, csrf: str, billing_ready: bool, apps: list[t
         see = '<a class="btn" href="/pricing">See plans</a>' if low else ""
         meter = (f'<div class="meter"><div class="meter-top"><b>{credits}</b><span>of {free} free credits left</span></div>'
                  f'<div class="bar"><i style="width:{pct}%"></i></div><small>Credits are used only for heavy work such as analyses, exports and model uploads.</small>{see}</div>')
-    art = {"REA Spacio": _art_spacio(), "Masterplan Twin": _art_twin()}
+    art = {"ArchiTwin Concept": _art_spacio(), "ArchiTwin Hub": _art_twin()}
     url = dict(apps)
     doors = "".join(
         f'<a class="door" href="{escape(u_)}"><div class="art">{art.get(name, "")}</div><h2>{escape(name)}</h2>'
@@ -551,12 +551,12 @@ def account(product: str, st: dict, csrf: str, billing_ready: bool, apps: list[t
         f'<span class="go">Open {escape(name)}</span></a>'
         for name, u_ in apps) or "<p>No apps are set up yet.</p>"
     quick = []
-    if "REA Spacio" in url:
-        quick.append(f'<a class="qa" href="{escape(url["REA Spacio"])}">{_Q_ICON["plot"]}<div><b>Test a plot</b><span>Draw or import a plot and see what it can hold.</span></div></a>')
-    if "Masterplan Twin" in url:
-        quick.append(f'<a class="qa" href="{escape(url["Masterplan Twin"])}">{_Q_ICON["model"]}<div><b>Review a BIM model</b><span>Upload an IFC model and open it in 3D.</span></div></a>')
+    if "ArchiTwin Concept" in url:
+        quick.append(f'<a class="qa" href="{escape(url["ArchiTwin Concept"])}">{_Q_ICON["plot"]}<div><b>Test a plot</b><span>Draw or import a plot and see what it can hold.</span></div></a>')
+    if "ArchiTwin Hub" in url:
+        quick.append(f'<a class="qa" href="{escape(url["ArchiTwin Hub"])}">{_Q_ICON["model"]}<div><b>Review a BIM model</b><span>Upload an IFC model and open it in 3D.</span></div></a>')
     quick.append(f'<a class="qa" href="/media/intro.mp4">{_Q_ICON["play"]}<div><b>Watch the 30-second tour</b><span>From plot to built model, both apps.</span></div></a>')
-    quick.append(f'<a class="qa" href="/revit">{_Q_ICON["model"]}<div><b>Link REA Spacio to Revit</b><span>Install REA for Revit; your design follows live in Revit.</span></div></a>')
+    quick.append(f'<a class="qa" href="/revit">{_Q_ICON["model"]}<div><b>Link ArchiTwin Concept to Revit</b><span>Install REA for Revit; your design follows live in Revit.</span></div></a>')
     billing = ""
     if billing_ready:
         billing = ('<a class="btn quiet block" href="/billing/portal">Manage subscription (card, invoices, cancel)</a>' if sub["status"] != "none" else "") + \
@@ -565,16 +565,16 @@ def account(product: str, st: dict, csrf: str, billing_ready: bool, apps: list[t
     return page(f"{product} home", f"""{_top(product, signout)}
 <main class="wrap">
 <section class="hhero"><div class="hhero-in"><div><h1>Welcome, {who}</h1>
-<p>From plot to built model. Pick up a concept in REA Spacio or review the BIM model in Masterplan Twin: you stay signed in to both.</p>{meter}</div>
+<p>From plot to built model. Pick up a concept in ArchiTwin Concept or review the BIM model in ArchiTwin Hub: you stay signed in to both.</p>{meter}</div>
 <div>{_skyline()}</div></div></section>
 <div class="launch2">{doors}</div>
 <div class="quick">{''.join(quick)}</div>
-<section class="home-kit"><div class="stage"><div class="stage-head"><h3>What you can do in REA Spacio</h3><p>Open a card to start in the app.</p></div>
-{fa.cards(fa.SPACIO, url.get("REA Spacio"))}</div>
-<div class="stage"><div class="stage-head"><h3>What you can do in Masterplan Twin</h3><p>Open a card to start in the app.</p></div>
-{fa.cards(fa.TWIN, url.get("Masterplan Twin"))}</div></section>
+<section class="home-kit"><div class="stage"><div class="stage-head"><h3>What you can do in ArchiTwin Concept</h3><p>Open a card to start in the app.</p></div>
+{fa.cards(fa.SPACIO, url.get("ArchiTwin Concept"))}</div>
+<div class="stage"><div class="stage-head"><h3>What you can do in ArchiTwin Hub</h3><p>Open a card to start in the app.</p></div>
+{fa.cards(fa.TWIN, url.get("ArchiTwin Hub"))}</div></section>
 <section class="acct"><div><h2>Your account</h2><p class="who">{who}{(', ' + escape(u['email'])) if u['email'] and u['name'] else ''}</p>
-<dl class="facts"><div><dt>Plan</dt><dd>{plan}</dd></div><div><dt>Covers</dt><dd>REA Spacio and Masterplan Twin</dd></div></dl></div>
+<dl class="facts"><div><dt>Plan</dt><dd>{plan}</dd></div><div><dt>Covers</dt><dd>ArchiTwin Concept and ArchiTwin Hub</dd></div></dl></div>
 <div class="stack">{billing}
 <details class="erase"><summary class="btn danger block">Delete my account</summary><p>This removes your sign-in details and every cloud project in both apps. It cannot be undone.</p>
 <form method="post" action="/account/delete"><input type="hidden" name="csrf" value="{escape(csrf)}"><button class="btn danger block" type="submit">Delete account and projects</button></form></details></div></section>
@@ -617,7 +617,7 @@ def checkout_page(product: str, client_token: str, env: str, success_url: str, n
 </script>{_footer(product)}""", index=False)
 
 
-def message(title: str, text: str, link: tuple[str, str] | None = None, product: str = "REA") -> str:
+def message(title: str, text: str, link: tuple[str, str] | None = None, product: str = "ArchiTwin") -> str:
     extra = f'<a class="btn solid" href="{escape(link[1])}">{escape(link[0])}</a>' if link else ""
     return page(title, f'<div class="solo"><div class="panel"><h1>{escape(title)}</h1><p>{escape(text)}</p>{extra}</div></div>{_footer(product)}', index=False)
 
@@ -670,7 +670,7 @@ def pricing_page(s, st: dict | None = None) -> str:
 <main class="wrap doc wide">
 <h1>Pricing</h1>
 {note}
-<p class="lede">Start free. One plan covers both <strong>REA Spacio</strong> (plot feasibility, massing, floor plans and the Revit link) and <strong>Masterplan Twin</strong> (3D BIM review, quantities, 4D progress and handover).</p>
+<p class="lede">Start free. One plan covers both <strong>ArchiTwin Concept</strong> (plot feasibility, massing, floor plans and the Revit link) and <strong>ArchiTwin Hub</strong> (3D BIM review, quantities, 4D progress and handover).</p>
 
 <div class="plan-grid">
   <div class="plan-card">
@@ -678,7 +678,7 @@ def pricing_page(s, st: dict | None = None) -> str:
     <div class="price-tag">{s.free_credits} free credits</div>
     <div class="price-sub">Included on every new account · no card required</div>
     <ul>
-      <li>Full access to REA Spacio and Masterplan Twin in the browser</li>
+      <li>Full access to ArchiTwin Concept and ArchiTwin Hub in the browser</li>
       <li>Viewing, editing, saving and in-browser renders are always free</li>
       <li>1 credit only for heavy analyses, exports and IFC uploads</li>
     </ul>
@@ -688,7 +688,7 @@ def pricing_page(s, st: dict | None = None) -> str:
     <h2>Pro</h2>
     {price_html}
     <ul>
-      <li>Unlimited heavy actions in REA Spacio and Masterplan Twin</li>
+      <li>Unlimited heavy actions in ArchiTwin Concept and ArchiTwin Hub</li>
       <li>Feasibility reports, drawing sheets, IFC, DXF and Excel exports</li>
       <li>Live link to Revit with REA for Revit</li>
       <li>Cancel any time from your account; keep access until the period ends</li>
@@ -707,7 +707,7 @@ def pricing_page(s, st: dict | None = None) -> str:
 
 <div class="credit-grid">
   <div class="credit-box">
-    <h3>Masterplan Twin</h3>
+    <h3>ArchiTwin Hub</h3>
     <ul>
       <li><strong>IFC model upload</strong> (converting and indexing an IFC building model)</li>
       <li><strong>BOQ export</strong> (bill of quantities spreadsheet)</li>
@@ -719,7 +719,7 @@ def pricing_page(s, st: dict | None = None) -> str:
     </ul>
   </div>
   <div class="credit-box">
-    <h3>REA Spacio</h3>
+    <h3>ArchiTwin Concept</h3>
     <ul>
       <li><strong>Analysis runs</strong> (daylight, sun, wind, circulation or compliance analysis)</li>
       <li><strong>Exports</strong> (IFC, Excel, DXF, Rhino, image, concept package, drawing DXF/SVG, client report PDF, creating or updating a client link)</li>
@@ -732,7 +732,7 @@ def pricing_page(s, st: dict | None = None) -> str:
 <p>Payments, tax invoicing and subscription renewals are handled by <strong>Paddle</strong> as our merchant of record. You can cancel your subscription at any time from your account home page without contacting support. See our <a href="/refund-policy">Refund Policy</a> and <a href="/terms">Terms and Conditions</a> for details.</p>
 </main>
 {_footer(s.product_name)}""",
-                desc=f"Start free with {s.free_credits} credits. Pro and Firm plans cover REA Spacio (plot feasibility) and Masterplan Twin (BIM review). Cancel any time.",
+                desc=f"Start free with {s.free_credits} credits. Pro and Firm plans cover ArchiTwin Concept (plot feasibility) and ArchiTwin Hub (BIM review). Cancel any time.",
                 base=s.base_url, path="/pricing")
 
 
@@ -748,10 +748,10 @@ def terms_page(s) -> str:
 <main class="wrap doc">
 {_draft_note(s.legal_reviewed)}
 <h1>Terms and Conditions</h1>
-<p>These Terms and Conditions govern your use of <strong>{escape(s.product_name)}</strong>, consisting of the web applications <strong>REA Spacio</strong> and <strong>Masterplan Twin</strong>, operated by <strong>{business}</strong> (registered in {country}).</p>
+<p>These Terms and Conditions govern your use of <strong>{escape(s.product_name)}</strong>, consisting of the web applications <strong>ArchiTwin Concept</strong> and <strong>ArchiTwin Hub</strong>, operated by <strong>{business}</strong> (registered in {country}).</p>
 
 <h2>1. The service</h2>
-<p>{escape(s.product_name)} provides browser-based tools for early-stage architectural plot feasibility (REA Spacio) and 3D BIM model review, quantity take-off, 4D coordination and handover (Masterplan Twin). Outputs and analyses are engineering and design aids; you remain responsible for verifying all drawings, quantities, compliance checks and decisions before construction or regulatory submission.</p>
+<p>{escape(s.product_name)} provides browser-based tools for early-stage architectural plot feasibility (ArchiTwin Concept) and 3D BIM model review, quantity take-off, 4D coordination and handover (ArchiTwin Hub). Outputs and analyses are engineering and design aids; you remain responsible for verifying all drawings, quantities, compliance checks and decisions before construction or regulatory submission.</p>
 
 <h2>2. Accounts and access</h2>
 <ul>
@@ -761,7 +761,7 @@ def terms_page(s) -> str:
 </ul>
 
 <h2>3. Subscriptions, billing and Paddle as Merchant of Record</h2>
-<p>Paid subscriptions cover both REA Spacio and Masterplan Twin: a monthly plan at {monthly}{f", or a yearly plan at {yearly}" if yearly else ""}. A subscription renews at the end of each billing period (month{" or year" if yearly else ""}) unless cancelled before the renewal date via your account's Manage Subscription portal.</p>
+<p>Paid subscriptions cover both ArchiTwin Concept and ArchiTwin Hub: a monthly plan at {monthly}{f", or a yearly plan at {yearly}" if yearly else ""}. A subscription renews at the end of each billing period (month{" or year" if yearly else ""}) unless cancelled before the renewal date via your account's Manage Subscription portal.</p>
 <p>Our order process is conducted by our online reseller <strong>Paddle.com</strong>. <strong>Paddle is the Merchant of Record</strong> for all our orders. Paddle provides customer service inquiries and handles returns and taxes. By purchasing a subscription, you also agree to Paddle's Buyer Terms: <a href="https://www.paddle.com/legal/invoiced-consumer-terms">https://www.paddle.com/legal/invoiced-consumer-terms</a>.</p>
 
 <h2>4. Refunds and cancellation</h2>
@@ -790,10 +790,10 @@ def refund_page(s) -> str:
 <main class="wrap doc">
 {_draft_note(s.legal_reviewed)}
 <h1>Refund Policy</h1>
-<p>This Refund Policy applies to paid subscriptions for <strong>{escape(s.product_name)}</strong> (REA Spacio and Masterplan Twin), offered by <strong>{business}</strong>.</p>
+<p>This Refund Policy applies to paid subscriptions for <strong>{escape(s.product_name)}</strong> (ArchiTwin Concept and ArchiTwin Hub), offered by <strong>{business}</strong>.</p>
 
 <h2>1. Free credits before you pay</h2>
-<p>Every new account includes {s.free_credits} free credits with no payment card required, so you can evaluate both REA Spacio and Masterplan Twin before subscribing.</p>
+<p>Every new account includes {s.free_credits} free credits with no payment card required, so you can evaluate both ArchiTwin Concept and ArchiTwin Hub before subscribing.</p>
 
 <h2>2. Merchant of Record (Paddle)</h2>
 <p>All payments and refunds are processed by <strong>Paddle.com</strong>, which acts as the <strong>Merchant of Record</strong> for all orders. Purchases are also covered by Paddle's Buyer Terms: <a href="https://www.paddle.com/legal/invoiced-consumer-terms">https://www.paddle.com/legal/invoiced-consumer-terms</a>.</p>
@@ -821,7 +821,7 @@ def privacy_page(s) -> str:
 <main class="wrap doc">
 {_draft_note(s.legal_reviewed)}
 <h1>Privacy Policy</h1>
-<p>This Privacy Policy explains what personal data <strong>{business}</strong> (registered in {country}) collects and stores when you use <strong>{escape(s.product_name)}</strong> (REA Spacio and Masterplan Twin), and how you can delete it.</p>
+<p>This Privacy Policy explains what personal data <strong>{business}</strong> (registered in {country}) collects and stores when you use <strong>{escape(s.product_name)}</strong> (ArchiTwin Concept and ArchiTwin Hub), and how you can delete it.</p>
 
 <h2>1. What data we store</h2>
 <p>We keep only the data required to sign you in, track your credits and subscription, and store cloud projects you choose to save:</p>
@@ -835,7 +835,7 @@ def privacy_page(s) -> str:
 
 <h2>2. How we use your data</h2>
 <ul>
-  <li>To authenticate you across REA Spacio and Masterplan Twin with a single sign-in.</li>
+  <li>To authenticate you across ArchiTwin Concept and ArchiTwin Hub with a single sign-in.</li>
   <li>To enforce free credit allowances, process subscriptions through Paddle, and prevent abuse.</li>
   <li>To operate, secure and troubleshoot the service. We do not sell your personal data or share your projects with advertisers or third-party AI providers.</li>
 </ul>
@@ -848,7 +848,7 @@ def privacy_page(s) -> str:
 
 <h2>4. How to delete your account and data</h2>
 <p>You can delete your account at any time from your <a href="/">account home page</a> by clicking <strong>Delete my account</strong> (if you have an active subscription, cancel it first in <strong>Manage subscription</strong> so you are not billed again).</p>
-<p>Deleting your account immediately removes your sign-in provider links, revokes all active sessions, erases your name and email address from our account database, and triggers our deletion hook (<code>/internal/delete-user</code>) on connected apps (REA Spacio and Masterplan Twin) to delete your cloud-saved projects. Projects saved only in your browser or on your computer can be removed directly from your browser or local folder.</p>
+<p>Deleting your account immediately removes your sign-in provider links, revokes all active sessions, erases your name and email address from our account database, and triggers our deletion hook (<code>/internal/delete-user</code>) on connected apps (ArchiTwin Concept and ArchiTwin Hub) to delete your cloud-saved projects. Projects saved only in your browser or on your computer can be removed directly from your browser or local folder.</p>
 
 <h2>5. Contact</h2>
 <p>For privacy questions or data deletion assistance, contact {contact}.</p>
@@ -865,7 +865,7 @@ def revit_page(product: str, version: str | None) -> str:
 {_public_header(product)}
 <main class="wrap doc">
 <h1>REA for Revit</h1>
-<p class="lede">Link REA Spacio to Revit. Your design is built in Revit as native levels, grids, floors, walls, rooms, windows and doors, and every change you make in REA Spacio follows in Revit within seconds. Each update is one undo step, and anything you change in Revit yourself is kept.</p>
+<p class="lede">Link ArchiTwin Concept to Revit. Your design is built in Revit as native levels, grids, floors, walls, rooms, windows and doors, and every change you make in ArchiTwin Concept follows in Revit within seconds. Each update is one undo step, and anything you change in Revit yourself is kept.</p>
 <p>{download}</p>
 <p class="note">Windows 10 or 11 · Revit 2022 to 2027 · installs for your Windows user only, no administrator rights · updates install automatically.</p>
 
@@ -873,11 +873,11 @@ def revit_page(product: str, version: str | None) -> str:
 <ol>
 <li><b>Download and run the installer.</b> Windows may say it protected your PC because the publisher is new; choose <b>More info › Run anyway</b>.</li>
 <li><b>Tick your Revit versions and press Install.</b> If Revit is open, restart it.</li>
-<li><b>In REA Spacio, choose Live link to Revit.</b> Revit asks you to allow the link and shows a code; check it matches the code in your browser and press <b>Allow</b>.</li>
+<li><b>In ArchiTwin Concept, choose Live link to Revit.</b> Revit asks you to allow the link and shows a code; check it matches the code in your browser and press <b>Allow</b>.</li>
 </ol>
 
 <h2>What stays private</h2>
-<p>The link runs only on your own computer: REA Spacio in your browser talks to Revit on the same PC. Your design is not sent to our servers to reach Revit.</p>
+<p>The link runs only on your own computer: ArchiTwin Concept in your browser talks to Revit on the same PC. Your design is not sent to our servers to reach Revit.</p>
 
 <h2>Remove it</h2>
 <p>Windows Settings › Apps › Installed apps › REA for Revit › Uninstall.</p>
@@ -895,7 +895,7 @@ def contact_page(s) -> str:
 {_public_header(s.product_name)}
 <main class="wrap doc">
 <h1>Contact</h1>
-<p class="lede">Get in touch regarding <strong>{escape(s.product_name)}</strong> (REA Spacio and Masterplan Twin), account access, privacy requests or billing support.</p>
+<p class="lede">Get in touch regarding <strong>{escape(s.product_name)}</strong> (ArchiTwin Concept and ArchiTwin Hub), account access, privacy requests or billing support.</p>
 
 <div class="contact-card">
   <dl class="facts">

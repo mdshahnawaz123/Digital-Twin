@@ -130,7 +130,7 @@ def test_account_page_requires_sign_in(client, fake):
     assert "free credits left" not in r.text and 'name="csrf"' not in r.text and "Delete my account" not in r.text
     sign_in(client, fake)
     page = client.get("/").text
-    assert "500 of 500 free credits left" in page and "Subscribe monthly" in page and "Open REA Spacio" in page and "Open Masterplan Twin" in page
+    assert "500 of 500 free credits left" in page and "Subscribe monthly" in page and "Open ArchiTwin Concept" in page and "Open ArchiTwin Hub" in page
 
 
 def test_delete_account_and_tell_the_apps(make_client, fake):
@@ -159,7 +159,7 @@ def test_home_shows_both_apps_after_one_sign_in(client, fake):
     assert loc == "/"
     page = client.get("/").text
     assert page.count('class="door"') == 2
-    assert "Open REA Spacio" in page and "Open Masterplan Twin" in page and "Sign out of both apps" in page
+    assert "Open ArchiTwin Concept" in page and "Open ArchiTwin Hub" in page and "Sign out of both apps" in page
 
 
 def test_intro_media_served_from_a_fixed_list(client):

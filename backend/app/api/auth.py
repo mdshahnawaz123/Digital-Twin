@@ -60,8 +60,8 @@ class AuthStatusResponse(BaseModel):
 def login(req: LoginRequest, response: Response, db: Session = Depends(get_db)):
     """Logs in a user, setting HttpOnly + SameSite=Strict session cookie."""
     from app.account_link import hosted
-    if hosted():   # the web version has no passwords: sign in with the REA account
-        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Sign in with your REA account.")
+    if hosted():   # the web version has no passwords: sign in with the ArchiTwin account
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Sign in with your ArchiTwin account.")
     username = req.username.strip()
     if username.lower().startswith("rea:"):
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid username or password")

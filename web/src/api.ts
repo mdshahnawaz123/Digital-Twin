@@ -63,7 +63,7 @@ export async function apiErrorMessage(res: Response, action: string): Promise<st
     const d = lastDetail as { message?: string; subscribe_url?: string } | null;
     const msg = (d && d.message) || "Your free credits are used up.";
     if (d && d.subscribe_url && typeof window !== "undefined" &&
-        window.confirm(`${msg}\n\nOne monthly subscription covers Masterplan Twin and REA Spacio. Open the secure Paddle checkout?`)) {
+        window.confirm(`${msg}\n\nOne monthly subscription covers ArchiTwin Concept and ArchiTwin Hub. Open the secure Paddle checkout?`)) {
       window.open(d.subscribe_url, "_blank", "noopener");
     }
     return `${action}: ${msg}`;
@@ -312,7 +312,7 @@ export function uploadModel(
               d.subscribe_url &&
               typeof window !== "undefined" &&
               window.confirm(
-                `${msg}\n\nOne monthly subscription covers Masterplan Twin and REA Spacio. Open the secure Paddle checkout?`
+                `${msg}\n\nOne monthly subscription covers ArchiTwin Concept and ArchiTwin Hub. Open the secure Paddle checkout?`
               )
             ) {
               window.open(d.subscribe_url, "_blank", "noopener");
@@ -1003,4 +1003,4 @@ export async function isOldServer(r: Response): Promise<boolean> {
   if (r.status !== 404) return false;
   try { return (await r.clone().json())?.detail === "Not Found"; } catch { return false; }
 }
-export const OLD_SERVER_MSG = "This server is older than the screen: restart Masterplan Twin (double-click \"Restart Masterplan Twin.cmd\") to load the new features.";
+export const OLD_SERVER_MSG = "This server is older than the screen: restart ArchiTwin Hub to load the new features.";

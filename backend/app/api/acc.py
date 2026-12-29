@@ -83,7 +83,7 @@ def acc_callback(code: str = Query(..., max_length=2000), state: str = Query(...
     try:
         acc.finish_login(code, state, _ukey(user))
     except acc.AccError as e:
-        return HTMLResponse(f"<p style='font-family:sans-serif'>{str(e)}</p><p><a href='/'>Back to Masterplan Twin</a></p>",
+        return HTMLResponse(f"<p style='font-family:sans-serif'>{str(e)}</p><p><a href='/'>Back to ArchiTwin Hub</a></p>",
                             status_code=e.status)
     return RedirectResponse("/?acc=connected", status_code=303)
 

@@ -45,7 +45,7 @@ export function setupIds(getViewer: () => any, getProjectId: () => number | null
   if (!btn) return;
   const m = modal("ids-modal", "✅ IDS checks (Information Delivery Specification)", `
     <div style="color:#94a3b8">An IDS file states the information the client requires (for example: every door has a fire rating, every space a Uniclass code).
-      Masterplan Twin checks it against the data of the latest models. Anything it does not keep (such as predefined types) is shown as <b>not checked</b>, never as passed.</div>
+      ArchiTwin Hub checks it against the data of the latest models. Anything it does not keep (such as predefined types) is shown as <b>not checked</b>, never as passed.</div>
     <div id="ids-upload-row" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
       <input id="ids-file" type="file" accept=".ids,.xml"><button id="ids-upload" class="app-btn app-btn-sm app-btn-primary">Upload IDS</button>
       <span id="ids-msg" style="color:#fbbf24"></span></div>

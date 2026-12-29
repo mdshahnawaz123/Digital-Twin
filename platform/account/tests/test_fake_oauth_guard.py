@@ -91,4 +91,4 @@ def test_fake_oauth_flow_succeeds_on_dot_test_origin():
         r2 = c.get(m.group(1), follow_redirects=True)
         assert r2.status_code == 200
         assert "500 of 500 free credits left" in r2.text
-        assert "REA Spacio" in r2.text and "Masterplan Twin" in r2.text
+        assert "ArchiTwin Concept" in r2.text and "ArchiTwin Hub" in r2.text

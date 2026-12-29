@@ -87,7 +87,7 @@ def create_app(settings: Optional[Settings] = None, http: Optional[httpx.AsyncCl
         if http is None:
             await app.state.http.aclose()
 
-    app = FastAPI(title="REA account", lifespan=lifespan, docs_url=None, redoc_url=None, openapi_url=None)
+    app = FastAPI(title="ArchiTwin Account", lifespan=lifespan, docs_url=None, redoc_url=None, openapi_url=None)
     app.state.settings = s
 
     # ------------------------------------------------------------------ plumbing
@@ -139,7 +139,7 @@ def create_app(settings: Optional[Settings] = None, http: Optional[httpx.AsyncCl
         return next(({"Host": urlsplit(o).netloc} for o in s.app_origins if (urlsplit(o).hostname or "").split(".")[0] == name), {})
 
     def apps_list() -> list[tuple[str, str]]:
-        names = {"spacio": "REA Spacio", "twin": "Masterplan Twin"}
+        names = {"spacio": "ArchiTwin Concept", "twin": "ArchiTwin Hub"}
         out = []
         for o in s.app_origins:
             host = urlsplit(o).hostname or ""
@@ -280,7 +280,7 @@ def create_app(settings: Optional[Settings] = None, http: Optional[httpx.AsyncCl
             sess.revoked_at = now()
             audit(db, "sign_out", user.id)
             db.commit()
-        resp = HTMLResponse(pages.message("Signed out", "You are signed out of REA Spacio and Masterplan Twin.", ("Sign in again", "/login")))
+        resp = HTMLResponse(pages.message("Signed out", "You are signed out of ArchiTwin Concept and ArchiTwin Hub.", ("Sign in again", "/login"), product=s.product_name))
         resp.delete_cookie(SESSION_COOKIE, path="/", domain=s.cookie_domain)
         return resp
 
@@ -426,7 +426,7 @@ def create_app(settings: Optional[Settings] = None, http: Optional[httpx.AsyncCl
         db.commit()
         out = {**r, **status(user, s)}
         if not r["allowed"]:
-            out["message"] = f"Your {s.free_credits} free credits are used up. Subscribe to keep using REA Spacio and Masterplan Twin."
+            out["message"] = f"Your {s.free_credits} free credits are used up. Subscribe to keep using ArchiTwin Concept and ArchiTwin Hub."
             out["subscribe_url"] = f"{s.base_url}/pricing"          # shows the price and both periods before Paddle opens
             return JSONResponse(out, status_code=402)
         return out

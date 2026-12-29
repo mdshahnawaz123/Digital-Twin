@@ -13,7 +13,7 @@ const num = (v: any, d = 0) => (typeof v === "number" && isFinite(v) ? v.toLocal
 /** REA Spacio's own escape and landscape performance figures, as exported in the package (engine 2), with their method. */
 export function screeningBlock(o: any, engine: string): string {
   const E = o?.escape, LP = o?.landscape?.performance;
-  if (!E && !LP) return `<div class="cc-quiet" id="cc-screening">Escape and landscape performance: not in this package (made by ${esc(engine || "an older engine")}). Export the concept again from REA Spacio.</div>`;
+  if (!E && !LP) return `<div class="cc-quiet" id="cc-screening">Escape and landscape performance: not in this package (made by ${esc(engine || "an older engine")}). Export the concept again from ArchiTwin Concept.</div>`;
   const mark = (ok: any) => (ok === true ? '<span class="cc-good">✓</span>' : ok === false ? '<span class="cc-bad">✗</span>' : "");
   const lim = E?.limits || {};
   const rows = (E?.buildings || []).map((b: any) => `<tr><td>${esc(b.tag)} ${esc(b.name)}</td>
@@ -21,7 +21,7 @@ export function screeningBlock(o: any, engine: string): string {
     <td class="num">${b.stairs_apart_m != null ? `${num(b.stairs_apart_m, 1)} / ${num(b.stairs_apart_needed_m, 1)} m ${mark(b.stairs_apart_ok)}` : "one stair"}</td>
     <td class="num">${b.homes_off_corridor ? `<span class="cc-bad">${num(b.homes_off_corridor)}</span>` : "0"}</td></tr>`).join("");
   const g = LP?.green_space_factor || {}, n = LP?.native_trees || {}, ir = LP?.irrigation || {}, pd = LP?.pedestrian;
-  return `<div id="cc-screening"><h4>Concept screening by REA Spacio <span class="cc-quiet">(as exported; not re-checked here)</span></h4>
+  return `<div id="cc-screening"><h4>Concept screening by ArchiTwin Concept <span class="cc-quiet">(as exported; not re-checked here)</span></h4>
     ${E ? `<table><thead><tr><th>Building</th><th>Walk to a stair (≤ ${num(lim.max_travel_m)} m)</th><th>Dead end (≤ ${num(lim.max_dead_end_m, 1)} m)</th><th>Stairs apart / needed</th><th>Homes without a corridor door</th></tr></thead><tbody>${rows}</tbody></table>
     <div class="cc-quiet">${esc(E.method)}</div>` : ""}
     ${LP ? `<div class="cc-tiles" style="margin-top:6px">
@@ -35,7 +35,7 @@ export function screeningBlock(o: any, engine: string): string {
 /** Engine 3: the indicative column grid, the accessible-route screen and the cost-plan quantities (as exported). */
 export function structureAccessBlock(o: any): string {
   const St = o?.structure, A = o?.accessibility, CP = o?.cost_plan;
-  if (!St && !A && !CP) return `<div class="cc-quiet" id="cc-structure">Structure, accessibility and cost-plan quantities: not in this package (REA Spacio engine 3 adds them). Export the concept again.</div>`;
+  if (!St && !A && !CP) return `<div class="cc-quiet" id="cc-structure">Structure, accessibility and cost-plan quantities: not in this package (ArchiTwin Concept engine 3 adds them). Export the concept again.</div>`;
   const mark = (ok: any) => (ok === true ? '<span class="cc-good">✓</span>' : ok === false ? '<span class="cc-bad">✗</span>' : "");
   const st = (St?.buildings || []).map((b: any) => `<tr><td>${esc(b.name)}</td><td class="num">${b.bays.join(" × ")} bays · ${b.spans_m.map((v: number) => num(v, 1)).join(" × ")} m ${mark(b.largest_span_m <= b.span_limit_m && !b.irregular_plate ? true : b.irregular_plate ? null : false)}</td>
     <td class="num">${b.columns_in_homes ? `<span class="cc-bad">${num(b.columns_in_homes)}</span>` : "0"}</td><td class="num">${b.cores ? `${b.cores - b.cores_off_grid}/${b.cores}` : "—"}</td>
@@ -65,7 +65,7 @@ export function setupConcepts(getViewer: () => any, getProjectId: () => number |
   btn.id = "toggle-concepts-btn";
   btn.className = "app-btn menu-item";
   btn.setAttribute("role", "menuitem");
-  btn.title = "Concepts from REA Spacio: versions, figures, comparison and 3D massing";
+  btn.title = "Concepts from ArchiTwin Concept: versions, figures, comparison and 3D massing";
   btn.textContent = "💡 Concepts";
   menu.appendChild(btn);
 
@@ -75,18 +75,18 @@ export function setupConcepts(getViewer: () => any, getProjectId: () => number |
   modal.style.display = "none";
   modal.innerHTML = `
     <div class="modal-card" style="max-width: 1000px; width: 96vw; max-height: 90vh; display: flex; flex-direction: column;">
-      <div class="modal-header"><span style="font-weight:600;font-size:15px;color:#fff">📐 Concepts from REA Spacio</span>
+      <div class="modal-header"><span style="font-weight:600;font-size:15px;color:#fff">📐 Concepts from ArchiTwin Concept</span>
         <button id="close-concepts-btn" class="modal-close-btn" aria-label="Close">×</button></div>
       <div class="modal-body cc-body">
         <div class="cc-row" id="cc-import-row">
-          <button class="app-btn app-btn-sm app-btn-primary cc-edit-only" id="cc-pull-live-btn" title="1-click pull of the latest active option from local or cloud REA Spacio studio onto the 3D site">⚡ Pull Live from Spacio</button>
-          <button class="app-btn app-btn-sm cc-edit-only" id="cc-seed-studio-btn" title="Send surrounding Masterplan Twin 3D BIM building footprints and heights into REA Spacio as context obstacles">🧬 Send 3D Context to Spacio</button>
-          <button class="app-btn app-btn-sm" id="cc-export-context-btn" title="Download surrounding 3D BIM context as an offline JSON file for direct import into REA Spacio">💾 Export Context (Offline)</button>
+          <button class="app-btn app-btn-sm app-btn-primary cc-edit-only" id="cc-pull-live-btn" title="1-click pull of the latest active option from local or cloud ArchiTwin Concept onto the 3D site">⚡ Pull Live from Concept</button>
+          <button class="app-btn app-btn-sm cc-edit-only" id="cc-seed-studio-btn" title="Send surrounding ArchiTwin Hub 3D BIM building footprints and heights into ArchiTwin Concept as context obstacles">🧬 Send 3D Context to Concept</button>
+          <button class="app-btn app-btn-sm" id="cc-export-context-btn" title="Download surrounding 3D BIM context as an offline JSON file for direct import into ArchiTwin Concept">💾 Export Context (Offline)</button>
           <label class="app-btn app-btn-sm cc-edit-only" style="cursor:pointer">Import concept package…
             <input id="cc-file" type="file" accept=".json,application/json" style="display:none"></label>
           <span class="cc-quiet cc-edit-only">1-click Live Sync, drag-drop or upload .concept.json</span>
           <span id="cc-status" class="cc-quiet"></span>
-          <button class="app-btn app-btn-sm" id="cc-open-studio-btn" style="margin-left:auto" title="Open REA Spacio Design Options Studio">↗ Design Studio</button>
+          <button class="app-btn app-btn-sm" id="cc-open-studio-btn" style="margin-left:auto" title="Open ArchiTwin Concept Studio">↗ ArchiTwin Concept</button>
           <button class="app-btn app-btn-sm" id="cc-decide-btn" title="Compare two or three versions side by side and record which one was approved">⚖ Decision Room</button>
           <button class="app-btn app-btn-sm" id="cc-drift-btn" title="Check the live models against the approved concept">📏 Drift</button>
           <button class="app-btn app-btn-sm" id="cc-authority-dossier-btn" title="PDF of the figures held here (unit register, concept totals). Not a submission document; no compliance is checked.">📑 Concept summary (PDF)</button>
@@ -131,7 +131,7 @@ export function setupConcepts(getViewer: () => any, getProjectId: () => number |
       <tr class="cc-pick ${hook.detail?.id === v.id ? "cc-on" : ""}" data-v="${v.id}"><td>v${v.version_no}</td><td>${esc(v.option_name)}</td><td>${esc(v.source_project)}</td>
       <td>${esc(v.created_by)}</td><td>${esc(String(v.imported_at).slice(0, 16).replace("T", " "))}</td><td>${badge(v)}</td>
       <td class="num">${num(v.totals.units)}</td><td class="num">${num(v.totals.gfa)}</td></tr>`).join("")}</tbody></table>`
-      : `<div class="cc-quiet">No concepts yet.${canEdit() ? " Import a package exported from REA Spacio." : ""}</div>`;
+      : `<div class="cc-quiet">No concepts yet.${canEdit() ? " Import a package exported from ArchiTwin Concept." : ""}</div>`;
     document.querySelectorAll<HTMLElement>("#cc-list [data-v]").forEach((tr) => (tr.onclick = () => openDetail(Number(tr.dataset.v))));
     hook.loaded = true;
   }
@@ -169,7 +169,7 @@ export function setupConcepts(getViewer: () => any, getProjectId: () => number |
       <div class="cc-cols">
         <div><h4>Home mix</h4><table><tbody>${mix || '<tr><td class="cc-quiet">No homes</td></tr>'}</tbody></table></div>
         <div><h4>Checks</h4>${inv}${warns}<div class="cc-quiet">${esc(d.validation?.rules_note || "")}</div></div>
-        ${decisions ? `<div><h4>Decisions in REA Spacio (What if?)</h4><ul style="margin:0;padding-left:16px">${decisions}</ul></div>` : ""}
+        ${decisions ? `<div><h4>Decisions in ArchiTwin Concept (What if?)</h4><ul style="margin:0;padding-left:16px">${decisions}</ul></div>` : ""}
         ${f ? `<div><h4>Finance <span class="cc-quiet">(your assumptions · editors only)</span></h4><table><tbody>
           ${["construction", "total_cost", "revenue", "profit", "margin_pct", "landscape_cost"].map((k) => `<tr><td>${LABELS[k]}</td><td class="num">${num(f[k], k === "margin_pct" ? 1 : 0)}</td></tr>`).join("")}
         </tbody></table></div>` : ""}
@@ -514,7 +514,7 @@ export function setupConcepts(getViewer: () => any, getProjectId: () => number |
   async function pullLive(opts?: { spacio_project_id?: string; alternative_id?: string; show_on_site?: boolean; package?: any }) {
     const pid = getProjectId();
     if (!pid) return null;
-    status("Pulling live concept from REA Spacio…");
+    status("Pulling live concept from ArchiTwin Concept…");
     const r = await fetch(`/api/projects/${pid}/concepts/pull-live`, {
       method: "POST",
       headers: getAuthHeaders({ "Content-Type": "application/json" }),
@@ -534,7 +534,7 @@ export function setupConcepts(getViewer: () => any, getProjectId: () => number |
   async function seedStudio() {
     const pid = getProjectId();
     if (!pid) return null;
-    status("Seeding REA Spacio with Masterplan 3D BIM context…");
+    status("Seeding ArchiTwin Concept with ArchiTwin Hub 3D BIM context…");
     const r = await fetch(`/api/projects/${pid}/concepts/seed-studio`, {
       method: "POST",
       headers: getAuthHeaders({ "Content-Type": "application/json" }),
@@ -543,8 +543,8 @@ export function setupConcepts(getViewer: () => any, getProjectId: () => number |
     if (!r.ok) { status(await apiErrorMessage(r, "Could not seed studio context")); return null; }
     const res = await r.json();
     status(res.seeded
-      ? `Seeded REA Spacio with ${res.context_buildings_count} surrounding 3D BIM building(s) (ID: ${res.spacio_project_id}).`
-      : `Prepared ${res.context_buildings_count} surrounding 3D BIM building(s) for REA Spacio context.`);
+      ? `Seeded ArchiTwin Concept with ${res.context_buildings_count} surrounding 3D BIM building(s) (ID: ${res.spacio_project_id}).`
+      : `Prepared ${res.context_buildings_count} surrounding 3D BIM building(s) for ArchiTwin Concept context.`);
     hook.lastSeeded = res;
     return res;
   }
@@ -554,7 +554,7 @@ export function setupConcepts(getViewer: () => any, getProjectId: () => number |
   async function handleConceptPackageFile(file: File) {
     const pid = getProjectId();
     if (!pid) return;
-    status("Importing and verifying with REA Spacio…");
+    status("Importing and verifying with ArchiTwin Concept…");
     const fd = new FormData(); fd.append("file", file);
     const r = await fetch(`/api/projects/${pid}/concepts`, { method: "POST", headers: getAuthHeaders(), body: fd });
     if (!r.ok) { status(await apiErrorMessage(r, "Import failed")); return; }
@@ -586,7 +586,7 @@ export function setupConcepts(getViewer: () => any, getProjectId: () => number |
       a.click();
       document.body.removeChild(a);
       URL.revokeObjectURL(url);
-      status("Exported 3D BIM context JSON. Drop directly into REA Spacio offline.");
+      status("Exported 3D BIM context JSON. Drop directly into ArchiTwin Concept offline.");
     } catch (err: any) {
       status(err?.message || "Export failed");
     }

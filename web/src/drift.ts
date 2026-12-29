@@ -101,7 +101,7 @@ export function setupDrift(getProjectId: () => number | null, canEdit: () => boo
       const mixTxt = (mx: any) => (mx ? Object.entries(mx).map(([k, v]) => `${esc(LBL[k] || k)} ${v}`).join(", ") : "—");
       return `<div class="df-card"><h4>${esc(b.concept.name)}${b.concept.tag ? ` <span class="df-quiet">${esc(b.concept.tag)}</span>` : ""}</h4>${pairing}
         <table><thead><tr><th></th><th class="num">Approved</th><th class="num">Live now</th><th class="num">Change</th><th></th></tr></thead><tbody>${rows}</tbody></table>
-        <div class="df-quiet" style="margin-top:4px">Home mix: approved ${mixTxt(b.mix.approved)} · live ${mixTxt(b.mix.live)} (type names may differ between Spacio and the models)</div></div>`;
+        <div class="df-quiet" style="margin-top:4px">Home mix: approved ${mixTxt(b.mix.approved)} · live ${mixTxt(b.mix.live)} (type names may differ between ArchiTwin Concept and the models)</div></div>`;
     }).join("");
     const send = async (i: number, body: any) => {
       const res = await fetch(`/api/projects/${pid}/drift/pair`, { method: "POST", headers: getAuthHeaders({ "Content-Type": "application/json" }),

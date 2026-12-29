@@ -40,8 +40,8 @@
       "reviewed": false
     },
     "header.appTitle": {
-      "en": "Masterplan Twin",
-      "ar": "التوأم الرقمي للمخطط الرئيسي",
+      "en": "ArchiTwin Hub",
+      "ar": "ArchiTwin Hub",
       "reviewed": false
     },
     "header.loadingProjects": {
@@ -1160,8 +1160,8 @@
       "reviewed": false
     },
     "auth.modalTitle": {
-      "en": "Sign In to Masterplan Twin",
-      "ar": "تسجيل الدخول إلى التوأم الرقمي",
+      "en": "Sign In to ArchiTwin Hub",
+      "ar": "تسجيل الدخول إلى ArchiTwin Hub",
       "reviewed": false
     },
     "auth.username": {

@@ -262,9 +262,9 @@ def check_can_afford(request: Request) -> Optional[dict]:
     if not can_run:
         free_n = st.get("free_credits")
         msg = (
-            f"Your {free_n} free credits are used up. Subscribe to keep using REA Spacio and Masterplan Twin."
+            f"Your {free_n} free credits are used up. Subscribe to keep using ArchiTwin Concept and ArchiTwin Hub."
             if free_n
-            else "Your free credits are used up. Subscribe to keep using REA Spacio and Masterplan Twin."
+            else "Your free credits are used up. Subscribe to keep using ArchiTwin Concept and ArchiTwin Hub."
         )
         raise HTTPException(
             status_code=402,

@@ -9,7 +9,7 @@
     "arabicIndicDigits": "Arabic-Indic digits (٠١٢٣)"
   },
   "header": {
-    "appTitle": "Masterplan Twin",
+    "appTitle": "ArchiTwin Hub",
     "loadingProjects": "Loading projects...",
     "projectTitle": "Project",
     "newProject": "+ New",
@@ -251,7 +251,7 @@
     "noDocuments": "No handover documents uploaded yet."
   },
   "auth": {
-    "modalTitle": "Sign In to Masterplan Twin",
+    "modalTitle": "Sign In to ArchiTwin Hub",
     "username": "Username:",
     "usernamePlaceholder": "e.g. admin",
     "password": "Password:",

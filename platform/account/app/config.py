@@ -53,7 +53,7 @@ class Settings:
     paddle_tolerance_s: int = 60
     rate_limit_per_min: int = 120
     trust_proxy: bool = False
-    product_name: str = "REA"
+    product_name: str = "ArchiTwin"
     app_internal_urls: tuple = ()                        # apps' internal addresses, told when an account is deleted
     business_name: Optional[str] = None
     contact_email: Optional[str] = None
@@ -159,7 +159,7 @@ def load_settings() -> Settings:
         paddle_tolerance_s=_int("PADDLE_SIGNATURE_TOLERANCE_SECONDS", 60),
         rate_limit_per_min=_int("RATE_LIMIT_PER_MINUTE", 120),
         trust_proxy=(_env("TRUST_PROXY", "false") or "").lower() in ("1", "true", "yes"),
-        product_name=_env("PRODUCT_NAME", "REA"),
+        product_name=_env("PRODUCT_NAME", "ArchiTwin"),
         app_internal_urls=tuple(o.strip().rstrip("/") for o in (_env("APP_INTERNAL_URLS", "") or "").split(",") if o.strip()),
         business_name=_env("BUSINESS_NAME"),
         contact_email=_env("CONTACT_EMAIL"),

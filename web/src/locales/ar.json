@@ -9,7 +9,7 @@
     "arabicIndicDigits": "أرقام عربية هندية (٠١٢٣)"
   },
   "header": {
-    "appTitle": "التوأم الرقمي للمخطط الرئيسي",
+    "appTitle": "ArchiTwin Hub",
     "loadingProjects": "جارٍ تحميل المشاريع...",
     "projectTitle": "المشروع",
     "newProject": "+ جديد",
@@ -251,7 +251,7 @@
     "noDocuments": "لم يتم رفع مستندات تسليم بعد."
   },
   "auth": {
-    "modalTitle": "تسجيل الدخول إلى التوأم الرقمي",
+    "modalTitle": "تسجيل الدخول إلى ArchiTwin Hub",
     "username": "اسم المستخدم:",
     "usernamePlaceholder": "مثال: admin",
     "password": "كلمة المرور:",

@@ -236,7 +236,7 @@ export function setupAIConnect(isHosted: () => boolean = () => false) {
       showFeedback("Configuring Claude Desktop MCP automatically…", "info");
       try {
         const res = await setupClaudeMCP();
-        showFeedback("✓ " + (res.message || "Claude Desktop configured successfully! Restart Claude Desktop to use Masterplan Twin tools."), "success");
+        showFeedback("✓ " + (res.message || "Claude Desktop configured successfully! Restart Claude Desktop to use ArchiTwin Hub tools."), "success");
         await refreshModalStatus();
       } catch (err: any) {
         showFeedback("Could not auto-write config: " + (err.message || "Unknown error"), "error");

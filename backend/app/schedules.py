@@ -352,7 +352,7 @@ def xlsx(db: Session, project_id: int, spec: Dict[str, Any], role: Optional[str]
     ncol = len(cols)
     ws.cell(row=1, column=1, value=f"<{name or 'Schedule'}>").font = Font(bold=True, size=13, color="B91C1C")
     ws.cell(row=2, column=1, value=f"{project.name if project else ''} · {res['category'].split(':', 1)[1]} · "
-                                   f"{res['elements']:,} elements · {datetime.utcnow():%Y-%m-%d %H:%M} UTC · Masterplan Twin").font = Font(size=9, color="64748B")
+                                   f"{res['elements']:,} elements · {datetime.utcnow():%Y-%m-%d %H:%M} UTC · ArchiTwin Hub").font = Font(size=9, color="64748B")
     head = PatternFill("solid", fgColor="E2E8F0")
     for j, c in enumerate(cols, 1):
         cell = ws.cell(row=4, column=j, value=c["label"])

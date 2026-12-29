@@ -262,7 +262,7 @@ def generate_project_excel(
     ws_summary.views.sheetView[0].showGridLines = True
 
     # Title block
-    ws_summary["A1"] = f"Masterplan Twin — {project.name}"
+    ws_summary["A1"] = f"ArchiTwin Hub — {project.name}"
     ws_summary["A1"].font = Font(name="Segoe UI", size=14, bold=True, color="1E293B")
     ws_summary["A2"] = f"Total Units: {len(filtered_units)}"
     ws_summary["A2"].font = Font(name="Segoe UI", size=11, bold=True)

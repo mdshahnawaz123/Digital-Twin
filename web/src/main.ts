@@ -668,7 +668,7 @@ async function init() {
           const esc6 = (x: any) => String(x ?? "").replace(/[&<>"]/g, (ch) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" } as any)[ch]);
           const lim = fire.limits || {};
           const fireHtml = fire.available
-            ? `<div style="margin-top:4px;">Fire escape (concept, REA Spacio's figures): <b>${esc6(fire.status)}</b></div>
+            ? `<div style="margin-top:4px;">Fire escape (concept, ArchiTwin Concept's figures): <b>${esc6(fire.status)}</b></div>
                ${(fire.buildings || []).slice(0, 6).map((b: any) => `<div style="font-size:11px;">${esc6(b.tag)} ${esc6(b.name)}: walk <b>${b.travel_m ?? "—"} m</b> (≤ ${lim.max_travel_m ?? "—"}) · dead end ${b.dead_end_m ?? "—"} m · ${b.stairs_apart_m != null ? `stairs ${b.stairs_apart_m} / ${b.stairs_apart_needed_m} m apart` : "one stair"}${b.homes_off_corridor ? ` · <span style="color:#f87171">${b.homes_off_corridor} homes without a corridor door</span>` : ""}</div>`).join("")}
                <div style="font-size:10px;color:#94a3b8;">${esc6(fire.source)}</div>`
             : `<div style="margin-top:4px;">Fire escape: <b>not available</b>. ${esc6(fire.reason)}</div>`;
@@ -701,7 +701,7 @@ async function init() {
         { label: "✨ Studio Look", targetId: "toggle-studio-look-btn" },
       ],
       architect: [
-        { label: "↗ REA Spacio Studio", targetId: "toggle-design-options-btn" },
+        { label: "↗ ArchiTwin Concept", targetId: "toggle-design-options-btn" },
         { label: "💡 Concepts Sync", targetId: "toggle-concepts-btn" },
         { label: "🌓 3D Curtain Wipe", targetId: "toggle-curtain-btn" },
         { label: "⚡ Clash & Headroom", onClick: () => viewer?.setBoardSlide(3) },

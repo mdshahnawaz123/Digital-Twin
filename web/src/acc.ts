@@ -172,7 +172,7 @@ export function setupAcc(getViewer: () => any, getProjectIdRaw: () => number | n
     const el = $("#acc-sets");
     const pid = getProjectId();
     if (!pid) {
-      el.innerHTML = `<div class="acc-err">No project is open: the project list did not load. Reload the page (Ctrl + F5); if it stays empty, restart Masterplan Twin.</div>`;
+      el.innerHTML = `<div class="acc-err">No project is open: the project list did not load. Reload the page (Ctrl + F5); if it stays empty, restart ArchiTwin Hub.</div>`;
       setTimeout(() => { if (panel.style.display !== "none" && getProjectId()) renderSets(); }, 3000);
       return;
     }

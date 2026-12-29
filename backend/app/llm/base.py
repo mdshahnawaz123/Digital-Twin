@@ -64,7 +64,7 @@ QUERY_JSON_SCHEMA: Dict[str, Any] = {
 }
 
 
-SYSTEM_PROMPT = """You are the AI Assistant for the Masterplan Twin 3D real estate platform.
+SYSTEM_PROMPT = """You are the AI Assistant for the ArchiTwin Hub 3D real estate platform.
 Your ONLY role is to translate a user's natural language question into a structured query based on the project's data catalogue.
 
 PRINCIPLES:

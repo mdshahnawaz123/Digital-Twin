@@ -41,7 +41,7 @@ const TOOLS = [
     type: "function",
     function: {
       name: "get_project_summary",
-      description: "Get summary of the active Masterplan Twin project: models by discipline, buildings, rooms, areas, and unit KPIs.",
+      description: "Get summary of the active ArchiTwin Hub project: models by discipline, buildings, rooms, areas, and unit KPIs.",
       parameters: { type: "object", properties: {} },
     },
   },
@@ -49,7 +49,7 @@ const TOOLS = [
     type: "function",
     function: {
       name: "get_bim_clashes",
-      description: "Fetch inter-discipline BIM clashes and severity breakdown for the active Masterplan Twin project.",
+      description: "Fetch inter-discipline BIM clashes and severity breakdown for the active ArchiTwin Hub project.",
       parameters: { type: "object", properties: {} },
     },
   },
@@ -413,7 +413,7 @@ export function setupLocalAiDrawer(
 
     const pid = getProjectId();
     const sys = [
-      `You are the local Masterplan Twin BIM Assistant running on the user's PC (active project_id=${pid ?? "none"}).`,
+      `You are the local ArchiTwin Hub BIM Assistant running on the user's PC (active project_id=${pid ?? "none"}).`,
       "Always call the provided tools for live project metrics, clashes, carbon, and compliance instead of guessing.",
       "Keep replies concise and actionable.",
     ].join(" ");

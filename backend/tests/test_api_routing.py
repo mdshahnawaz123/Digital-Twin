@@ -20,7 +20,7 @@ def test_api_projects_returns_json_while_web_dist_exists():
     root_response = client.get("/")
     assert root_response.status_code == 200
     assert root_response.headers["content-type"].startswith("text/html")
-    assert "Masterplan Twin" in root_response.text
+    assert "ArchiTwin Hub" in root_response.text
 
 
 def test_project_crud_api():
