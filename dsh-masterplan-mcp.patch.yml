@@ -37,6 +37,10 @@
           - id: qwen3-14b
             name: Qwen3-14B (Local RTX 5080)
             contextWindow: 32768
+            maxTokens: 8192
+            reasoningEfforts:
+              off:
+              high: high
 
 - id: agent-default-model
   config:
