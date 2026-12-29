@@ -52,7 +52,12 @@ for s in "${SERVICES[@]}"; do
   id=$("${C[@]}" ps -aq "$s" 2>/dev/null | head -1 || true); NAME[$s]="$(basename "$D")-$s"
   if [ -n "$id" ]; then
     NAME[$s]=$(docker inspect -f '{{.Config.Image}}' "$id")
-    docker tag "$(docker inspect -f '{{.Image}}' "$id")" "rea-previous-$s:latest"; echo "Kept the running version of $s."
+    img_id=$(docker inspect -f '{{.Image}}' "$id")
+    if docker image inspect "$img_id" >/dev/null 2>&1; then
+      docker tag "$img_id" "rea-previous-$s:latest"; echo "Kept the running version of $s."
+    else
+      echo "Note: running image of $s is no longer in local cache; skipping previous-tag snapshot."
+    fi
   fi
 done
 git -C "$R" update-ref refs/rea/previous HEAD
