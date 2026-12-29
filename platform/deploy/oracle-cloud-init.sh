@@ -7,7 +7,7 @@
 #                 It is used once to download the code and then removed from the server's git settings.
 #                 Revoke it on GitHub after the site is live (cloud-init text stays in the instance metadata).
 #   DOMAIN:       your DuckDNS name (the account., spacio. and twin. addresses are under it).
-GITHUB_TOKEN="PASTE_TOKEN_HERE"
+GITHUB_TOKEN="PASTE_TEMP_READONLY_PAT_HERE"
 DOMAIN="reaspacio.duckdns.org"
 OWNER="mdshahnawaz123"
 

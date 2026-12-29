@@ -17,5 +17,5 @@ playwright-report/
 # ACC / APS app credentials (never commit)
 .env
 
-# Working output: test reports, names of private projects (never commit)
-output/
+# Never commit filled cloud-init scripts containing temporary GitHub PATs
+platform/deploy/*.filled.sh
