@@ -17,21 +17,23 @@ from typing import Any, Dict, List, Optional
 
 # Configuration
 LOOPBACK_HOSTS = {"127.0.0.1", "localhost", "::1"}
+ALLOW_REMOTE_HTTPS = os.environ.get("MT_ALLOW_REMOTE_HTTPS", "").strip().lower() in ("1", "true", "yes")
 
 
 def loopback_url(value: str, default: str) -> str:
-    """Masterplan Twin runs on this PC only: an address that is not this machine is refused (the key would be sent
-    there in clear text). Falls back to the default address and says so on stderr."""
+    """Allow loopback URLs by default; allow remote HTTPS only when MT_ALLOW_REMOTE_HTTPS=1 (never plain HTTP over the network)."""
     from urllib.parse import urlparse
 
     v = (value or default).strip().rstrip("/")
     try:
         u = urlparse(v)
-        ok = u.scheme in ("http", "https") and (u.hostname or "") in LOOPBACK_HOSTS
+        is_loopback = u.scheme in ("http", "https") and (u.hostname or "") in LOOPBACK_HOSTS
+        is_remote_https = ALLOW_REMOTE_HTTPS and u.scheme == "https" and bool(u.hostname)
+        ok = is_loopback or is_remote_https
     except ValueError:
         ok = False
     if not ok:
-        sys.stderr.write(f"[masterplan-twin mcp] refusing non-local address {v!r}; using {default}\n")
+        sys.stderr.write(f"[masterplan-twin mcp] refusing non-local address {v!r}; using {default} (set MT_ALLOW_REMOTE_HTTPS=1 for HTTPS)\n")
         return default.rstrip("/")
     return v
 
@@ -41,6 +43,7 @@ if "8000" in MT_API_URL:
     MT_API_URL = "http://127.0.0.1:8810"
 MT_API_TOKEN = os.environ.get("MT_API_TOKEN", "")
 SPACIO_API_URL = loopback_url(os.environ.get("SPACIO_API_URL", ""), "http://127.0.0.1:8777")
+SPACIO_SESSION_COOKIE = os.environ.get("SPACIO_SESSION_COOKIE", "").strip()
 
 TOOLS: List[Dict[str, Any]] = [
     {
@@ -202,8 +205,177 @@ TOOLS: List[Dict[str, Any]] = [
             },
             "required": ["project_id", "change_id"]
         }
+    },
+    {
+        "name": "spacio_list_projects",
+        "description": "List all local REA Spacio projects with their 12-character hex project_id, name, version, and confidential status.",
+        "inputSchema": {
+            "type": "object",
+            "properties": {}
+        }
+    },
+    {
+        "name": "spacio_get_project",
+        "description": "Read a REA Spacio project's site plot bounds, design brief (target GFA, FAR, setbacks, heights), active design alternative, and all buildings/masses.",
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "spacio_project_id": {"type": "string", "description": "12-character hex REA Spacio project ID (from spacio_list_projects)"}
+            },
+            "required": ["spacio_project_id"]
+        }
+    },
+    {
+        "name": "spacio_add_building",
+        "description": "Add a new rectangular building (mass) to the active design alternative of a REA Spacio project. Saves with optimistic version checking and automatic history snapshot for undo.",
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "spacio_project_id": {"type": "string", "description": "12-character hex REA Spacio project ID"},
+                "name": {"type": "string", "description": "Building name (e.g. 'Tower A')"},
+                "use": {"type": "string", "enum": ["residential", "office", "retail", "hotel", "mixed", "parking"], "default": "residential", "description": "Building use"},
+                "floors": {"type": "integer", "description": "Number of storeys (1-120)"},
+                "width": {"type": "number", "description": "Footprint width in metres (X axis, 4-300)"},
+                "depth": {"type": "number", "description": "Footprint depth in metres (Y axis, 4-300)"},
+                "ftf": {"type": "number", "description": "Floor-to-floor height in metres (default 3.2 for residential, 4.5 for retail)"},
+                "base": {"type": "number", "description": "Base elevation in metres (default 0)"},
+                "x": {"type": "number", "description": "Optional center X coordinate in plot metres (defaults to plot center)"},
+                "y": {"type": "number", "description": "Optional center Y coordinate in plot metres (defaults to plot center)"}
+            },
+            "required": ["spacio_project_id", "floors", "width", "depth"]
+        }
+    },
+    {
+        "name": "spacio_update_building",
+        "description": "Update an existing building (mass) in the active alternative of a REA Spacio project (floors, use, name, floor-to-floor height, or base elevation).",
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "spacio_project_id": {"type": "string", "description": "12-character hex REA Spacio project ID"},
+                "mass_id": {"type": "string", "description": "Building/mass ID from spacio_get_project"},
+                "name": {"type": "string", "description": "Optional new building name"},
+                "use": {"type": "string", "enum": ["residential", "office", "retail", "hotel", "mixed", "parking"], "description": "Optional new building use"},
+                "floors": {"type": "integer", "description": "Optional new storey count (1-120)"},
+                "ftf": {"type": "number", "description": "Optional new floor-to-floor height in metres"},
+                "base": {"type": "number", "description": "Optional new base elevation in metres"}
+            },
+            "required": ["spacio_project_id", "mass_id"]
+        }
+    },
+    {
+        "name": "spacio_update_brief",
+        "description": "Update design brief targets and limits in a REA Spacio project (target GFA, max FAR, max coverage, max height, max floors, setbacks, floor-to-floor heights).",
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "spacio_project_id": {"type": "string", "description": "12-character hex REA Spacio project ID"},
+                "target_gfa": {"type": "number", "description": "Target GFA in m2"},
+                "max_far": {"type": "number", "description": "Maximum FAR"},
+                "max_coverage": {"type": "number", "description": "Maximum site coverage (%)"},
+                "max_height": {"type": "number", "description": "Maximum building height in metres"},
+                "max_floors": {"type": "integer", "description": "Maximum storeys"},
+                "setback_front": {"type": "number", "description": "Front setback in metres"},
+                "setback_side": {"type": "number", "description": "Side setback in metres"},
+                "setback_rear": {"type": "number", "description": "Rear setback in metres"},
+                "typical_ftf": {"type": "number", "description": "Typical floor-to-floor height in metres"},
+                "podium_ftf": {"type": "number", "description": "Podium floor-to-floor height in metres"},
+                "podium_floors": {"type": "integer", "description": "Podium storeys"}
+            },
+            "required": ["spacio_project_id"]
+        }
+    },
+    {
+        "name": "spacio_undo_project",
+        "description": "Undo the latest AI edit (or restore a specific earlier version) of a REA Spacio project using its built-in version history.",
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "spacio_project_id": {"type": "string", "description": "12-character hex REA Spacio project ID"},
+                "target_version": {"type": "integer", "description": "Optional version number to restore (defaults to the most recent snapshot prior to current version)"}
+            },
+            "required": ["spacio_project_id"]
+        }
     }
 ]
+
+
+def _spacio_request(method: str, endpoint: str, payload: Optional[Dict[str, Any]] = None, timeout: int = 30) -> Dict[str, Any]:
+    """Execute HTTP request to REA Spacio server (loopback, or HTTPS when MT_ALLOW_REMOTE_HTTPS=1)."""
+    url = f"{SPACIO_API_URL}{endpoint}"
+    headers = {"Accept": "application/json"}
+    if SPACIO_SESSION_COOKIE and SPACIO_API_URL.startswith("https://"):
+        cookie_val = SPACIO_SESSION_COOKIE if "=" in SPACIO_SESSION_COOKIE else f"rea_session={SPACIO_SESSION_COOKIE}"
+        headers["Cookie"] = cookie_val
+        headers["Origin"] = SPACIO_API_URL
+    data = None
+    if payload is not None:
+        headers["Content-Type"] = "application/json"
+        data = json.dumps(payload).encode("utf-8")
+    req = urllib.request.Request(url, data=data, headers=headers, method=method)
+    try:
+        with urllib.request.urlopen(req, timeout=timeout) as resp:
+            return json.loads(resp.read().decode("utf-8"))
+    except urllib.error.HTTPError as e:
+        err_body = e.read().decode("utf-8", errors="ignore")
+        try:
+            parsed = json.loads(err_body)
+            if isinstance(parsed, dict):
+                parsed.setdefault("status_code", e.code)
+                return parsed
+        except Exception:
+            pass
+        return {"error": f"HTTP {e.code}: {e.reason}", "detail": err_body[:200], "url": url, "status_code": e.code}
+    except Exception as e:
+        return {
+            "error": "REA Spacio unreachable",
+            "detail": f"Could not connect to REA Spacio at {SPACIO_API_URL}: {e}",
+            "url": SPACIO_API_URL,
+        }
+
+
+def _poly_area_and_center(ring: List[List[float]]) -> Dict[str, Any]:
+    """Compute polygon area (m2) and bounding-box center for a 2D ring."""
+    if not ring or len(ring) < 3:
+        return {"area_m2": 0.0, "cx": 0.0, "cy": 0.0, "width_m": 0.0, "depth_m": 0.0}
+    area2 = 0.0
+    xs: List[float] = []
+    ys: List[float] = []
+    n = len(ring)
+    for i in range(n):
+        x1, y1 = float(ring[i][0]), float(ring[i][1])
+        x2, y2 = float(ring[(i + 1) % n][0]), float(ring[(i + 1) % n][1])
+        area2 += x1 * y2 - x2 * y1
+        xs.append(x1)
+        ys.append(y1)
+    min_x, max_x = min(xs), max(xs)
+    min_y, max_y = min(ys), max(ys)
+    return {
+        "area_m2": round(abs(area2) * 0.5, 2),
+        "cx": round((min_x + max_x) * 0.5, 2),
+        "cy": round((min_y + max_y) * 0.5, 2),
+        "width_m": round(max_x - min_x, 2),
+        "depth_m": round(max_y - min_y, 2),
+    }
+
+
+def _valid_spacio_id(spid: Any) -> Optional[str]:
+    if not isinstance(spid, str):
+        return None
+    s = spid.strip().lower()
+    if len(s) == 12 and all(c in "0123456789abcdef" for c in s):
+        return s
+    return None
+
+
+def _active_alt(proj: Dict[str, Any]) -> Optional[Dict[str, Any]]:
+    alts = proj.get("alternatives")
+    if not isinstance(alts, list) or not alts:
+        return None
+    active_id = proj.get("activeAlt")
+    for a in alts:
+        if isinstance(a, dict) and a.get("id") == active_id:
+            return a
+    return alts[0] if isinstance(alts[0], dict) else None
 
 
 def _http_request(method: str, endpoint: str, payload: Optional[Dict[str, Any]] = None, timeout: int = 30) -> Dict[str, Any]:
@@ -572,6 +744,277 @@ def execute_tool(name: str, args: Dict[str, Any]) -> str:
             return json.dumps({"error": "missing change_id"}, indent=2)
         res = _http_request("POST", f"/api/projects/{pid}/ai-changes/{cid}/undo", {})
         return json.dumps(res, indent=2)
+
+    elif name == "spacio_list_projects":
+        res = _spacio_request("GET", "/api/projects")
+        if isinstance(res, dict) and "error" in res:
+            return json.dumps(res, indent=2)
+        items = res if isinstance(res, list) else res.get("projects", [])
+        out = [
+            {
+                "spacio_project_id": p.get("id"),
+                "name": p.get("name"),
+                "version": p.get("version"),
+                "updated": p.get("updated"),
+                "confidential": bool(p.get("confidential")),
+            }
+            for p in items
+            if isinstance(p, dict)
+        ]
+        return json.dumps({"count": len(out), "projects": out}, indent=2)
+
+    elif name == "spacio_get_project":
+        spid = _valid_spacio_id(args.get("spacio_project_id"))
+        if not spid:
+            return json.dumps({"error": "invalid spacio_project_id", "detail": "Must be a 12-character hex ID from spacio_list_projects"}, indent=2)
+        doc = _spacio_request("GET", f"/api/projects/{spid}")
+        if "error" in doc:
+            return json.dumps(doc, indent=2)
+        proj = doc.get("project") if isinstance(doc.get("project"), dict) else {}
+        site = proj.get("site") if isinstance(proj.get("site"), dict) else {}
+        plot_ring = site.get("plot") if isinstance(site.get("plot"), list) else []
+        plot_stats = _poly_area_and_center(plot_ring)
+        alt = _active_alt(proj)
+        masses_out = []
+        if alt and isinstance(alt.get("masses"), list):
+            for m in alt["masses"]:
+                if not isinstance(m, dict):
+                    continue
+                shapes = m.get("shapes") if isinstance(m.get("shapes"), list) else []
+                outer = shapes[0].get("outer") if shapes and isinstance(shapes[0], dict) else []
+                m_stats = _poly_area_and_center(outer if isinstance(outer, list) else [])
+                masses_out.append({
+                    "mass_id": m.get("id"),
+                    "name": m.get("name") or m.get("id"),
+                    "use": m.get("use"),
+                    "floors": m.get("floors"),
+                    "ftf": m.get("ftf"),
+                    "base": m.get("base", 0),
+                    "footprint_area_m2": m_stats["area_m2"],
+                    "center": [m_stats["cx"], m_stats["cy"]],
+                    "size_m": [m_stats["width_m"], m_stats["depth_m"]],
+                })
+        return json.dumps({
+            "spacio_project_id": spid,
+            "name": proj.get("name") or doc.get("name"),
+            "version": doc.get("version"),
+            "confidential": bool(proj.get("confidential")),
+            "address": site.get("address"),
+            "plot": plot_stats,
+            "brief": proj.get("brief") or {},
+            "active_alternative": {"id": alt.get("id"), "name": alt.get("name")} if alt else None,
+            "building_count": len(masses_out),
+            "buildings": masses_out,
+        }, indent=2)
+
+    elif name == "spacio_add_building":
+        spid = _valid_spacio_id(args.get("spacio_project_id"))
+        if not spid:
+            return json.dumps({"error": "invalid spacio_project_id"}, indent=2)
+        try:
+            floors = int(args["floors"])
+            width = float(args["width"])
+            depth = float(args["depth"])
+        except (KeyError, ValueError, TypeError):
+            return json.dumps({"error": "floors (int), width (m), and depth (m) are required"}, indent=2)
+        if not (1 <= floors <= 120) or not (4.0 <= width <= 300.0) or not (4.0 <= depth <= 300.0):
+            return json.dumps({"error": "out of bounds", "detail": "floors must be 1-120; width and depth must be 4-300 m"}, indent=2)
+        use = str(args.get("use") or "residential").lower()
+        if use not in ("residential", "office", "retail", "hotel", "mixed", "parking"):
+            return json.dumps({"error": "invalid use"}, indent=2)
+        ftf = float(args["ftf"]) if args.get("ftf") is not None else (4.5 if use == "retail" else 3.2)
+        if not (2.2 <= ftf <= 12.0):
+            return json.dumps({"error": "ftf must be between 2.2 and 12.0 m"}, indent=2)
+        base_elev = float(args.get("base", 0.0) or 0.0)
+
+        doc = _spacio_request("GET", f"/api/projects/{spid}")
+        if "error" in doc:
+            return json.dumps(doc, indent=2)
+        base_ver = int(doc.get("version") or 1)
+        proj = doc.get("project") if isinstance(doc.get("project"), dict) else None
+        if not proj:
+            return json.dumps({"error": "malformed project document"}, indent=2)
+        alt = _active_alt(proj)
+        if not alt:
+            alt = {"id": "alt_ai_1", "name": "Design 1", "masses": []}
+            proj["alternatives"] = [alt]
+            proj["activeAlt"] = alt["id"]
+        alt.setdefault("masses", [])
+
+        site = proj.get("site") if isinstance(proj.get("site"), dict) else {}
+        plot_stats = _poly_area_and_center(site.get("plot") if isinstance(site.get("plot"), list) else [])
+        cx = float(args["x"]) if args.get("x") is not None else plot_stats["cx"]
+        cy = float(args["y"]) if args.get("y") is not None else plot_stats["cy"]
+        hw, hd = width * 0.5, depth * 0.5
+        outer = [
+            [round(cx - hw, 3), round(cy - hd, 3)],
+            [round(cx + hw, 3), round(cy - hd, 3)],
+            [round(cx + hw, 3), round(cy + hd, 3)],
+            [round(cx - hw, 3), round(cy + hd, 3)],
+        ]
+        import uuid
+        mass_id = f"ai_{uuid.uuid4().hex[:8]}"
+        bldg_name = str(args.get("name") or f"AI {use.title()} {floors}F")[:80]
+        new_mass = {
+            "id": mass_id,
+            "name": bldg_name,
+            "use": use,
+            "floors": floors,
+            "ftf": ftf,
+            "base": base_elev,
+            "autoBase": False,
+            "shapes": [{"outer": outer, "holes": []}],
+        }
+        alt["masses"].append(new_mass)
+        put_res = _spacio_request("PUT", f"/api/projects/{spid}", {
+            "base_version": base_ver,
+            "project": proj,
+            "client_name": "Local AI Agent",
+            "client": "local-ai-mcp",
+        })
+        if "error" in put_res or put_res.get("status_code", 200) >= 400:
+            return json.dumps(put_res, indent=2)
+        return json.dumps({
+            "ok": True,
+            "spacio_project_id": spid,
+            "mass_id": mass_id,
+            "name": bldg_name,
+            "use": use,
+            "floors": floors,
+            "ftf": ftf,
+            "footprint_m": [width, depth],
+            "center": [round(cx, 2), round(cy, 2)],
+            "approx_gfa_m2": round(width * depth * floors, 2),
+            "previous_version": base_ver,
+            "new_version": put_res.get("version"),
+        }, indent=2)
+
+    elif name == "spacio_update_building":
+        spid = _valid_spacio_id(args.get("spacio_project_id"))
+        mass_id = str(args.get("mass_id") or "").strip()
+        if not spid or not mass_id:
+            return json.dumps({"error": "spacio_project_id and mass_id are required"}, indent=2)
+        doc = _spacio_request("GET", f"/api/projects/{spid}")
+        if "error" in doc:
+            return json.dumps(doc, indent=2)
+        base_ver = int(doc.get("version") or 1)
+        proj = doc.get("project") if isinstance(doc.get("project"), dict) else None
+        alt = _active_alt(proj) if proj else None
+        if not alt or not isinstance(alt.get("masses"), list):
+            return json.dumps({"error": "no active alternative found"}, indent=2)
+        target = next((m for m in alt["masses"] if isinstance(m, dict) and m.get("id") == mass_id), None)
+        if not target:
+            return json.dumps({"error": f"building '{mass_id}' not found in active alternative"}, indent=2)
+        before = {k: target.get(k) for k in ("name", "use", "floors", "ftf", "base")}
+        if args.get("name") is not None:
+            target["name"] = str(args["name"])[:80]
+        if args.get("use") is not None:
+            u = str(args["use"]).lower()
+            if u not in ("residential", "office", "retail", "hotel", "mixed", "parking"):
+                return json.dumps({"error": "invalid use"}, indent=2)
+            target["use"] = u
+        if args.get("floors") is not None:
+            fl = int(args["floors"])
+            if not (1 <= fl <= 120):
+                return json.dumps({"error": "floors must be 1-120"}, indent=2)
+            target["floors"] = fl
+        if args.get("ftf") is not None:
+            ftf_v = float(args["ftf"])
+            if not (2.2 <= ftf_v <= 12.0):
+                return json.dumps({"error": "ftf must be 2.2-12.0 m"}, indent=2)
+            target["ftf"] = ftf_v
+        if args.get("base") is not None:
+            target["base"] = float(args["base"])
+        put_res = _spacio_request("PUT", f"/api/projects/{spid}", {
+            "base_version": base_ver,
+            "project": proj,
+            "client_name": "Local AI Agent",
+            "client": "local-ai-mcp",
+        })
+        if "error" in put_res or put_res.get("status_code", 200) >= 400:
+            return json.dumps(put_res, indent=2)
+        return json.dumps({
+            "ok": True,
+            "spacio_project_id": spid,
+            "mass_id": mass_id,
+            "before": before,
+            "after": {k: target.get(k) for k in ("name", "use", "floors", "ftf", "base")},
+            "previous_version": base_ver,
+            "new_version": put_res.get("version"),
+        }, indent=2)
+
+    elif name == "spacio_update_brief":
+        spid = _valid_spacio_id(args.get("spacio_project_id"))
+        if not spid:
+            return json.dumps({"error": "invalid spacio_project_id"}, indent=2)
+        allowed = (
+            "target_gfa", "max_far", "max_coverage", "max_height", "max_floors",
+            "setback_front", "setback_side", "setback_rear",
+            "typical_ftf", "podium_ftf", "podium_floors",
+        )
+        updates = {k: args[k] for k in allowed if k in args and args[k] is not None}
+        if not updates:
+            return json.dumps({"error": "provide at least one brief field to update"}, indent=2)
+        doc = _spacio_request("GET", f"/api/projects/{spid}")
+        if "error" in doc:
+            return json.dumps(doc, indent=2)
+        base_ver = int(doc.get("version") or 1)
+        proj = doc.get("project") if isinstance(doc.get("project"), dict) else None
+        if not proj:
+            return json.dumps({"error": "malformed project document"}, indent=2)
+        brief = proj.setdefault("brief", {})
+        before = {k: brief.get(k) for k in updates}
+        for k, v in updates.items():
+            brief[k] = int(v) if k in ("max_floors", "podium_floors") else float(v)
+        put_res = _spacio_request("PUT", f"/api/projects/{spid}", {
+            "base_version": base_ver,
+            "project": proj,
+            "client_name": "Local AI Agent",
+            "client": "local-ai-mcp",
+        })
+        if "error" in put_res or put_res.get("status_code", 200) >= 400:
+            return json.dumps(put_res, indent=2)
+        return json.dumps({
+            "ok": True,
+            "spacio_project_id": spid,
+            "before": before,
+            "after": {k: brief.get(k) for k in updates},
+            "previous_version": base_ver,
+            "new_version": put_res.get("version"),
+        }, indent=2)
+
+    elif name == "spacio_undo_project":
+        spid = _valid_spacio_id(args.get("spacio_project_id"))
+        if not spid:
+            return json.dumps({"error": "invalid spacio_project_id"}, indent=2)
+        doc = _spacio_request("GET", f"/api/projects/{spid}")
+        if "error" in doc:
+            return json.dumps(doc, indent=2)
+        cur_ver = int(doc.get("version") or 1)
+        target_ver = args.get("target_version")
+        if target_ver is None:
+            hist = _spacio_request("GET", f"/api/projects/{spid}/history")
+            snaps = hist if isinstance(hist, list) else (hist.get("history") or hist.get("versions") or [])
+            vers = sorted({int(s["version"]) for s in snaps if isinstance(s, dict) and s.get("version") is not None and int(s["version"]) < cur_ver})
+            if not vers:
+                return json.dumps({"error": "no earlier snapshot available to undo"}, indent=2)
+            target_ver = vers[-1]
+        else:
+            target_ver = int(target_ver)
+        res = _spacio_request("POST", f"/api/projects/{spid}/restore", {
+            "version": target_ver,
+            "base_version": cur_ver,
+            "client_name": "Local AI Undo",
+        })
+        if "error" in res or res.get("status_code", 200) >= 400:
+            return json.dumps(res, indent=2)
+        return json.dumps({
+            "ok": True,
+            "spacio_project_id": spid,
+            "restored_from_version": target_ver,
+            "previous_version": cur_ver,
+            "new_version": res.get("version"),
+        }, indent=2)
 
     return json.dumps({"error": f"Unknown tool: {name}"})
 

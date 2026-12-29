@@ -1,0 +1,41 @@
+# Local DeepSeek Harness (`dsh`) overlay:
+#   1. Wires Masterplan Twin + REA Spacio MCP server (`mcp_server.py`)
+#   2. Adds local `llama.cpp` Qwen3-14B OpenAI-compatible provider (zero cost, no login)
+#   3. Sets local Qwen3-14B as the default model
+#
+# Launch with:
+#   $env:LOCAL_LLAMA_API_KEY = "local"
+#   npx --yes @deepseek-ai/dsh@0.4.0-rc.1 web --patch C:\3EH\masterplan_twin\dsh-masterplan-mcp.patch.yml
+- insert:
+    - id: mcp-server-masterplan-twin
+      name: '@deepseek-ai/dsh-mcp-manager/server'
+      config:
+        serverName: masterplan_twin
+        transport: stdio
+        command: 'C:\3EH\masterplan_twin\backend\.venv\Scripts\python.exe'
+        args:
+          - 'C:\3EH\masterplan_twin\mcp_server.py'
+        cwd: 'C:\3EH\masterplan_twin'
+        env:
+          MT_API_URL: 'http://127.0.0.1:8810'
+          SPACIO_API_URL: 'http://127.0.0.1:8777'
+
+    - id: llm-pi-ai-local-llama
+      name: '@deepseek-ai/dsh-llm-pi-ai/provider'
+      config:
+        provider: local-llama
+        displayName: Local Qwen3-14B (llama.cpp)
+        apiKeyEnv: LOCAL_LLAMA_API_KEY
+        api: openai-completions
+        baseURL: 'http://127.0.0.1:8080/v1'
+        compat:
+          thinkingFormat: qwen
+        models:
+          - id: qwen3-14b
+            name: Qwen3-14B (Local RTX 5080)
+            contextWindow: 32768
+
+- id: agent-default-model
+  config:
+    provider: local-llama
+    model: qwen3-14b
