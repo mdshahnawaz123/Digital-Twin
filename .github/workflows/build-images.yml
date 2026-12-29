@@ -1,0 +1,62 @@
+name: Build & Push REA Twin + Account Images (GHCR)
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'backend/**'
+      - 'web/**'
+      - 'tools/**'
+      - 'platform/account/**'
+      - 'platform/deploy/twin.Dockerfile'
+      - '.github/workflows/build-images.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  build-twin:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: platform/deploy/twin.Dockerfile
+          platforms: linux/amd64
+          push: true
+          tags: |
+            ghcr.io/${{ github.repository_owner }}/rea-twin:latest
+            ghcr.io/${{ github.repository_owner }}/rea-twin:${{ github.sha }}
+          cache-from: type=gha,scope=twin
+          cache-to: type=gha,mode=max,scope=twin
+
+  build-account:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - uses: docker/build-push-action@v6
+        with:
+          context: platform/account
+          file: platform/account/Dockerfile
+          platforms: linux/amd64
+          push: true
+          tags: |
+            ghcr.io/${{ github.repository_owner }}/rea-account:latest
+            ghcr.io/${{ github.repository_owner }}/rea-account:${{ github.sha }}
+          cache-from: type=gha,scope=account
+          cache-to: type=gha,mode=max,scope=account

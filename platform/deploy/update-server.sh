@@ -1,10 +1,11 @@
 #!/bin/bash
-# Bring the server up to the latest code on GitHub and rebuild the named services.
-# Usage (on the server):  sudo bash /opt/rea/masterplan_twin/platform/deploy/update-server.sh [account] [spacio] [twin] [--no-backup]
-# With no names it rebuilds only the account service. The server .env is untracked, so it is kept.
+# Bring the server up to the latest code on GitHub and rebuild (or fast-pull from GHCR) the named services.
+# Usage (on the server):  sudo bash /opt/rea/masterplan_twin/platform/deploy/update-server.sh [--pull] [account] [spacio] [twin] [--no-backup]
+# With --pull, pulls pre-built linux/amd64 images from GHCR (~20s) instead of building on the 1 GB server.
+# With no names it updates only the account service. The server .env is untracked, so it is kept.
 #
 # Safe order: get the new code (if that fails, nothing changed) -> back up all data -> remember the running version ->
-# build -> start -> ask each app for an answer. If one does not answer, the version before is started again by itself.
+# build/pull -> start -> ask each app for an answer. If one does not answer, the version before is started again by itself.
 # To go back later, by hand:  sudo bash .../rollback-server.sh [account] [spacio] [twin]
 set -euo pipefail
 ROOT=${REA_ROOT:-/opt/rea}
@@ -12,14 +13,18 @@ R=$ROOT/masterplan_twin
 S=$ROOT/rea_spacio
 D=$R/platform/deploy
 B=${REA_BACKUP_DIR:-/opt/rea/backups}
-SERVICES=(); BACKUP=1
+SERVICES=(); BACKUP=1; PULL_MODE=0
 for a in "$@"; do case "$a" in
   --no-backup) BACKUP=0 ;;
+  --pull) PULL_MODE=1 ;;
   account|spacio|twin) SERVICES+=("$a") ;;
-  *) echo "Unknown name: $a. Use account, spacio, twin or --no-backup."; exit 1 ;;
+  *) echo "Unknown name: $a. Use account, spacio, twin, --pull or --no-backup."; exit 1 ;;
 esac; done
 if [ ${#SERVICES[@]} -eq 0 ]; then SERVICES=(account); fi
 C=(docker compose -f "$D/docker-compose.small.yml")
+if [ "$PULL_MODE" = 1 ]; then
+  C+=(-f "$D/docker-compose.ghcr.yml")
+fi
 
 mkdir -p "$B"; chmod 700 "$B"; exec 9>"$B/.lock"
 flock -w 1800 9 || { echo "A backup, restore or other update is still running. Try again later."; exit 1; }
@@ -59,17 +64,26 @@ if [ "$has_spacio" = 1 ]; then
   echo "REA Spacio now at: $(git -C "$S" log --oneline -1)"
 fi
 
-# 4. build; the running site is not touched until all builds are ready
+# 4. build or fast-pull from GHCR; the running site is not touched until all images are ready
 cd "$D"
-for s in "${SERVICES[@]}"; do
-  echo "Building $s ..."
-  if ! "${C[@]}" build "$s"; then
+if [ "$PULL_MODE" = 1 ]; then
+  echo "Pulling pre-built GHCR images for: ${SERVICES[*]} ..."
+  if ! "${C[@]}" pull "${SERVICES[@]}"; then
     git -C "$R" reset -q --hard refs/rea/previous
     if [ "$has_spacio" = 1 ]; then git -C "$S" reset -q --hard refs/rea/previous; fi
-    for p in "${SERVICES[@]}"; do if docker image inspect "rea-previous-$p:latest" >/dev/null 2>&1; then docker tag "rea-previous-$p:latest" "${NAME[$p]}"; fi; done
-    echo "Building $s did not work. The site runs as before, and the code on the server is back at the version before."; exit 1
+    echo "Pulling GHCR images did not work. The site runs as before, and the code on the server is back at the version before."; exit 1
   fi
-done
+else
+  for s in "${SERVICES[@]}"; do
+    echo "Building $s ..."
+    if ! "${C[@]}" build "$s"; then
+      git -C "$R" reset -q --hard refs/rea/previous
+      if [ "$has_spacio" = 1 ]; then git -C "$S" reset -q --hard refs/rea/previous; fi
+      for p in "${SERVICES[@]}"; do if docker image inspect "rea-previous-$p:latest" >/dev/null 2>&1; then docker tag "rea-previous-$p:latest" "${NAME[$p]}"; fi; done
+      echo "Building $s did not work. The site runs as before, and the code on the server is back at the version before."; exit 1
+    fi
+  done
+fi
 # An update that was interrupted while recreating a container leaves the old one renamed
 # "<id>_deploy-<service>-1", and the next "up" then fails with "container name already in use".
 # Those leftovers hold no data (the data is in the named volumes), so remove them first.

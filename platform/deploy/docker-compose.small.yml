@@ -34,6 +34,8 @@ services:
       ACCOUNT_URL: https://account.${DOMAIN}
       ACCOUNT_INTERNAL_URL: http://account:8080
       ACCOUNT_SERVICE_KEY: ${SERVICE_KEY:?set SERVICE_KEY}
+      TWIN_INTERNAL_URL: http://twin:8000
+      TWIN_PUBLIC_URL: https://twin.${DOMAIN}
       SPACIO_DATA_DIR: /data
       PORT: "8080"
     volumes: ["spacio_data:/data"]

@@ -1,0 +1,10 @@
+# Compose override for fast pre-built GHCR images (built in GitHub Actions in ~2 min; pulled on server in ~20s).
+# Usage:
+#   sudo bash /opt/rea/masterplan_twin/platform/deploy/update-server.sh --pull spacio twin
+services:
+  account:
+    image: ghcr.io/${GHCR_OWNER:-mdshahnawaz123}/rea-account:latest
+  spacio:
+    image: ghcr.io/${GHCR_OWNER:-mdshahnawaz123}/rea-spacio:latest
+  twin:
+    image: ghcr.io/${GHCR_OWNER:-mdshahnawaz123}/rea-twin:latest
