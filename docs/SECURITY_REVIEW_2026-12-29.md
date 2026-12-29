@@ -43,3 +43,15 @@ No website can make client-side browser JavaScript **100% impossible** to revers
 2. **Move `C:\3EH\rea_spacio\output\ssh-key-2026-12-09.key`** out of the project directory into `C:\Users\RE&DBIM\.ssh\`.
 3. **Replace `duckdns.org` with your own custom domain** and configure production OAuth + Paddle live keys + Privacy/Terms/Refund pages.
 4. **Install & test nightly backups:** `sudo bash /opt/rea/masterplan_twin/platform/deploy/backup-server.sh install`.
+
+---
+
+## 5. Additional Improvements Completed & Verified (Round 2)
+
+| Area | Change | Verification |
+|---|---|---|
+| **Server Backups & Monitoring** | Installed `/etc/cron.d/rea-backup` on `84.12.139.13` (`03:17 Dubai` nightly backups + 5-min uptime monitor) and ran first verified full backup (`45 MB` across `account`, `spacio`, `twin`). | `backup-server.sh install` exited `0`; verified `Checked: everything can be opened.` |
+| **SSH Key & PAT Cleanup** | Deleted untracked `platform/deploy/oracle-small-cloud-init.filled.sh`; moved SSH key out of `rea_spacio\output\` to `C:\Users\RE&DBIM\.ssh\oracle-rea.key` with user-only `icacls` permissions. | Verified SSH auth with new path; removed repo copy. |
+| **Build Speed & Dependencies** | Split dev-only packages (`pytest`, `ruff`, `pip-audit`, `moto[s3]`) into `backend/requirements-dev.txt`; patched `cross-spawn` (critical) via `npm audit fix` and upgraded `vite` `6.4.5 -> 6.4.6` (fixes `GHSA-p4f5-76q4-ffq7`); ignored `docs/reports/logs/` in `.gitignore`. | `tsc --noEmit` 0 errors, `vitest` **78/78 passed**, `vite build` 6.96s (no `.map` files), `ruff` passed. |
+| **REA Spacio AI Drawer Upgrade** | Added live SSE token streaming (`stream: true`), auto-injected selected 3D building (`S.sel`), Approve/Cancel confirmation before `delete_building`, and 3 new deterministic tools (`get_failing_checks`, `generate_three_concepts`, `focus_building` — 10 tools total). | `node --check` passed; `tests/test_hosted.py` **18/18 passed**; live browser E2E verified `get_failing_checks` + streaming reply with 0 console errors. |
+| **Masterplan Twin Local AI Drawer** | Added `web/src/local_ai_drawer.ts` (`✨ Local AI` button + dark streaming drawer) wired to loopback `llama-server` (`:8080`) with RBAC-aware tools (`get_project_summary`, `get_bim_clashes`, `get_compliance_and_carbon`, `create_issue` with Approve/Cancel, `list_ai_changes`). | `eslint src/local_ai_drawer.ts` 0 errors; `vitest` **78/78 passed**; live browser E2E on `:8810` verified `get_project_summary` + streaming reply (~18s) with 0 console errors. |

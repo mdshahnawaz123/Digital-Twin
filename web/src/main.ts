@@ -87,6 +87,7 @@ import { setupConstructionFilm } from "./film";
 import { setupSnagging } from "./snagging";
 import { applyAIConnectMode, setupAIConnect } from "./ai_connect";
 import { setupAiChanges, setupApiKeys } from "./ai_changes";
+import { setupLocalAiDrawer } from "./local_ai_drawer";
 import { setupOnboarding, type OnboardingController } from "./onboarding";
 import { ReviewMarkupController } from "./markup_mode";
 import { isValidMarkupDocument } from "./markup_model";
@@ -870,6 +871,7 @@ async function init() {
   setupAcc(() => viewer, () => currentProjectId, () => !(isAuthEnabled && currentUserRole === "viewer"),
     () => !isAuthEnabled || currentUserRole === "admin", () => refreshModels());
   setupAIConnect(() => isHostedWeb);
+  setupLocalAiDrawer(() => currentProjectId, () => !(isAuthEnabled && currentUserRole === "viewer"));
   setupAiChanges(() => currentProjectId, () => !(isAuthEnabled && currentUserRole === "viewer"));
   setupApiKeys(() => currentProjectId, () => !isAuthEnabled || currentUserRole === "admin");
   if (viewer) {

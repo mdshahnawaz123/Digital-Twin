@@ -19,3 +19,5 @@ playwright-report/
 
 # Never commit filled cloud-init scripts containing temporary GitHub PATs
 platform/deploy/*.filled.sh
+# Ephemeral verification logs
+docs/reports/logs/

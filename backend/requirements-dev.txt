@@ -1,0 +1,6 @@
+# Masterplan Twin - Development & Test Dependencies
+-r requirements.txt
+pytest==9.2.0
+ruff==0.9.9
+pip-audit==2.8.0
+moto[s3]==5.1.22
