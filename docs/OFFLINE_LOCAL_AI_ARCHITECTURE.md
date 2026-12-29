@@ -40,6 +40,8 @@ Browser (100% Loopback / Offline)
 | **Created** | `C:\3EH\masterplan_twin\Start Offline AI Stack.ps1` | One-command Windows PowerShell 5.1 launcher that boots all 4 services **100% offline** (no `npx`, no internet) |
 | **Modified** | `C:\3EH\masterplan_twin\mcp_server.py` | Added 6 new REA Spacio Read/Write/Undo MCP tools (`spacio_list_projects`, `spacio_get_project`, `spacio_add_building`, `spacio_update_building`, `spacio_update_brief`, `spacio_undo_project`) with optimistic `base_version` concurrency and loopback-only HTTP safety |
 | **Created** | `C:\3EH\masterplan_twin\docs\OFFLINE_LOCAL_AI_ARCHITECTURE.md` | This design and change record |
+| **Created** | `C:\3EH\rea_spacio\web\js\ai-assistant-panel.js` | In-app Local AI Assistant drawer inside REA Spacio (`app.html`) calling loopback `llama-server` (`Qwen3-14B`) with 7 live 3D tools (`get_project_info`, `add_building`, `update_building`, `delete_building`, `update_brief`, `toggle_street_map`, `undo_last_change`) and full Undo |
+| **Modified** | `C:\3EH\rea_spacio\web\app.html` & `web\js\app.js` | Added left-dock **AI** button + drawer and enabled `Street map under the model` automatically on project load when a project has a map `origin` (silent fallback offline) |
 
 *Note: Zero modifications were made to `C:\3EH\rea_spacio\server.py` or any user project data; REA Spacio’s existing `/api/projects` validation, optimistic version locking, and snapshot history are reused directly.*
 

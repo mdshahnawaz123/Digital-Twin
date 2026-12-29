@@ -17,8 +17,11 @@
           - 'C:\3EH\masterplan_twin\mcp_server.py'
         cwd: 'C:\3EH\masterplan_twin'
         env:
-          MT_API_URL: 'http://127.0.0.1:8810'
-          SPACIO_API_URL: 'http://127.0.0.1:8777'
+          MT_ALLOW_REMOTE_HTTPS: !!js "process.env.MT_ALLOW_REMOTE_HTTPS || ''"
+          MT_API_URL: !!js "process.env.MT_API_URL || 'http://127.0.0.1:8810'"
+          MT_API_TOKEN: !!js "process.env.MT_API_TOKEN || ''"
+          SPACIO_API_URL: !!js "process.env.SPACIO_API_URL || 'http://127.0.0.1:8777'"
+          SPACIO_SESSION_COOKIE: !!js "process.env.SPACIO_SESSION_COOKIE || ''"
 
     - id: llm-pi-ai-local-llama
       name: '@deepseek-ai/dsh-llm-pi-ai/provider'
