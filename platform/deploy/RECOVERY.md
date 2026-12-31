@@ -23,6 +23,9 @@ An update does this by itself when a service does not answer after it.
 user of it. So it first saves the present data, and it asks you to type the name of the service. The other services
 keep running. If only one person lost one project, ask for help first: a full restore is too much for that.
 
+After a restore of `spacio` or `twin`, accounts that were deleted since that day have data there again. Delete it once more:
+`docker compose exec account python -m app.delete_again` (it touches only accounts that are already closed).
+
 ## Set up once
 
 1. `sudo bash backup-server.sh install` makes a backup every night at 03:17 Dubai time and checks the services every 5 minutes.

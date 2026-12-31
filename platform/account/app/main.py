@@ -8,11 +8,13 @@ service key. Browsers never see the service key, provider secrets or Paddle keys
 """
 from __future__ import annotations
 
+import asyncio
 import hashlib
 import hmac
 import secrets
 import os
 import re
+import weakref
 from contextlib import asynccontextmanager
 from datetime import timedelta
 from html import escape
@@ -27,11 +29,12 @@ from pydantic import BaseModel, Field
 from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session as DB
 
-from . import billing, pages, providers as prov
+from . import billing, pages, plans, providers as prov
+from .arabic import is_own, own_page, to_arabic, with_lang
 from .config import Settings, load_settings
 from .db import Identity, Ledger, LoginRequest, User, WebSession, aware, make_engine, make_sessionmaker, now
 from .security import RateLimiter, pkce_challenge, random_token, same, sha256_hex
-from .service import admin_adjust, audit, create_session, grant_free, lookup_session, revoke_user_sessions, status, subscription_active, upsert_user, use_credit
+from .service import LIVE, admin_adjust, audit, create_session, erase_account, grant_free, had_free_before, host_header, lookup_session, revoke_user_sessions, status, undo_credit, upsert_user, use_credit
 
 SESSION_COOKIE, DEVICE_COOKIE, BIND_COOKIE = "rea_session", "rea_device", "rea_login"
 APP_RE = re.compile(r"^[a-z]{2,20}$")
@@ -59,6 +62,12 @@ class UsageByUserIn(BaseModel):
     request_id: str
 
 
+class UndoIn(BaseModel):
+    user_id: str
+    request_id: str
+    note: str = ""
+
+
 USER_ID_RE = re.compile(r"^[a-f0-9]{32}$")
 
 
@@ -83,6 +92,9 @@ def create_app(settings: Optional[Settings] = None, http: Optional[httpx.AsyncCl
     @asynccontextmanager
     async def lifespan(app: FastAPI):
         app.state.http = http or httpx.AsyncClient()
+        app.state.price_warnings = await plans.price_warnings(app.state.http, s)
+        for w in app.state.price_warnings:
+            plans.log.warning(w)
         yield
         if http is None:
             await app.state.http.aclose()
@@ -133,10 +145,7 @@ def create_app(settings: Optional[Settings] = None, http: Optional[httpx.AsyncCl
             raise HTTPException(403, "Cross-site request refused.")
 
     def public_host(internal: str) -> dict:
-        """The Host header of the app at this internal address (http://spacio:8080 -> spacio.example.com).
-        REA Spacio answers only to its public name, so without it the deletion of cloud projects is refused."""
-        name = (urlsplit(internal).hostname or "").split(".")[0]
-        return next(({"Host": urlsplit(o).netloc} for o in s.app_origins if (urlsplit(o).hostname or "").split(".")[0] == name), {})
+        return host_header(s, internal)
 
     def apps_list() -> list[tuple[str, str]]:
         names = {"spacio": "ArchiTwin Concept", "twin": "ArchiTwin Hub"}
@@ -145,6 +154,20 @@ def create_app(settings: Optional[Settings] = None, http: Optional[httpx.AsyncCl
             host = urlsplit(o).hostname or ""
             label = next((v for k, v in names.items() if host.startswith(k)), host)
             out.append((label, o + "/"))
+        return out
+
+    async def in_arabic(resp: Response) -> Response:
+        """The pages of a signed-in person: made in English as always, their words exchanged here, and the way on stays in Arabic."""
+        if resp.headers.get("location"):
+            resp.headers["location"] = with_lang(resp.headers["location"])
+        if resp.headers.get("refresh"):
+            wait, _, url = resp.headers["refresh"].partition("url=")
+            resp.headers["refresh"] = f"{wait}url={with_lang(url)}"
+        if not (resp.headers.get("content-type") or "").startswith("text/html"):
+            return resp
+        html = b"".join([part async for part in resp.body_iterator]).decode("utf-8")
+        out = HTMLResponse(html if '<html lang="ar"' in html[:200] else own_page(html, pages.BRAND), status_code=resp.status_code)
+        out.raw_headers = [h for h in resp.raw_headers if h[0] != b"content-length"] + [h for h in out.raw_headers if h[0] == b"content-length"]
         return out
 
     @app.middleware("http")
@@ -157,6 +180,8 @@ def create_app(settings: Optional[Settings] = None, http: Optional[httpx.AsyncCl
         if not req.url.path.startswith(("/internal/", "/media/", "/downloads/")) and not limiter.allow(f"{ip_of(req)}:{req.url.path.split('/')[1]}"):
             return JSONResponse({"detail": "Too many requests. Try again in a minute."}, status_code=429)
         resp = await call_next(req)
+        if req.query_params.get("lang") == "ar" and is_own(req.url.path):
+            resp = await in_arabic(resp)
         resp.headers["X-Content-Type-Options"] = "nosniff"
         resp.headers["X-Frame-Options"] = "DENY"
         resp.headers["Referrer-Policy"] = "strict-origin-when-cross-origin"
@@ -186,18 +211,56 @@ def create_app(settings: Optional[Settings] = None, http: Optional[httpx.AsyncCl
     def to_login(next_url: str) -> RedirectResponse:
         return RedirectResponse(f"/login?next={quote(next_url, safe='')}", 303)
 
+    locks: weakref.WeakValueDictionary = weakref.WeakValueDictionary()
+
+    def one_at_a_time(user_id: str) -> asyncio.Lock:
+        """Paying and deleting: two presses at the same moment wait for each other (this service runs as one process)."""
+        lock = locks.get(user_id)
+        if lock is None:
+            lock = locks[user_id] = asyncio.Lock()
+        return lock
+
+    looked: dict[str, float] = {}
+
+    async def catch_up(request: Request, db: DB, user: User, every: int = 60) -> bool:
+        """Asks Paddle when one of its messages is late, at most once a minute for each person. False: Paddle gave no answer."""
+        if not s.paddle_api_key or not billing.overdue(user):
+            return True
+        t = now().timestamp()
+        if looked.get(user.id, 0) > t - every:
+            return True
+        if len(looked) > 5000:
+            looked.clear()
+        looked[user.id] = t
+        try:
+            await billing.look_up(request.app.state.http, s, db, user)
+        except billing.BillingError as e:
+            db.rollback()
+            db.refresh(user)
+            billing.log.warning("Look-up at Paddle: %s", e)
+            return False
+        db.commit()
+        return True
+
+    def note(title: str, text: str, link: Optional[tuple] = None, code: int = 200) -> HTMLResponse:
+        return HTMLResponse(pages.message(title, text, link), status_code=code)
+
     # ------------------------------------------------------------------ sign-in
     @app.get("/login", response_class=HTMLResponse)
-    def login_page(request: Request, next: str = "", db: DB = Depends(get_db)):
-        dest = safe_next(next)
-        if signed_in(request, db):
-            return RedirectResponse(dest, 303)
+    def login_page(request: Request, next: str = "", lang: str = "", db: DB = Depends(get_db)):
+        dest = with_lang(safe_next(next)) if lang == "ar" else safe_next(next)
+        found = signed_in(request, db)
+        if found:       # an app sends somebody back whose account is being deleted: not round in circles
+            return RedirectResponse((with_lang("/account/delete") if lang == "ar" else "/account/delete") if found[1].deleting_at else dest, 303)
         bind = random_token(24)
         rid = random_token(32)
-        db.add(LoginRequest(id=rid, next_url=dest, binding_hash=sha256_hex(bind), expires_at=now() + timedelta(minutes=10)))
+        db.add(LoginRequest(id=rid, next_url=dest, lang="ar" if lang == "ar" else None, binding_hash=sha256_hex(bind), expires_at=now() + timedelta(minutes=10)))
         db.commit()
         avail = [(n, specs[n].label) for n in specs if n in s.providers]
-        resp = HTMLResponse(pages.choose(s.product_name, rid, avail, s.free_credits))
+        ar = lang == "ar"
+        other = f"/login?lang={'en' if ar else 'ar'}&next={quote(dest, safe='')}"          # the same page in the other language, with the same way on
+        html = pages.choose(s.product_name, rid, avail, s.free_credits, other, "ar" if ar else "en")
+        resp = HTMLResponse(to_arabic(html, pages.BRAND).replace('href="/privacy"', 'href="/privacy?lang=ar"') if ar else html)
         resp.set_cookie(BIND_COOKIE, bind, max_age=600, httponly=True, secure=s.https, samesite="lax", path="/auth")
         return resp
 
@@ -205,11 +268,15 @@ def create_app(settings: Optional[Settings] = None, http: Optional[httpx.AsyncCl
         b = request.cookies.get(BIND_COOKIE)
         return bool(b) and same(sha256_hex(b), lr.binding_hash)
 
+    def at_the_door(lr: Optional[LoginRequest], html: str, code: int) -> HTMLResponse:
+        """What is said when signing in did not work, in the language of the sign-in page."""
+        return HTMLResponse(own_page(html, pages.BRAND) if lr is not None and lr.lang == "ar" else html, status_code=code)
+
     @app.get("/auth/login/{provider}")
     def provider_start(provider: str, request: Request, req: str = "", db: DB = Depends(get_db)):
         lr = db.get(LoginRequest, req) if req else None
         if provider not in s.providers or not lr or lr.used or aware(lr.expires_at) <= now() or not bound(request, lr):
-            return HTMLResponse(pages.message("Sign-in expired", "Please start again.", ("Sign in", "/login")), status_code=400)
+            return at_the_door(lr, pages.message("Sign-in expired", "Please start again.", ("Sign in", "/login")), 400)
         state, verifier = random_token(32), random_token(48)
         lr.provider, lr.oauth_state_hash, lr.provider_verifier = provider, sha256_hex(state), verifier
         db.commit()
@@ -228,11 +295,11 @@ def create_app(settings: Optional[Settings] = None, http: Optional[httpx.AsyncCl
     async def provider_callback(provider: str, request: Request, state: str = "", code: str = "", error: str = "", db: DB = Depends(get_db)):
         lr = db.scalar(select(LoginRequest).where(LoginRequest.oauth_state_hash == sha256_hex(state))) if state else None
         if not lr or lr.provider != provider or lr.used or aware(lr.expires_at) <= now() or not bound(request, lr):
-            return HTMLResponse(pages.message("Sign-in expired", "Please start again.", ("Sign in", "/login")), status_code=400)
+            return at_the_door(lr, pages.message("Sign-in expired", "Please start again.", ("Sign in", "/login")), 400)
         lr.used, lr.oauth_state_hash = True, None
         if error or not code:
             db.commit()
-            return HTMLResponse(pages.message("Sign-in cancelled", "Nothing was changed.", ("Try again", "/login")), status_code=400)
+            return at_the_door(lr, pages.message("Sign-in cancelled", "Nothing was changed.", ("Try again", "/login")), 400)
         spec, cfg = specs[provider], s.providers[provider]
         try:
             if provider == "fake" and s.test_fake_oauth:
@@ -250,11 +317,11 @@ def create_app(settings: Optional[Settings] = None, http: Optional[httpx.AsyncCl
                 p = await prov.profile(request.app.state.http, spec, at)
         except (prov.ProviderError, httpx.HTTPError, KeyError, ValueError):
             db.commit()
-            return HTMLResponse(pages.message("Sign-in failed", f"{spec.label} did not confirm the sign-in.", ("Try again", "/login")), status_code=502)
+            return at_the_door(lr, pages.message("Sign-in failed", f"{spec.label} did not confirm the sign-in.", ("Try again", "/login")), 502)
         user = upsert_user(db, p, ip_of(request))
         if user.disabled:
             db.commit()
-            return HTMLResponse(pages.message("Account disabled", "Contact support."), status_code=403)
+            return at_the_door(lr, pages.message("Account disabled", "Contact support."), 403)
         device = request.cookies.get(DEVICE_COOKIE)
         if not device or not re.fullmatch(r"[A-Za-z0-9_\-]{20,64}", device):
             device = random_token(24)
@@ -286,42 +353,99 @@ def create_app(settings: Optional[Settings] = None, http: Optional[httpx.AsyncCl
 
     # ------------------------------------------------------------------ account page
     @app.get("/", response_class=HTMLResponse)
-    def account_page(request: Request, db: DB = Depends(get_db)):
+    async def account_page(request: Request, lang: str = "", db: DB = Depends(get_db)):
         found = signed_in(request, db)
         if not found:
+            if lang == "ar":
+                return HTMLResponse(to_arabic(pages.landing(s.product_name, s.free_credits, s, "ar"), pages.BRAND))
             return HTMLResponse(pages.landing(s.product_name, s.free_credits, s))   # public front page; no account data
         _, user = found
+        if user.deleting_at:
+            return RedirectResponse("/account/delete", 303)
+        await catch_up(request, db, user)
         return pages.account(s.product_name, status(user, s), csrf_for(request.cookies[SESSION_COOKIE]), bool(s.paddle_api_key and s.paddle_price_id), apps_list(),
-                             plans=_plan_labels())
+                             plans=_plan_labels(), waiting=bool(user.checkout_txn), had_free=not user.free_granted and had_free_before(db, s, user), lang=lang)
+
+    async def ask_apps(request: Request, path: str, user_id: str) -> list[tuple[str, Optional[dict]]]:
+        """The same question to both apps: [(name, answer or None)]."""
+        out = []
+        for base in s.app_internal_urls:
+            name = "ArchiTwin Hub" if (urlsplit(base).hostname or "").startswith("twin") else "ArchiTwin Concept"
+            try:
+                r = await request.app.state.http.post(f"{base}{path}", json={"user_id": user_id}, headers={"X-Service-Key": s.service_key, **public_host(base)}, timeout=60)
+                out.append((name, r.json() if r.status_code == 200 else None))
+            except (httpx.HTTPError, ValueError):
+                out.append((name, None))
+        return out
+
+    async def paddle_in_the_way(request: Request, db: DB, user: User) -> Optional[HTMLResponse]:
+        """An account is never deleted while Paddle could charge it: also not after a cancellation whose last day has not come yet, and
+        not when Paddle cannot be asked. An open checkout is ended first, so that it cannot be paid afterwards."""
+        try:
+            if s.paddle_api_key and (user.paddle_customer_id or user.sub_id or user.checkout_txn):
+                http_, paid = request.app.state.http, await billing.drop_checkout(request.app.state.http, s, user) in billing.PAID
+                await billing.look_up(http_, s, db, user)
+                running = await billing.live_subscriptions(http_, s, user)
+                if running and user.sub_status not in LIVE:
+                    billing.apply_subscription(db, user, running[0], None, "looked up")
+                db.commit()
+                if paid and user.sub_status not in LIVE and user.checkout_txn:
+                    return note("A payment is being processed", "Paddle has your payment, but not the subscription yet. Wait a minute, then cancel the subscription before you delete the account.", ("Back", "/"), 409)
+        except billing.BillingError as e:
+            db.rollback()
+            return note("Your subscription could not be checked", f"{e} Your account was not deleted, so that no subscription is left running without it. Try again in a few minutes.", ("Back", "/"), 503)
+        if user.sub_status not in LIVE:
+            return None
+        if user.sub_cancel_at:
+            day = pages.day(user.sub_cancel_at)
+            return note("Your subscription still runs", f"You have cancelled it, and it ends on {day}. You can delete your account after that day. To delete it earlier, ask us to end the subscription now.", ("Contact", "/contact"), 409)
+        return note("Cancel the subscription first", "Open Manage subscription and cancel it. You can delete your account once the subscription has ended, so that Paddle cannot charge you any more.", ("Manage subscription", "/billing/portal"), 409)
+
+    @app.get("/account/delete", response_class=HTMLResponse)
+    async def delete_page(request: Request, lang: str = "", db: DB = Depends(get_db)):
+        found = signed_in(request, db)
+        if not found:
+            return to_login("/account/delete")
+        _, user = found
+        async with one_at_a_time(user.id):
+            stop = await paddle_in_the_way(request, db, user)
+        return stop or await what_goes(request, user, lang)
+
+    async def what_goes(request: Request, user: User, lang: str, wrong: bool = False) -> HTMLResponse:
+        return HTMLResponse(pages.delete_page(s.product_name, status(user, s), csrf_for(request.cookies[SESSION_COOKIE]), await ask_apps(request, "/internal/account-summary", user.id),
+                                              bool(user.deleting_at), dict(apps_list()), lang=lang, wrong=wrong), status_code=400 if wrong else 200)
 
     @app.post("/account/delete")
-    async def delete_account(request: Request, csrf: str = Form(""), db: DB = Depends(get_db)):
+    async def delete_account(request: Request, csrf: str = Form(""), confirm: str = Form(""), lang: str = "", db: DB = Depends(get_db)):
         same_origin_post(request)
         token = request.cookies.get(SESSION_COOKIE) or ""
         found = lookup_session(db, s, token, touch=False)
         if not found or not same(csrf, csrf_for(token)):
-            raise HTTPException(403, "Please sign in again.")
+            return note("Please sign in again", "Your sign-in has ended or this page was too old. Nothing was deleted.", ("Sign in", "/login?next=" + quote("/account/delete", safe="")), 403)
         _, user = found
-        if user.sub_status in ("active", "trialing"):
-            return HTMLResponse(pages.message("Cancel the subscription first", "Open Manage subscription, cancel, then delete the account.", ("Back", "/")), status_code=409)
-        db.query(Identity).filter(Identity.user_id == user.id).delete()
-        revoke_user_sessions(db, user.id)
-        user.email, user.name, user.disabled = None, None, True
-        # each app deletes this person's cloud projects
-        failed = []
-        for base in s.app_internal_urls:
-            try:
-                r = await request.app.state.http.post(f"{base}/internal/delete-user", json={"user_id": user.id},
-                                                      headers={"X-Service-Key": s.service_key, **public_host(base)}, timeout=20)
-                if r.status_code != 200:
-                    failed.append(base)
-            except httpx.HTTPError:
-                failed.append(base)
-        audit(db, "account_deleted", user.id, apps_failed=failed)
-        db.commit()
-        resp = HTMLResponse(pages.message("Account deleted", "Your sign-in details and your cloud projects were removed." if not failed else
-                                          "Your sign-in details were removed, but some cloud projects could not be deleted just now. Contact us and we will remove them.",
-                                          ("Contact", "/contact") if failed else ("Front page", "/")))
+        if confirm.strip().upper() not in pages.DELETE_WORDS:
+            return await what_goes(request, user, lang, wrong=True)
+        async with one_at_a_time(user.id):
+            db.refresh(user)
+            stop = await paddle_in_the_way(request, db, user)
+            if stop:
+                return stop
+            began = user.deleting_at is not None
+            user.deleting_at = user.deleting_at or now()       # from here on the apps let nobody in, so nothing new is made while they delete
+            db.commit()
+            answers = await ask_apps(request, "/internal/delete-user", user.id)
+            left = [name for name, a in answers if a is None]
+            if left:
+                done = [name for name, a in answers if a is not None]
+                if not done and not began:           # nothing has happened: everything goes on as before
+                    user.deleting_at = None
+                    db.commit()
+                    return note("Your account was not deleted", f"{' and '.join(left)} gave no answer, so nothing was deleted. Try again in a few minutes.", ("Back", "/"), 503)
+                return note("Not finished yet", (f"Your data in {' and '.join(done)} is deleted. " if done else "") + f"{' and '.join(left)} gave no answer. Your account stays until that data is deleted too, "
+                            "so that you can finish it. Try again in a few minutes. If it does not work, write to us.", ("Finish deleting", "/account/delete"), 503)
+            erase_account(db, s, user)
+            db.commit()
+        resp = note("Account deleted", "Your account and your data in both apps were deleted. Our privacy page says what stays and for how long.", ("Privacy", "/privacy#delete"))
         resp.delete_cookie(SESSION_COOKIE, path="/", domain=s.cookie_domain)
         return resp
 
@@ -337,7 +461,7 @@ def create_app(settings: Optional[Settings] = None, http: Optional[httpx.AsyncCl
         found = signed_in(request, db)
         if not found:
             raise HTTPException(401, "Not signed in.")
-        rows = db.scalars(select(Ledger).where(Ledger.user_id == found[1].id).order_by(Ledger.id.desc()).limit(min(max(limit, 1), 200)))
+        rows = db.scalars(select(Ledger).where(Ledger.user_id == found[1].id, Ledger.reason != "void").order_by(Ledger.id.desc()).limit(min(max(limit, 1), 200)))
         return [{"at": aware(r.created_at).isoformat(), "delta": r.delta, "balance": r.balance_after, "reason": r.reason, "app": r.app, "action": r.action} for r in rows]
 
     # ------------------------------------------------------------------ billing
@@ -355,25 +479,36 @@ def create_app(settings: Optional[Settings] = None, http: Optional[httpx.AsyncCl
         if not found:
             return to_login("/billing/subscribe" + ("?plan=yearly" if plan == "yearly" else ""))
         _, user = found
-        if user.sub_status in ("active", "trialing"):
-            return RedirectResponse("/", 303)
-        try:
-            url = await billing.checkout_url(request.app.state.http, s, db, user, plan)
-        except billing.BillingError as e:
-            return HTMLResponse(pages.message("Payments not available", f"{e} Nothing was charged. Contact us and we will help you subscribe.", ("Contact", "/contact")), status_code=503)
-        audit(db, "checkout_started", user.id, plan=plan)
-        db.commit()
-        return RedirectResponse(url, 303)
+        if user.deleting_at:
+            return RedirectResponse("/account/delete", 303)
+        async with one_at_a_time(user.id):
+            db.refresh(user)
+            try:
+                if user.sub_status not in LIVE:
+                    url = await billing.checkout_url(request.app.state.http, s, db, user, plan)
+                    if url:
+                        audit(db, "checkout_started", user.id, plan=plan)
+                    db.commit()
+                    if user.sub_status not in LIVE:
+                        return RedirectResponse(url or "/billing/done", 303)
+            except billing.BillingError as e:
+                db.commit()
+                return HTMLResponse(pages.message("Payments not available", f"{e} Nothing was charged. Try again in a few minutes, or contact us and we will help you subscribe.", ("Contact", "/contact")), status_code=503)
+        if user.sub_status in ("past_due", "paused"):
+            return note("You already have a subscription", "The last payment did not go through. Update your card and the subscription goes on; you do not need a second one." if user.sub_status == "past_due"
+                        else "It is paused. Open Manage subscription to go on with it; you do not need a second one.", ("Manage subscription", "/billing/portal?to=card" if user.sub_status == "past_due" else "/billing/portal"), 409)
+        return RedirectResponse("/", 303)
 
     @app.get("/billing/portal")
-    async def portal(request: Request, db: DB = Depends(get_db)):
+    async def portal(request: Request, to: str = "", db: DB = Depends(get_db)):
         found = signed_in(request, db)
         if not found:
-            return to_login("/billing/portal")
+            return to_login("/billing/portal" + ("?to=card" if to == "card" else ""))
         try:
-            return RedirectResponse(await billing.portal_url(request.app.state.http, s, found[1]), 303)
+            return RedirectResponse(await billing.portal_url(request.app.state.http, s, found[1], to), 303)
         except billing.BillingError as e:
-            return HTMLResponse(pages.message("Nothing to manage yet", str(e), ("Back", "/")), status_code=409)
+            none = not found[1].paddle_customer_id
+            return note("Nothing to manage yet" if none else "Your subscription cannot be opened now", str(e) if none else f"{e} Try again in a few minutes.", ("Back", "/"), 409 if none else 503)
 
     @app.get("/billing/checkout", response_class=HTMLResponse)
     def billing_checkout(request: Request):
@@ -386,8 +521,24 @@ def create_app(settings: Optional[Settings] = None, http: Optional[httpx.AsyncCl
         return pages.checkout_page(s.product_name, s.paddle_client_token, s.paddle_env, f"{s.base_url}/billing/done", nonce)
 
     @app.get("/billing/done", response_class=HTMLResponse)
-    def billing_done():
-        return pages.message("Thank you", "Your subscription is being set up; it is usually active within a minute.", ("Back to your apps", "/"))
+    async def billing_done(request: Request, n: int = 0, db: DB = Depends(get_db)):
+        """After the payment form. Says what is known, not what is hoped: the page looks again by itself for two minutes."""
+        found = signed_in(request, db)
+        if not found:
+            return to_login("/billing/done")
+        _, user = found
+        async with one_at_a_time(user.id):
+            db.refresh(user)
+            answered = await catch_up(request, db, user, every=4)
+        if user.sub_status in LIVE:
+            return note("Thank you", "Your subscription is active. It covers ArchiTwin Concept and ArchiTwin Hub.", ("Back to your apps", "/"))
+        if not user.checkout_txn:
+            return note("No payment found", "We know of no payment that is being processed. Nothing was charged by this page.", ("Plans and prices", "/pricing"))
+        if n >= 24:
+            return note("Not confirmed yet", "We have no confirmation of a payment yet. If you did not pay, nothing was charged. If you paid, your subscription appears here by itself; you do not need to pay again.", ("Your account", "/"))
+        resp = note("Waiting for Paddle", ("Paddle does not answer at the moment. " if not answered else "") + "We are waiting for the confirmation of your payment. This page looks again by itself.", ("Your account", "/"))
+        resp.headers["Refresh"] = f"5; url=/billing/done?n={max(0, n) + 1}"
+        return resp
 
     @app.post("/webhooks/paddle")
     async def paddle_webhook(request: Request, db: DB = Depends(get_db)):
@@ -402,7 +553,30 @@ def create_app(settings: Optional[Settings] = None, http: Optional[httpx.AsyncCl
             event = billing.parse(raw)
         except ValueError:
             raise HTTPException(400, "Bad JSON.")
+        if not isinstance(event, dict):
+            raise HTTPException(400, "Bad JSON.")
         result = billing.handle_event(db, event)
+        word, _, sub = result.partition(": ")
+        if word == "closed":           # a deleted account must never be charged again
+            try:
+                await billing.cancel_now(request.app.state.http, s, sub)
+            except billing.BillingError as e:
+                db.rollback()          # an error makes Paddle send the message again
+                billing.log.error("A subscription of a deleted account could not be cancelled yet: %s (%s)", sub, e)
+                raise HTTPException(503, "Try again.")
+            billing.log.warning("The subscription %s of a deleted account was cancelled.", sub)
+        elif word == "paid" and s.paddle_api_key:
+            uid = ((event.get("data") or {}).get("custom_data") or {}).get("user_id")
+            cust = (event.get("data") or {}).get("customer_id")
+            user = (db.get(User, uid) if uid else None) or (db.scalar(select(User).where(User.paddle_customer_id == cust)) if cust else None)
+            if user is not None:
+                db.commit()            # the payment is noted whatever Paddle answers now
+                user.sub_id = sub
+                try:
+                    await billing.look_up(request.app.state.http, s, db, user)
+                except billing.BillingError as e:
+                    db.rollback()
+                    billing.log.warning("Look-up at Paddle: %s", e)
         db.commit()
         return {"ok": True, "result": result}
 
@@ -410,7 +584,7 @@ def create_app(settings: Optional[Settings] = None, http: Optional[httpx.AsyncCl
     @app.post("/internal/session", dependencies=[Depends(require_service)])
     def internal_session(body: SessionIn, db: DB = Depends(get_db)):
         found = lookup_session(db, s, body.token)
-        if not found:
+        if not found or found[1].deleting_at:
             raise HTTPException(401, "Not signed in.")
         return status(found[1], s)
 
@@ -419,17 +593,10 @@ def create_app(settings: Optional[Settings] = None, http: Optional[httpx.AsyncCl
         if not APP_RE.match(body.app) or not ACTION_RE.match(body.action) or not REQUEST_RE.match(body.request_id):
             raise HTTPException(400, "Bad app, action or request id.")
         found = lookup_session(db, s, body.token)
-        if not found:
+        if not found or found[1].deleting_at:
             raise HTTPException(401, "Not signed in.")
         _, user = found
-        r = use_credit(db, user, body.app, body.action, body.request_id)
-        db.commit()
-        out = {**r, **status(user, s)}
-        if not r["allowed"]:
-            out["message"] = f"Your {s.free_credits} free credits are used up. Subscribe to keep using ArchiTwin Concept and ArchiTwin Hub."
-            out["subscribe_url"] = f"{s.base_url}/pricing"          # shows the price and both periods before Paddle opens
-            return JSONResponse(out, status_code=402)
-        return out
+        return usage_answer(db, user, body)
 
     @app.post("/internal/usage-by-user", dependencies=[Depends(require_service)])
     def internal_usage_by_user(body: UsageByUserIn, db: DB = Depends(get_db)):
@@ -438,15 +605,49 @@ def create_app(settings: Optional[Settings] = None, http: Optional[httpx.AsyncCl
         if (not USER_ID_RE.match(body.user_id) or not APP_RE.match(body.app) or not ACTION_RE.match(body.action)
                 or not REQUEST_RE.match(body.request_id)):
             raise HTTPException(400, "Bad user, app, action or request id.")
-        user = db.get(User, body.user_id)
-        if not user or user.disabled:
+        return usage_answer(db, account_of(db, body.user_id), body)
+
+    def account_of(db: DB, user_id: str) -> User:
+        user = db.get(User, user_id)
+        if not user or user.disabled or user.deleting_at:
             raise HTTPException(404, "No such account.")
+        return user
+
+    def usage_answer(db: DB, user: User, body):
         r = use_credit(db, user, body.app, body.action, body.request_id)
         db.commit()
         out = {**r, **status(user, s)}
-        if not r["allowed"]:
-            return JSONResponse(out, status_code=402)
-        return out
+        if r["allowed"]:
+            return out
+        if r["reason"] != "no_credits":          # this request id was given back, or belongs to another action
+            return JSONResponse({**out, "detail": "This request was cancelled. Start the action again."}, status_code=409)
+        out["message"] = f"Your {s.free_credits} free credits are used up. Subscribe to keep using ArchiTwin Concept and ArchiTwin Hub."
+        out["subscribe_url"] = f"{s.base_url}/pricing"          # shows the price and both periods before Paddle opens
+        return JSONResponse(out, status_code=402)
+
+    @app.post("/internal/undo-usage", dependencies=[Depends(require_service)])
+    def internal_undo(body: UndoIn, db: DB = Depends(get_db)):
+        """The work behind a charge failed in one of the apps: the credits come back, once."""
+        if not USER_ID_RE.match(body.user_id) or not REQUEST_RE.match(body.request_id):
+            raise HTTPException(400, "Bad user or request id.")
+        user = account_of(db, body.user_id)
+        r = undo_credit(db, user, body.request_id, body.note)
+        db.commit()
+        return {**r, **status(user, s)}
+
+    @app.post("/internal/plans", dependencies=[Depends(require_service)])
+    def internal_plans():
+        return plans.offer(s)
+
+    @app.post("/internal/sign-out", dependencies=[Depends(require_service)])
+    def internal_sign_out(body: SessionIn, db: DB = Depends(get_db)):
+        """Sign out pressed inside an app: this session ends for both apps, as with the button on the account page."""
+        found = lookup_session(db, s, body.token, touch=False)
+        if found:
+            found[0].revoked_at = now()
+            audit(db, "sign_out", found[1].id)
+            db.commit()
+        return {"ok": True}
 
     # ------------------------------------------------------------------ admin
     def admin_user(request: Request, db: DB = Depends(get_db)) -> User:
@@ -562,8 +763,8 @@ def create_app(settings: Optional[Settings] = None, http: Optional[httpx.AsyncCl
         return pages.refund_page(s)
 
     @app.get("/privacy", response_class=HTMLResponse)
-    def privacy_view():
-        return pages.privacy_page(s)
+    def privacy_view(lang: str = ""):
+        return pages.privacy_page(s, "ar" if lang == "ar" else "en")
 
     @app.get("/contact", response_class=HTMLResponse)
     def contact_view():

@@ -54,6 +54,8 @@ ROLE_MATRIX = {
     ("GET", "/api/auth/status"): "public",
     ("GET", "/api/auth/rea"): "public",            # web version: starts a session from the REA account (404 on the local install)
     ("POST", "/internal/delete-user"): "public",   # web version: account service key only, no browser session (404 locally)
+    ("POST", "/internal/account-summary"): "public",   # the same
+    ("GET", "/api/account/copy.zip"): "viewer",   # web version: one's own projects (404 locally)
 
     # Admin only
     ("GET", "/api/health/details"): "admin",

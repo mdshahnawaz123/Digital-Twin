@@ -40,6 +40,13 @@ class User(Base):
     sub_status: Mapped[str] = mapped_column(String(20), default="none")
     sub_period_end: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     sub_event_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    sub_cancel_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))      # cancelled, but running until this day
+    # the one checkout that was opened and not finished: it is used again, so that nobody pays twice
+    checkout_txn: Mapped[str | None] = mapped_column(String(64))
+    checkout_url: Mapped[str | None] = mapped_column(String(1000))
+    checkout_plan: Mapped[str | None] = mapped_column(String(10))
+    checkout_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    deleting_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))        # a deletion that has begun: the apps are closed to it
 
 
 class Identity(Base):
@@ -60,6 +67,7 @@ class LoginRequest(Base):
     __tablename__ = "login_requests"
     id: Mapped[str] = mapped_column(String(64), primary_key=True)
     next_url: Mapped[str] = mapped_column(String(500))
+    lang: Mapped[str | None] = mapped_column(String(5))        # the language of the sign-in page, for what is said when signing in does not work
     provider: Mapped[str | None] = mapped_column(String(20))
     oauth_state_hash: Mapped[str | None] = mapped_column(String(64), unique=True, index=True)
     provider_verifier: Mapped[str | None] = mapped_column(String(128))
@@ -89,6 +97,23 @@ class FreeGrant(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
 
 
+class PastGrant(Base):
+    """After an account is deleted: that this sign-in had its free credits. Only a keyed hash; nobody can read the sign-in from it."""
+    __tablename__ = "past_grants"
+    hash: Mapped[str] = mapped_column(String(64), primary_key=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
+
+
+class ClosedAccount(Base):
+    """After an account is deleted: its number and the numbers at Paddle, so that a payment that comes in late is stopped and not
+    booked to somebody else. No name, no address."""
+    __tablename__ = "closed_accounts"
+    user_id: Mapped[str] = mapped_column(String(32), primary_key=True)
+    paddle_customer_id: Mapped[str | None] = mapped_column(String(64), index=True)
+    sub_id: Mapped[str | None] = mapped_column(String(64), index=True)
+    closed_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
+
+
 class Ledger(Base):
     """Every credit change and every counted action (subscribers' actions are recorded with delta 0)."""
     __tablename__ = "ledger"
@@ -97,7 +122,7 @@ class Ledger(Base):
     user_id: Mapped[str] = mapped_column(String(32), index=True)
     delta: Mapped[int] = mapped_column(Integer)
     balance_after: Mapped[int] = mapped_column(Integer)
-    reason: Mapped[str] = mapped_column(String(20))          # free_grant | action | subscription_use | admin
+    reason: Mapped[str] = mapped_column(String(20))          # free_grant | action | subscription_use | refund | void | admin
     app: Mapped[str | None] = mapped_column(String(20))
     action: Mapped[str | None] = mapped_column(String(120))
     request_id: Mapped[str | None] = mapped_column(String(64))
@@ -134,8 +159,26 @@ def make_engine(url: str):
         @event.listens_for(engine, "connect")
         def _fk(dbapi, _):  # noqa: ANN001
             dbapi.execute("PRAGMA foreign_keys=ON")
+            dbapi.execute("PRAGMA secure_delete=ON")         # what is deleted is overwritten in the file too
     Base.metadata.create_all(engine)
+    add_missing_columns(engine)
     return engine
+
+
+def add_missing_columns(engine) -> list[str]:
+    """A database made by an earlier version gets the new columns (all of them may be empty). Nothing is changed or removed."""
+    from sqlalchemy import inspect, text
+    done, look = [], inspect(engine)
+    for table in Base.metadata.sorted_tables:
+        have = {c["name"] for c in look.get_columns(table.name)}
+        for col in table.columns:
+            if col.name not in have:
+                if not col.nullable:
+                    raise RuntimeError(f"{table.name}.{col.name} cannot be added to an existing database.")
+                with engine.begin() as con:
+                    con.execute(text(f'ALTER TABLE "{table.name}" ADD COLUMN "{col.name}" {col.type.compile(engine.dialect)}'))
+                done.append(f"{table.name}.{col.name}")
+    return done
 
 
 def make_sessionmaker(engine):

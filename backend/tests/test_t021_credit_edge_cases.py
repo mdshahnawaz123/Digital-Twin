@@ -454,3 +454,31 @@ def test_t037_rows_without_a_rea_account_fail_without_calling_the_service(hosted
         assert len(hosted_state["usage_calls"]) == calls_before
     finally:
         db.close()
+
+
+def test_phase3_the_same_press_is_paid_once(hosted_state):
+    """A download that broke off and is asked for again at once carries the same request id: the account service charges it once."""
+    c, h = _signed_in_client()
+    pid = c.post("/api/projects", json={"name": "Same press"}, headers=h).json()["id"]
+    al._presses.clear()
+    url = f"/api/projects/{pid}/boq.xlsx"
+    assert [c.get(url).status_code for _ in range(2)] == [200, 200] and hosted_state["credits"] == 9
+    assert c.get(f"/api/projects/{pid}/materials.xlsx").status_code == 200 and hosted_state["credits"] == 8       # another file is another action
+    for k, (at, rid) in list(al._presses.items()):
+        al._presses[k] = (at - al.SAME_PRESS_S - 1, rid)
+    assert c.get(url).status_code == 200 and hosted_state["credits"] == 7                                         # later it is a new export
+
+
+def test_phase3_the_app_may_name_the_press(hosted_state):
+    c, h = _signed_in_client()
+    pid = c.post("/api/projects", json={"name": "Named press"}, headers=h).json()["id"]
+    url, al_id = f"/api/projects/{pid}/boq.xlsx", {"X-Request-Id": "press-0001"}
+    assert [c.get(url, headers=al_id).status_code for _ in range(2)] == [200, 200] and hosted_state["credits"] == 9
+    assert c.get(url, headers={"X-Request-Id": "press-0002"}).status_code == 200 and hosted_state["credits"] == 8
+    assert c.get(f"/api/projects/{pid}/materials.xlsx", headers=al_id).status_code == 200 and hosted_state["credits"] == 7      # a number is never taken over by another action
+
+
+def test_phase3_refused_or_failed_work_is_never_charged(hosted_state):
+    c, h = _signed_in_client()
+    assert c.get("/api/projects/999999/boq.xlsx").status_code == 404 and hosted_state["credits"] == 10
+    assert not hosted_state["usage_calls"]

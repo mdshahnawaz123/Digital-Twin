@@ -201,6 +201,24 @@ def account_status(token: Optional[str]) -> Optional[dict]:
     return st if ok else None
 
 
+def forget_account(account_id: str) -> None:
+    """A deleted account: the answer that is remembered for half a minute counts no more."""
+    with _lock:
+        for key in [k for k, (_t, st) in _cache.items() if (st.get("user") or {}).get("id") == account_id]:
+            _cache.pop(key, None)
+
+
+def billing(st: dict) -> Optional[dict]:
+    """What the screen says about the person's own subscription. The words and prices are the account service's business; here only the
+    state, the day it ends and where to look after it."""
+    sub = st.get("subscription") or {}
+    state = sub.get("state") or ("active" if sub.get("active") else "none")
+    if state not in ("active", "ending", "past_due", "paused", "ended"):
+        return None
+    page = "/pricing" if state == "ended" else "/billing/portal" + ("?to=card" if state == "past_due" else "")
+    return {"state": state, "active": bool(sub.get("active")), "ends_at": sub.get("ends_at") or None, "url": account_url() + page}
+
+
 def username_for(account_id: str) -> str:
     return f"rea:{account_id}"
 
@@ -270,7 +288,7 @@ def check_can_afford(request: Request) -> Optional[dict]:
             status_code=402,
             detail={
                 "message": msg,
-                "subscribe_url": f"{account_url()}/billing/subscribe" if account_url() else None,
+                "subscribe_url": f"{account_url()}/pricing" if account_url() else None,
                 "credits": 0,
             },
         )
@@ -333,6 +351,26 @@ def _record_unpaid_charge(
         db.close()
 
 
+SAME_PRESS_S = 120
+_presses: dict = {}
+
+
+def press_id(request: Request, action: str, username: str) -> str:
+    """One id for one intended action. The app may send X-Request-Id; without it, the same person asking for the same
+    file again within two minutes (a download that broke off, a second click) is the same press and is paid once."""
+    sent = request.headers.get("x-request-id") or ""
+    what = f"{username}|{action}|{request.method} {request.url.path}?{request.url.query}"
+    if re.fullmatch(r"[A-Za-z0-9_\-]{8,64}", sent):
+        return "press-" + hashlib.sha256(f"{what}|{sent}".encode()).hexdigest()[:40]
+    now = time.time()
+    with _lock:
+        for k in [k for k, (at, _rid) in _presses.items() if now - at > SAME_PRESS_S]:
+            del _presses[k]
+        if what not in _presses:
+            _presses[what] = (now, "press-" + secrets.token_hex(20))
+        return _presses[what][1]
+
+
 def charge_or_enqueue(request: Request, action: str, *, username: str = "", request_id: Optional[str] = None) -> bool:
     """Charge 1 credit after a route has already succeeded.
 
@@ -348,7 +386,7 @@ def charge_or_enqueue(request: Request, action: str, *, username: str = "", requ
     if code == 200:
         return True
     detail = str(out.get("detail") or out.get("message") or "")
-    if code in (401, 402):
+    if code in (401, 402, 409):
         logger.warning("credit_charge_rejected_after_success action=%s request_id=%s code=%s", action, rid, code)
         return False
     err = f"HTTP {code}: {detail}" if detail else f"HTTP {code}"
@@ -453,7 +491,7 @@ def _attempt_pending_row(row, now_dt: datetime) -> None:
     detail = str(out.get("detail") or out.get("message") or "")
     err = f"HTTP {code}: {detail}" if detail else f"HTTP {code}"
     row.last_error = err[:500]
-    if code in (401, 402, 404) or row.attempts >= MAX_CHARGE_ATTEMPTS:
+    if code in (401, 402, 404, 409) or row.attempts >= MAX_CHARGE_ATTEMPTS:
         row.status = "failed"
         logger.warning("credit_charge_failed_permanently action=%s request_id=%s err=%s", row.action, row.request_id, err)
         return
@@ -534,7 +572,7 @@ def charged(action: str, *, defer_charge: bool = False):
             elapsed_ms = (time.monotonic() - t0) * 1000.0
             try:
                 if succeeded and not defer_charge:
-                    charge_or_enqueue(request, action, username=acct_user)
+                    charge_or_enqueue(request, action, username=acct_user, request_id=press_id(request, action, acct_user))
             finally:
                 _heavy_slot.release()
                 logger.info(

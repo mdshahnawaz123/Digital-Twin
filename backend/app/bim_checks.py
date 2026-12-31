@@ -17,6 +17,7 @@ from app.models import (
     PropertyRecord,
     ModelCheckResult,
 )
+from app.unit_rules import parking_bays
 
 
 DEFAULT_CHECKS_CONFIG = {
@@ -141,12 +142,15 @@ def run_bim_quality_checks(
                 if (val or "").strip()
             }
             space_numbers: Dict[str, List[SpatialStructure]] = {}
+            bays = {g for _, g in parking_bays(db, [m.id])}
             for sp in spaces:
                 name_val = (sp.name or "").strip()
                 if not name_val or name_val.lower() in ("core", "corridor"):
                     continue
                 ref_val = (ref_by_gid.get(sp.global_id) or "").strip()
-                if ref_val:
+                if sp.global_id in bays:
+                    num_key = name_val      # "Bay B1-001" and "Bay B2-001" are two bays
+                elif ref_val:
                     kind_tag = "balcony" if "balcony" in name_val.lower() else "unit"
                     num_key = f"{ref_val}:{kind_tag}"
                 else:

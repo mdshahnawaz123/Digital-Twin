@@ -34,6 +34,9 @@ const API_BASE = "";
 
 export type { IssueCreate, IssueResponse, IssueCommentRead, LinkedElementItem, ViewpointCreate };
 
+import { t } from "./i18n";
+import { serverWords } from "./server_words";
+
 let activeCsrfToken: string | null = null;
 
 /**
@@ -61,15 +64,15 @@ export async function apiErrorMessage(res: Response, action: string): Promise<st
   if (res.status === 402) {
     // web version: free credits used up; one subscription covers Masterplan Twin and REA Spacio
     const d = lastDetail as { message?: string; subscribe_url?: string } | null;
-    const msg = (d && d.message) || "Your free credits are used up.";
+    const msg = serverWords((d && d.message) || "Your free credits are used up.");
     if (d && d.subscribe_url && typeof window !== "undefined" &&
-        window.confirm(`${msg}\n\nOne monthly subscription covers ArchiTwin Concept and ArchiTwin Hub. Open the secure Paddle checkout?`)) {
+        window.confirm(`${msg}\n\n${t("server.seePlans")}`)) {
       window.open(d.subscribe_url, "_blank", "noopener");
     }
     return `${action}: ${msg}`;
   }
   const status = res.status === 0 ? "network error" : `HTTP ${res.status}${res.statusText ? " " + res.statusText : ""}`;
-  return `${action}: ${detail || status}`;
+  return `${action}: ${detail ? serverWords(detail) : status}`;
 }
 
 export interface SearchResultItem {
@@ -126,6 +129,15 @@ export interface AuthStatus {
   hosted?: boolean;
   sign_in_url?: string | null;
   account_url?: string | null;
+  billing?: Billing | null;
+}
+
+/** Web version: the person's own subscription, as the account service sees it. */
+export interface Billing {
+  state: "active" | "ending" | "past_due" | "paused" | "ended";
+  active: boolean;
+  ends_at?: string | null;
+  url: string;
 }
 
 export interface UserItem {
@@ -303,16 +315,16 @@ export function uploadModel(
         try {
           const err = JSON.parse(xhr.responseText);
           if (typeof err.detail === "string") {
-            msg = err.detail;
+            msg = serverWords(err.detail);
           } else if (err.detail && typeof err.detail === "object") {
             const d = err.detail as { message?: string; subscribe_url?: string };
-            msg = d.message || msg;
+            msg = d.message ? serverWords(d.message) : msg;
             if (
               xhr.status === 402 &&
               d.subscribe_url &&
               typeof window !== "undefined" &&
               window.confirm(
-                `${msg}\n\nOne monthly subscription covers ArchiTwin Concept and ArchiTwin Hub. Open the secure Paddle checkout?`
+                `${msg}\n\n${t("server.seePlans")}`
               )
             ) {
               window.open(d.subscribe_url, "_blank", "noopener");

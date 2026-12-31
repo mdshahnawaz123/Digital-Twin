@@ -63,6 +63,8 @@ def get_engine():
         engine = create_engine(url, connect_args={"check_same_thread": False, "timeout": 60})
         if is_real_repo_db() and not is_real_db_write_allowed():
             _attach_readonly_guard(engine)
+        if os.getenv("MT_HOSTED", "").strip() == "1":          # web version: what is changed or deleted is overwritten in the file too
+            event.listen(engine, "connect", lambda dbapi, _record: dbapi.execute("PRAGMA secure_delete=ON"))
         return engine
     # server databases (PostgreSQL): one pooled engine per URL for the whole process
     eng = _ENGINES.get(url)

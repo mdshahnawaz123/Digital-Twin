@@ -92,6 +92,8 @@ import { setupOnboarding, type OnboardingController } from "./onboarding";
 import { ReviewMarkupController } from "./markup_mode";
 import { isValidMarkupDocument } from "./markup_model";
 import { openSheetMarkupModal } from "./sheet_markup";
+import { accountLink, showBilling } from "./billing_note";
+import type { Billing } from "./api";
 import { getLang, initI18n, setArabicIndicDigits, setLang, t } from "./i18n";
 import type {
   ModelRecord,
@@ -987,6 +989,8 @@ async function init() {
 
   // 7b. T-023: Initialize i18n / RTL from server preference (falling back to browser language)
   await initI18n();
+  wordsReady = true;
+  showBilling(ownBilling);
   const toggleLanguage = async () => {
     const next = getLang() === "ar" ? "en" : "ar";
     await setLang(next, { persist: true });
@@ -1022,6 +1026,8 @@ async function init() {
 let onboardingController: OnboardingController | null = null;
 let markupController: ReviewMarkupController | null = null;
 let reaAccountUrl: string | null = null;   // web version: the REA account page (sign out, credits, subscription)
+let ownBilling: Billing | null = null;     // web version: the state of the person's own subscription
+let wordsReady = false;                    // the language of the screen is known
 let isHostedWeb = false;                   // web version (shared server): desktop-only options are hidden
 
 async function checkAuth(): Promise<boolean> {
@@ -1029,6 +1035,8 @@ async function checkAuth(): Promise<boolean> {
     const auth = await getAuthStatus();
     reaAccountUrl = auth.hosted ? auth.account_url || null : null;
     isHostedWeb = !!auth.hosted;
+    ownBilling = auth.billing || null;
+    if (wordsReady) showBilling(ownBilling);
     applyAIConnectMode(isHostedWeb);
     isAuthEnabled = auth.auth_enabled;
     currentUserRole = auth.role || null;
@@ -1134,7 +1142,7 @@ function setupAuthHandlers() {
   logoutHeaderBtn?.addEventListener("click", async () => {
     await logoutUser();
     // web version: the REA account page signs out of both apps (else the account would sign straight back in)
-    if (reaAccountUrl) { window.location.href = reaAccountUrl; return; }
+    if (reaAccountUrl) { window.location.href = accountLink(reaAccountUrl); return; }
     await checkAuth();
   });
 
@@ -1943,6 +1951,7 @@ async function refreshLLMStatus() {
   try {
     const st = await getLLMStatus();
     if (st.configured) {
+      document.body.classList.remove("ai-elsewhere");
       const label = st.model || st.provider;
       if (aiStatusBadge) {
         aiStatusBadge.textContent = `🤖 ${label}`;

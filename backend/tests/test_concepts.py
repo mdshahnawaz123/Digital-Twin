@@ -456,3 +456,22 @@ def test_spacio_ifc_roundtrip_replaces_concept_units_and_matches_drift(env, tmp_
     assert live_res.status_code == 201, live_res.text
     assert live_res.json()["version_no"] == 3
     assert live_res.json()["on_site"] is True
+
+
+def test_a_design_of_a_confidential_project_stays_in_confidential_projects(env):
+    """ArchiTwin Concept marks such a package; by file and by direct sending it is refused in any other project."""
+    pkg = json.loads(V1)
+    pkg["project"]["confidential"] = True
+    c, h = _c(env, "editor")
+    r = _import(c, h, env["project"], json.dumps(pkg).encode())
+    assert r.status_code == 409 and "confidential" in r.json()["detail"]
+    r = c.post(f"/api/projects/{env['project']}/concepts/pull-live", headers=h, json={"package": pkg})
+    assert r.status_code == 409
+    assert c.get(f"/api/projects/{env['project']}/concepts", headers=h).json() == []
+    db = get_session_factory()()
+    try:
+        db.get(Project, env["project"]).is_confidential = True
+        db.commit()
+    finally:
+        db.close()
+    assert _import(c, h, env["project"], json.dumps(pkg).encode()).status_code == 201

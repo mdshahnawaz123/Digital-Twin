@@ -31,6 +31,7 @@ from app.models import (
     Unit,
     UnitCommercial,
 )
+from app.unit_rules import parking_bays
 
 
 def _misplaced_model_ids(models: List[ModelFile], threshold_m: float = 300.0) -> set:
@@ -112,13 +113,14 @@ def calculate_data_health(db: Session, project_id: int) -> List[Dict[str, Any]]:
                 PropertyRecord.model_id == m.id, PropertyRecord.pset == "Other", PropertyRecord.name == "Category",
                 PropertyRecord.value_text == "Areas")
         }
+        bay_gids = {g for _, g in parking_bays(db, [m.id])}
         circ_gids = {
             g for (g, nm) in db.query(Element.global_id, Element.name).filter(
                 Element.model_id == m.id, Element.ifc_type == "IfcSpace")
             if (nm or "").strip().lower() in ("core", "corridor")
         }
         space_gids = [g for (g,) in db.query(Element.global_id).filter(Element.model_id == m.id, Element.ifc_type == "IfcSpace")]
-        rooms = [g for g in space_gids if g not in area_gids and g not in circ_gids]
+        rooms = [g for g in space_gids if g not in area_gids and g not in circ_gids and g not in bay_gids]
         keyed = len(keyed_guids.get(m.id, set()) & set(rooms))
         rooms_pct = round(keyed / len(rooms) * 100, 1) if rooms else 0.0
         st = by_model.get(m.id, {})
@@ -172,7 +174,7 @@ def calculate_data_health(db: Session, project_id: int) -> List[Dict[str, Any]]:
             "building": building_name,
             "storey_count": storey_count,
             "rooms_count": len(rooms),
-            "revit_areas_count": len(space_gids) - len(rooms),
+            "revit_areas_count": len(space_gids) - len(rooms) - len(bay_gids.intersection(space_gids)),
             "rooms_with_unit_number_count": keyed,
             "rooms_with_unit_number_pct": rooms_pct,
             "units_explicit": explicit,

@@ -107,16 +107,18 @@ def _delete(answer):
     with TestClient(create_app(s, http=httpx.AsyncClient(transport=httpx.MockTransport(handler))), base_url=s.base_url) as c:
         t = c.get("/login?next=%2F").text
         t = c.get(re.search(r'href="(/auth/login/fake\?req=[^"]+)"', t).group(1)).text
-        assert "cannot be undone" in t                      # asks before it deletes
-        return hosts, c.post("/account/delete", data={"csrf": re.search(r'name="csrf" value="([^"]+)"', t).group(1)}).text
+        assert 'href="/account/delete"' in t and 'action="/account/delete"' not in t       # asks on a page of its own
+        ask = c.get("/account/delete")
+        hosts.clear()
+        return hosts, ask.text, c.post("/account/delete", data={"csrf": re.search(r'name="csrf" value="([^"]+)"', t).group(1), "confirm": "DELETE"}).text
 
 
 def test_account_deletion_reaches_the_apps_by_their_public_name():
-    hosts, page = _delete(lambda h: 200 if h.endswith((".rea.test:8081", ".rea.test:8811")) else 403)
+    hosts, ask, page = _delete(lambda h: 200 if h.endswith((".rea.test:8081", ".rea.test:8811")) else 403)
     assert hosts == ["spacio.rea.test:8081", "twin.rea.test:8811"]
-    assert "your cloud projects were removed" in page
+    assert "cannot be undone" in ask and "Your account and your data in both apps were deleted" in page
 
 
 def test_account_deletion_says_when_projects_are_left():
-    _, page = _delete(lambda h: 500)
-    assert "could not be deleted just now" in page
+    _, ask, page = _delete(lambda h: 500)
+    assert "nothing can be deleted now" in ask and 'name="confirm"' not in ask and "nothing was deleted" in page

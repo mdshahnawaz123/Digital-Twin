@@ -59,7 +59,7 @@ def test_live_mcp_server_stdio_process():
         list_resp = json.loads(raw_line)
         assert list_resp.get("id") == 2
         tools = list_resp["result"]["tools"]
-        assert len(tools) == 12, f"Expected 12 tools (8 read + 4 write), got {len(tools)}"
+        assert len(tools) == 18, f"Expected 18 tools (12 of the Hub, 6 of ArchiTwin Concept), got {len(tools)}"
         tool_names = [t["name"] for t in tools]
         assert "get_project_summary" in tool_names
         assert "get_4d_phasing" in tool_names

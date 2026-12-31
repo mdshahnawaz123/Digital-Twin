@@ -35,7 +35,7 @@ def test_mcp_tools_list():
     assert resp["id"] == 2
     tools = resp["result"]["tools"]
     tool_names = [t["name"] for t in tools]
-    assert len(tools) == 12
+    assert len(tools) == len(set(tool_names)) == 18        # 12 of the Hub and 6 of ArchiTwin Concept
     assert "get_project_summary" in tool_names
     assert "get_4d_phasing" in tool_names
     assert "check_authority_compliance" in tool_names
@@ -48,6 +48,8 @@ def test_mcp_tools_list():
     assert "create_issue" in tool_names
     assert "list_ai_changes" in tool_names
     assert "undo_ai_change" in tool_names
+    assert {"spacio_list_projects", "spacio_get_project", "spacio_add_building", "spacio_update_building", "spacio_update_brief",
+            "spacio_undo_project"} <= set(tool_names)
 
 
 def test_mcp_tool_descriptions_honest():

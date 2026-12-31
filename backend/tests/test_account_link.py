@@ -26,7 +26,7 @@ def web(monkeypatch):
         acct = ACCOUNTS.get(body.get("token"))
         if not acct or body.get("token") in state["signed_out"]:
             return 401, {"detail": "not signed in"}
-        st = {"user": acct, "credits": state["credits"][acct["id"]], "subscription": {"active": False}}
+        st = {"user": acct, "credits": state["credits"][acct["id"]], "subscription": acct.get("subscription", {"active": False})}
         if path == "/internal/session":
             return 200, st
         if path == "/internal/usage":
@@ -113,7 +113,7 @@ def test_heavy_actions_spend_credits_then_offer_the_subscription(web):
     codes = [c.get(f"/api/projects/{pid}/boq.xlsx").status_code for _ in range(3)]
     assert codes[0] != 402 and codes[1] != 402 and codes[2] == 402, codes
     detail = c.get(f"/api/projects/{pid}/materials.xlsx").json()["detail"]
-    assert detail["subscribe_url"] == "https://account.example.com/billing/subscribe" and "used up" in detail["message"]
+    assert detail["subscribe_url"] == "https://account.example.com/pricing" and "used up" in detail["message"]
     assert ("twin", "export boq") in web["usage"]
 
 
@@ -130,6 +130,23 @@ def test_account_deletion_removes_user_firm_and_projects(web):
         assert db.get(Project, pid) is None
     finally:
         db.close()
+
+
+def test_the_screen_is_told_about_the_persons_own_subscription(web):
+    """The state and where to look after it, never a price; nothing while there is no subscription."""
+    c, _h, _ = signed_in("tok-ana")
+    before = dict(ACCOUNTS["tok-ana"])
+    try:
+        assert c.get("/api/auth/status").json()["billing"] is None
+        for state, active, page in (("past_due", True, "/billing/portal?to=card"), ("ending", True, "/billing/portal"), ("paused", False, "/billing/portal"), ("ended", False, "/pricing")):
+            ACCOUNTS["tok-ana"] = {**before, "subscription": {"active": active, "state": state, "ends_at": "2027-01-30T00:00:00+00:00" if state == "ending" else None}}
+            al._cache.clear()
+            b = c.get("/api/auth/status").json()["billing"]
+            assert (b["state"], b["active"], b["url"]) == (state, active, "https://account.example.com" + page)
+            assert bool(b["ends_at"]) == (state == "ending")
+    finally:
+        ACCOUNTS["tok-ana"] = before
+        al._cache.clear()
 
 
 def test_local_install_unchanged(monkeypatch):

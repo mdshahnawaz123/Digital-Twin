@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import os
 import json
+from datetime import datetime
 from html import escape
 
 STYLE = """
@@ -27,7 +28,7 @@ header.top{display:flex;align-items:center;justify-content:space-between;gap:16p
 .doc h1{font:600 clamp(32px,4.5vw,48px)/1.08 var(--display);letter-spacing:-.03em;margin:0 0 12px}
 .doc h2{font:600 22px/1.2 var(--display);letter-spacing:-.015em;margin:32px 0 10px;padding-top:18px;border-top:1px solid var(--line)}
 .doc p,.doc li{color:var(--muted);max-width:68ch}
-.doc ul{padding-left:20px;margin:8px 0 16px}.doc li{margin:6px 0}
+.doc ul{padding-left:0;padding-inline-start:20px;margin:8px 0 16px}.doc h3{font:600 17px/1.3 var(--display);margin:20px 0 6px}.doc code{overflow-wrap:anywhere}.doc li{margin:6px 0}
 .doc strong,.doc b{color:var(--ink)}
 .draft-banner{background:#fff8e6;border:1.5px solid var(--plot);color:var(--plot-ink);padding:12px 16px;border-radius:6px;margin:0 0 24px;font-size:14px;font-weight:600}
 .tbc{display:inline-block;background:#fff8e6;border:1px dashed var(--plot);color:var(--plot-ink);padding:1px 7px;border-radius:4px;font-size:14px;font-weight:600}
@@ -157,6 +158,8 @@ a.qa:hover{border-color:var(--ink)}a.qa svg{flex:none;margin-top:2px}a.qa b{disp
 @media (prefers-reduced-motion:reduce){.iso .rise,.iso .draw,.iso .fade,.iso .floor,.bar i{animation:none;stroke-dashoffset:0;opacity:1;transform:none}.iso .sweep,.iso .sun{animation:none}}
 """
 
+from . import arabic, privacy
+from .plans import ACTIONS, DEFAULT_CREDITS
 from . import feature_art as fa
 
 STYLE += fa.CSS + """
@@ -175,6 +178,7 @@ STYLE += fa.CSS + """
 .stage-head b{color:var(--plot-ink)}
 .shell .side .skyline{max-width:520px;margin:12px 0}.side-list{list-style:none;padding:0;margin:0 0 18px;display:grid;gap:8px}
 .side-list li{color:#d7dfe2;font-size:15px;padding-left:22px;position:relative}.side-list li::before{content:"";position:absolute;left:2px;top:8px;width:8px;height:8px;border:1.5px solid var(--plot);transform:rotate(45deg)}
+.panel p.lang{margin:0 0 18px}
 .home-kit{margin:48px 0 0}
 .lhero+.steps{margin-top:0;border-top:1px solid rgba(242,244,243,.12)}
 .doc.wide{max-width:1040px}
@@ -201,7 +205,10 @@ STYLE += fa.CSS + """
 .sheets img{display:block;width:100%;height:auto;border:1px solid var(--line);background:var(--sheet)}
 .spent{background:#fff8e6;border:1.5px solid var(--plot);border-radius:6px;padding:12px 16px;margin:0 0 20px;color:var(--ink)}
 .meter .btn{margin-top:14px;background:var(--plot);border-color:var(--plot);color:var(--ink)}
-details.erase summary{list-style:none}details.erase summary::-webkit-details-marker{display:none}details.erase[open] summary{margin-bottom:12px}details.erase p{font-size:15px;color:var(--muted);margin:0 0 12px}
+.notice{display:flex;flex-wrap:wrap;gap:16px;align-items:center;justify-content:space-between;background:var(--sheet);border:1.5px solid var(--ink);border-radius:8px;padding:18px 20px;margin:0 0 24px}.notice p{margin:4px 0 0;color:var(--muted);max-width:44em}.notice.bad{border-color:var(--danger)}.notice.bad b{color:var(--danger)}.notice ul{margin:8px 0 0;padding-inline-start:20px}
+.erase-page{max-width:760px;padding-block:32px 64px}.erase-page h1{font:600 clamp(32px,5vw,46px)/1.05 var(--display);letter-spacing:-.03em;margin:0 0 14px}
+.erase-box{background:var(--sheet);border:1px solid var(--line);border-radius:8px;padding:20px 24px;margin:0 0 16px}.erase-box h2{font:600 21px/1.2 var(--display);margin:0 0 8px}.erase-box ul{margin:0 0 12px;padding-inline-start:20px}.erase-box p{color:var(--muted);margin:0 0 12px}
+.erase-go{margin:28px 0}.erase-go label{display:block;font-weight:600;margin:0 0 8px}.erase-go input[name=confirm]{width:min(280px,100%);min-height:46px;font:600 17px/1 var(--text);letter-spacing:.06em;padding:0 14px;border:1.5px solid var(--ink);border-radius:8px;margin:0 0 16px;background:#fff;color:var(--ink)}
 @media (max-width:860px){.sell,.proof,.proof.flip,.client>.wrap,.limits,.sheets li{grid-template-columns:minmax(0,1fr);gap:24px}.proof.flip>div{order:0}
 .proof,.plans{padding-top:56px}.client{margin-top:56px}.client>.wrap>div{padding:48px 0 0}.phone{padding:8px 0 40px}.sheets li{gap:14px}.lhero .hero.sell{padding:8px 0 40px}
 .lhero header.top{padding:16px 0;gap:4px 16px}.local{padding:56px 0}}
@@ -281,6 +288,7 @@ def _footer(product: str, extra: str = "") -> str:
         '<a href="/terms">Terms</a>'
         '<a href="/refund-policy">Refund policy</a>'
         '<a href="/privacy">Privacy</a>'
+        '<a href="/privacy#delete">Delete your account</a>'
         '<a href="/contact">Contact</a>'
         + (extra if extra else "")
         + "</nav>"
@@ -300,10 +308,14 @@ def _draft_note(reviewed: bool) -> str:
     return '<div class="draft-banner" role="note">Draft: to be reviewed before taking payments.</div>'
 
 
-def _public_header(product: str, signed_in: bool = False) -> str:
+def _lang_link(href: str, lang: str = "ar") -> str:
+    return f'<a class="nav-link" href="{escape(href)}" hreflang="{lang}" lang="{lang}">{"العربية" if lang == "ar" else "English"}</a>'
+
+
+def _public_header(product: str, signed_in: bool = False, lang: str = "") -> str:
     door = '<a class="btn quiet" href="/">Your account</a>' if signed_in else '<a class="btn quiet" href="/login?next=%2F">Sign in</a>'
     return _top(product, '<nav class="nav-right" aria-label="Main"><a class="nav-link wide-only" href="/sample-report">Sample report</a>'
-                         f'<a class="nav-link" href="/pricing">Pricing</a>{door}</nav>')
+                         f'<a class="nav-link{" wide-only" if lang else ""}" href="/pricing">Pricing</a>{lang}{door}</nav>')
 
 
 def _mailto(email: str | None, subject: str) -> str:
@@ -332,7 +344,7 @@ def _study_card(s) -> str:
 <div class="actions"><a class="btn quiet" href="{_mailto(getattr(s, "contact_email", None), "Feasibility study request")}">Get a study done for you</a></div></div>"""
 
 
-def landing(product: str, free: int, s=None) -> str:
+def landing(product: str, free: int, s=None, lang: str = "en") -> str:
     """Public front page: what a Dubai plot is worth and what fits on it, shown with the app's own sample project."""
     cur = getattr(s, "plan_currency", None)
     pro, year, firm = (_money(getattr(s, k, None), cur) for k in ("plan_price", "plan_price_yearly", "plan_price_firm"))
@@ -344,10 +356,10 @@ def landing(product: str, free: int, s=None) -> str:
         plans += f'<li><b>Firm</b><strong>{firm} per user a month</strong><span>For {s.firm_min_users} users or more, with one invoice and help setting up.</span></li>'
     return page("What is a Dubai plot worth, and what fits on it? ArchiTwin Concept", f"""
 <div class="lhero">
-{_public_header(product)}
+{_public_header(product, lang=_lang_link("/", "en") if lang == "ar" else _lang_link("/?lang=ar"))}
 <main id="main"><section class="hero sell wrap">
 <div><h1 class="big">Know what a Dubai plot is worth and what fits on it.</h1>
-<p class="lede">Draw or import the plot, compare designs, and see the highest land price that still leaves your profit. Send your client the report the same day.</p>
+<p class="lede">For architects, developers and land buyers. Draw or import the plot, compare apartment buildings, offices or villas with their floor plans, and see the highest land price that still leaves your profit. Send your client the report the same day.</p>
 <div class="actions">{start}<a class="btn quiet" href="/sample-report">See a sample report</a></div>
 <p class="note">Sign in with Google, Microsoft or another account you already have. No card needed to start.</p></div>
 <figure class="shot plotline"><picture><source media="(max-width:620px)" srcset="/media/money-phone.webp" width="780" height="1187">
@@ -377,7 +389,8 @@ def landing(product: str, free: int, s=None) -> str:
 <section class="local wrap"><h2>Who uses it, and when</h2>
 <div><p><strong>Developers:</strong> compare what two or three designs earn before you brief a consultant.</p>
 <p><strong>Land buyers:</strong> know your highest price before you make an offer.</p>
-<p><strong>Architects:</strong> show a client options within a day, then carry the chosen one on in Revit, IFC, DXF or Excel.</p></div></section>
+<p><strong>Architects:</strong> show a client options within a day, with floor plans, rooms and areas, then carry the chosen one on in Revit, IFC, DXF or Excel.</p>
+<p><strong>Villa architects:</strong> start from the plot size and the number of bedrooms. You get the floors with majlis, kitchens, maid's room, parking, garden and pool, and you can change the size of the rooms. No prices are needed for that.</p></div></section>
 
 <section class="limits wrap"><h2>A concept tool, not an approval</h2>
 <div><p>ArchiTwin Concept gives early estimates from the figures you enter. It is not a valuation, and its checks do not replace an authority's review.</p>
@@ -426,7 +439,7 @@ def sample_report_page(s) -> str:
                 base=s.base_url, path="/sample-report")
 
 
-def choose(product: str, req_id: str, providers: list[tuple[str, str]], free: int) -> str:
+def choose(product: str, req_id: str, providers: list[tuple[str, str]], free: int, lang_url: str = "/login?lang=ar", lang: str = "en") -> str:
     buttons = "".join(f'<a class="provider" href="/auth/login/{escape(p)}?req={escape(req_id)}"><i>{ICONS.get(p, "•")}</i>Continue with {escape(label)}</a>'
                       for p, label in providers) or "<p>No sign-in providers are set up yet.</p>"
     return page(f"Sign in to {product}", f"""<div class="shell">
@@ -435,7 +448,7 @@ def choose(product: str, req_id: str, providers: list[tuple[str, str]], free: in
 <li>ArchiTwin Hub: 3D BIM, schedules, BOQ, 4D and 5D, clashes, COBie handover</li>
 <li>Work moves from one app to the other on the same project</li></ul>
 <p>One account for ArchiTwin Concept and ArchiTwin Hub.</p></div></aside>
-<main><div class="panel"><h1>Sign in to ArchiTwin</h1>
+<main><div class="panel"><p class="lang">{_lang_link(lang_url, 'en' if lang == 'ar' else 'ar')}</p><h1>Sign in to ArchiTwin</h1>
 <p>New here? The same buttons create your account, with {free} free credits and no card. We never see or store your password.</p>
 {buttons}<p class="fine">By continuing you agree to the <a href="/terms">Terms</a> and <a href="/privacy">Privacy Policy</a>.</p></div></main></div>
 {_footer(product)}""", index=False)
@@ -526,23 +539,24 @@ _APP_TAGS = {"ArchiTwin Concept": ["Plot from GIS", "Massing + KPIs", "Floor pla
 
 
 def account(product: str, st: dict, csrf: str, billing_ready: bool, apps: list[tuple[str, str]],
-            plans: dict | None = None) -> str:
-    """plans: {"monthly": "10 USD", "yearly": "100 USD"} (labels for the subscribe buttons; yearly only when sold)."""
-    """Home after sign-in: animated hero with the credit meter, both apps with their own animated drawings,
+            plans: dict | None = None, waiting: bool = False, had_free: bool = False, lang: str = "") -> str:
+    """waiting: a checkout was opened and Paddle has not confirmed it. had_free: an earlier, deleted account of this sign-in had the free credits.
+    plans: {"monthly": "10 USD", "yearly": "100 USD"} (labels for the subscribe buttons; yearly only when sold).
+    Home after sign-in: animated hero with the credit meter, both apps with their own animated drawings,
     quick starts, then plan, billing and account controls."""
     u, sub = st["user"], st["subscription"]
-    plan = ("Subscription active" + (f" until {escape(sub['period_end'][:10])}" if sub["period_end"] and sub["status"] != "active" else "")) if sub["active"] \
-        else f"{st['credits']} of {st['free_credits']} free credits left"
-    who = escape(u["name"] or u["email"] or "Signed in")
+    head, words, act = subscription_words(sub)
+    plan = head or f"{st['credits']} of {st['free_credits']} free credits left"
+    who = f"<bdi>{escape(u['name'] or u['email'])}</bdi>" if u["name"] or u["email"] else "Signed in"
     credits, free = int(st.get("credits") or 0), max(int(st.get("free_credits") or 1), 1)
     if sub["active"]:
-        meter = '<div class="meter"><div class="meter-top"><b>Unlimited</b><span>subscription active</span></div><div class="bar"><i style="width:100%"></i></div><small>Both apps are covered by your subscription.</small></div>'
+        meter = '<div class="meter"><div class="meter-top"><b>Unlimited</b><span>' + escape(head[0].lower() + head[1:]) + '</span></div><div class="bar"><i style="width:100%"></i></div><small>Both apps are covered by your subscription.</small></div>'
     else:
         pct = max(0, min(100, round(100 * credits / free)))
         low = billing_ready and credits <= free * 0.1
         see = '<a class="btn" href="/pricing">See plans</a>' if low else ""
         meter = (f'<div class="meter"><div class="meter-top"><b>{credits}</b><span>of {free} free credits left</span></div>'
-                 f'<div class="bar"><i style="width:{pct}%"></i></div><small>Credits are used only for heavy work such as analyses, exports and model uploads.</small>{see}</div>')
+                 f'<div class="bar"><i style="width:{pct}%"></i></div><small>{"Free credits are given once. This sign-in had them with an account that was deleted since." if had_free else "Credits are used only for heavy work such as analyses, exports and model uploads."}</small>{see}</div>')
     art = {"ArchiTwin Concept": _art_spacio(), "ArchiTwin Hub": _art_twin()}
     url = dict(apps)
     doors = "".join(
@@ -560,26 +574,99 @@ def account(product: str, st: dict, csrf: str, billing_ready: bool, apps: list[t
     billing = ""
     if billing_ready:
         billing = ('<a class="btn quiet block" href="/billing/portal">Manage subscription (card, invoices, cancel)</a>' if sub["status"] != "none" else "") + \
-                  ("" if sub["active"] else _subscribe_buttons(plans or {}))
+                  ("" if sub["live"] else _subscribe_buttons(plans or {}))
+    notice = ""
+    if words:
+        notice = f'<div class="notice{" bad" if sub["state"] in ("past_due", "paused") else ""}" role="status"><div><b>{escape(head)}</b><p>{escape(words)}</p></div>{f"""<a class="btn solid" href="{act[1]}">{escape(act[0])}</a>""" if act and billing_ready else ""}</div>'
+    elif waiting:
+        notice = '<div class="notice" role="status"><div><b>Checkout not finished</b><p>You opened the payment form, and Paddle has not confirmed a payment. If you did not pay, nothing was charged.</p></div><a class="btn" href="/billing/done">Check again</a></div>'
     signout = f'<form method="post" action="/logout"><input type="hidden" name="csrf" value="{escape(csrf)}"><button class="btn quiet" type="submit">Sign out of both apps</button></form>'
-    return page(f"{product} home", f"""{_top(product, signout)}
+    return page(f"{product} home", f"""{_top(product, f'<nav class="nav-right" aria-label="Main">{_lang_link("/", "en") if lang == "ar" else _lang_link("/?lang=ar")}{signout}</nav>')}
 <main class="wrap">
 <section class="hhero"><div class="hhero-in"><div><h1>Welcome, {who}</h1>
 <p>From plot to built model. Pick up a concept in ArchiTwin Concept or review the BIM model in ArchiTwin Hub: you stay signed in to both.</p>{meter}</div>
 <div>{_skyline()}</div></div></section>
-<div class="launch2">{doors}</div>
+{notice}<div class="launch2">{doors}</div>
 <div class="quick">{''.join(quick)}</div>
 <section class="home-kit"><div class="stage"><div class="stage-head"><h3>What you can do in ArchiTwin Concept</h3><p>Open a card to start in the app.</p></div>
 {fa.cards(fa.SPACIO, url.get("ArchiTwin Concept"))}</div>
 <div class="stage"><div class="stage-head"><h3>What you can do in ArchiTwin Hub</h3><p>Open a card to start in the app.</p></div>
 {fa.cards(fa.TWIN, url.get("ArchiTwin Hub"))}</div></section>
-<section class="acct"><div><h2>Your account</h2><p class="who">{who}{(', ' + escape(u['email'])) if u['email'] and u['name'] else ''}</p>
+<section class="acct"><div><h2>Your account</h2><p class="who">{who}{(', <bdi>' + escape(u['email']) + '</bdi>') if u['email'] and u['name'] else ''}</p>
 <dl class="facts"><div><dt>Plan</dt><dd>{plan}</dd></div><div><dt>Covers</dt><dd>ArchiTwin Concept and ArchiTwin Hub</dd></div></dl></div>
 <div class="stack">{billing}
-<details class="erase"><summary class="btn danger block">Delete my account</summary><p>This removes your sign-in details and every cloud project in both apps. It cannot be undone.</p>
-<form method="post" action="/account/delete"><input type="hidden" name="csrf" value="{escape(csrf)}"><button class="btn danger block" type="submit">Delete account and projects</button></form></details></div></section>
-<p class="note">Cloud projects are stored in your account. Projects saved in your browser or a folder on your computer never reach our servers.</p></main>
+<a class="btn danger block" href="/account/delete">Delete my account</a></div></section>
+<p class="note">Cloud projects are stored in your account. A project saved in your browser or in a folder on your computer is stored there, not on our server.</p></main>
 {_footer(product, f'<span>Signed in as {who}</span>')}""", index=False)
+
+
+def day(d) -> str:
+    """1 February 2027, from a date or its text."""
+    d = datetime.fromisoformat(d) if isinstance(d, str) else d
+    return f"{d.day} {d.strftime('%B %Y')}" if d else ""
+
+
+def subscription_words(sub: dict) -> tuple[str, str, tuple[str, str] | None]:
+    """(heading, what it means, (button, address)) for the state of a subscription; the last two are empty when all is well."""
+    state, until = sub.get("state"), day(sub["period_end"]) if sub.get("period_end") else ""
+    if state == "ending":
+        end = day(sub["ends_at"])
+        return f"Subscription ends on {end}", f"You have cancelled it. Both apps stay covered until {end}, and nothing more is charged. After that your credits count again.", ("Manage subscription", "/billing/portal")
+    if state == "past_due":
+        return "Payment failed", ("Paddle could not charge your card and will try again. " + (f"Both apps stay covered until {until} at the latest. " if sub["active"] and until else "Your subscription does not cover the apps at the moment, so your credits count. ")
+                                  + "Update your card to keep the subscription."), ("Update your card", "/billing/portal?to=card")
+    if state == "paused":
+        return "Subscription paused", (f"Both apps stay covered until {until}. " if sub["active"] and until else "It does not cover the apps at the moment, so your credits count. ") + "Open Manage subscription to go on with it or to cancel it.", ("Manage subscription", "/billing/portal")
+    if state == "ended":
+        return ("Subscription active until " + until, "", None) if sub["active"] else ("Subscription ended" + (f" on {until}" if until else ""), "Your projects are safe. Your credits count again, and you can subscribe again at any time.", None)
+    return ("Subscription active", "", None) if state == "active" else ("", "", None)
+
+
+DELETE_WORD = "DELETE"
+DELETE_WORDS = (DELETE_WORD, "حذف")          # the Arabic page asks for the Arabic word; both always count
+
+
+def _count(n: int, one: str, many: str) -> str:
+    return f"{n} {one if n == 1 else many}"
+
+
+def delete_page(product: str, st: dict, csrf: str, answers: list[tuple[str, dict | None]], began: bool, apps: dict,
+                lang: str = "", wrong: bool = False) -> str:
+    """What goes, who else loses something, a copy to keep, and a word to type. Nothing is deleted by opening this page."""
+    boxes, silent = [], []
+    for name, a in answers:
+        if a is None:
+            silent.append(name)
+            continue
+        c = {k: int(v) for k, v in (a.get("counts") or {}).items()}
+        if name == "ArchiTwin Hub":
+            rows = [_count(c.get("projects", 0), "project", "projects") + " with " + _count(c.get("models", 0), "model", "models") + ", and everything recorded in them",
+                    _count(c.get("links", 0), "link", "links") + " to projects that you gave to other people"]
+        else:
+            rows = [_count(c.get("projects", 0), "cloud project", "cloud projects") + ", with earlier versions", _count(c.get("trash", 0), "project", "projects") + " in the trash",
+                    _count(c.get("links", 0), "client link", "client links") + " and " + _count(c.get("replies", 0), "answer", "answers") + " of clients"]
+        shared = a.get("shared") or []
+        lost = ""
+        if shared:
+            names = "".join(f'<li><bdi>{escape(str(p.get("name") or "Untitled"))}</bdi>: {_count(int(p.get("people") or 0), "other person", "other people")}</li>' for p in shared[:20])
+            more = f"<li>and {len(shared) - 20} more</li>" if len(shared) > 20 else ""
+            lost = f'<div class="notice bad"><div><b>Other people lose {_count(len(shared), "project", "projects")}</b><p>They work in these projects of yours, and the projects are deleted for them too:</p><ul>{names}{more}</ul></div></div>'
+        stays = ("<p>" + _count(c["elsewhere"], "project", "projects") + " of other people: you leave them. What you wrote there stays without your name.</p>") if c.get("elsewhere") else ""
+        kept = f'<a class="btn quiet" href="{escape(apps[name].rstrip("/") + a["download"])}">Download a copy (ZIP)</a>' if a.get("download") and name in apps and (c.get("projects") or c.get("trash")) and not began else ""
+        boxes.append(f'<section class="erase-box"><h2>{escape(name)}</h2><ul>{"".join(f"<li>{r}</li>" for r in rows)}</ul>{lost}{stays}{kept}</section>')
+    credits = int(st.get("credits") or 0)
+    boxes.append(f'<section class="erase-box"><h2>Your account</h2><ul><li>your name, your email address and your sign-in</li><li>your {_count(credits, "credit", "credits")}</li></ul>'
+                 '<p>There is no running subscription. Paddle keeps its own invoices. Free credits are given once: if you come back with the same sign-in, there are none.</p></section>')
+    if silent:
+        end = f'<div class="notice bad" role="alert"><div><b>{escape(" and ".join(silent))} gave no answer</b><p>We cannot show you what would be deleted there, so nothing can be deleted now. Try again in a few minutes.</p></div></div><a class="btn quiet" href="/">Back</a>'
+    else:
+        no = '<p class="notice bad" id="confirm-no" role="alert"><b>Nothing was deleted: the word was not typed correctly.</b></p>' if wrong else ""
+        end = (f'<form method="post" action="/account/delete" class="erase-go">{no}<input type="hidden" name="csrf" value="{escape(csrf)}"><label for="confirm">Type {DELETE_WORD} to confirm. This cannot be undone.</label>'
+               f'<input id="confirm" name="confirm" autocomplete="off" autocapitalize="characters" spellcheck="false" required maxlength="20"{' autofocus aria-invalid="true" aria-describedby="confirm-no"' if wrong else ""}><div class="actions"><a class="btn quiet" href="/">Keep my account</a><button class="btn danger" type="submit">Delete account and projects</button></div></form>')
+    lead = ('Deleting has begun and is not finished. The apps are closed to this account until it is. This is what is left:' if began else
+            'This is what would be deleted. Projects in your browser or in a folder on your computer are not touched.')
+    return page(f"Delete your account - {product}", f"""{_top(product, f'<nav class="nav-right" aria-label="Main">{_lang_link("/account/delete", "en") if lang == "ar" else _lang_link("/account/delete?lang=ar")}</nav>')}<main class="wrap erase-page"><h1>Delete your account</h1><p class="lede">{lead}</p>
+{"".join(boxes)}{end}<p class="note"><a href="/privacy#delete">What stays after deleting</a></p></main>{_footer(product)}""", index=False)
 
 
 def _subscribe_buttons(plans: dict) -> str:
@@ -625,11 +712,11 @@ def message(title: str, text: str, link: tuple[str, str] | None = None, product:
 def pricing_page(s, st: dict | None = None) -> str:
     """Public pricing page: Free, Pro (monthly or yearly) and Firm (by contact), then what uses a credit.
     st: the signed-in person's account status, or None for a visitor."""
-    active = bool(st and st["subscription"]["active"])
+    active = bool(st and (st["subscription"]["active"] or st["subscription"].get("live")))
     credits = int(st.get("credits") or 0) if st else 0
     note = ""
     if active:
-        note = '<p class="spent">Your subscription is active. Change the card, see invoices or cancel from <a href="/">your account</a>.</p>'
+        note = f'<p class="spent">{escape(subscription_words(st["subscription"])[0] or "Your subscription is active")}. Change the card, see invoices or cancel from <a href="/">your account</a>.</p>'
     elif st:
         note = (f'<p class="spent">You have {credits} credit{"" if credits == 1 else "s"} left. Pro has no credit limit.</p>' if credits else
                 '<p class="spent">Your free credits are used up. Your projects are safe and you can still open, edit and save them. Subscribe to Pro to run analyses, exports and reports again.</p>')
@@ -680,7 +767,7 @@ def pricing_page(s, st: dict | None = None) -> str:
     <ul>
       <li>Full access to ArchiTwin Concept and ArchiTwin Hub in the browser</li>
       <li>Viewing, editing, saving and in-browser renders are always free</li>
-      <li>1 credit only for heavy analyses, exports and IFC uploads</li>
+      <li>1 credit only for heavy analyses, exports and IFC uploads; the area schedule, project file and D5 file are free</li>
     </ul>
     {free_btn}
   </div>
@@ -703,30 +790,31 @@ def pricing_page(s, st: dict | None = None) -> str:
 <a class="btn quiet" href="{_mailto(s.contact_email, "Feasibility study request")}">Ask for a quote</a></div>
 
 <h2>What uses a credit (heavy actions only)</h2>
-<p>Opening projects, navigating 3D models, editing layouts, reviewing issues, saving projects and running in-browser renders do <strong>not</strong> use credits. Only the server-side heavy actions below spend 1 credit each (or 0 credits on an active subscription):</p>
+<p>Opening projects, navigating 3D models, editing layouts, reviewing issues, saving projects and running in-browser renders do <strong>not</strong> use credits. Only the heavy actions below spend {DEFAULT_CREDITS} credit each, unless the list says otherwise (or 0 credits on an active subscription). Every button that spends one says so before you press it, with the number you have left:</p>
 
 <div class="credit-grid">
   <div class="credit-box">
     <h3>ArchiTwin Hub</h3>
-    <ul>
-      <li><strong>IFC model upload</strong> (converting and indexing an IFC building model)</li>
-      <li><strong>BOQ export</strong> (bill of quantities spreadsheet)</li>
-      <li><strong>Materials export</strong> (material take-off spreadsheet)</li>
-      <li><strong>Schedule export</strong> (door, window, room or element schedule)</li>
-      <li><strong>COBie export</strong> (handover workbook)</li>
-      <li><strong>Weekly management report export</strong> (PDF / Excel)</li>
-      <li><strong>GIS export</strong> (IFC + GeoPackage for ArcGIS / QGIS)</li>
-    </ul>
+    <ul>{_paid_list("twin")}</ul>
   </div>
   <div class="credit-box">
     <h3>ArchiTwin Concept</h3>
-    <ul>
-      <li><strong>Analysis runs</strong> (daylight, sun, wind, circulation or compliance analysis)</li>
-      <li><strong>Exports</strong> (IFC, Excel, DXF, Rhino, image, concept package, drawing DXF/SVG, client report PDF, creating or updating a client link)</li>
-      <li><strong>Layout generation</strong> (generating towers, floor plans or fixed-size homes)</li>
-    </ul>
+    <ul>{_paid_list("spacio")}</ul>
   </div>
 </div>
+<p>A credit is taken when the work is done. If an action is refused or fails, nothing is taken.</p>
+
+<h2 id="free">What is always free in ArchiTwin Concept</h2>
+<ul>
+  <li><strong>Area schedule</strong> as Excel or CSV, from the schedule itself</li>
+  <li><strong>Project file</strong> with all designs, as a backup or to open again</li>
+  <li><strong>D5 Render file</strong> (.glb), <strong>ArchiTwin Hub</strong> publishing, a picture of the view (JPG) and a photo render made on your computer</li>
+  <li><strong>Printing</strong> the drawing sheets from your browser</li>
+  <li>Money, comparing designs, checks and floor plans on the screen</li>
+</ul>
+
+<h2 id="zero">What happens at 0 credits</h2>
+<p>Your projects stay where they are, and you can still open, edit and save them in ArchiTwin Concept. The analyses and exports listed above wait until you subscribe, and what is always free stays free; the app says so when you press the button and nothing is charged. In ArchiTwin Hub the actions listed above wait in the same way. The free credits are given once and are not filled up again each month.</p>
 
 <h2>Billing, cancellation and refunds</h2>
 <p>Payments, tax invoicing and subscription renewals are handled by <strong>Paddle</strong> as our merchant of record. You can cancel your subscription at any time from your account home page without contacting support. See our <a href="/refund-policy">Refund Policy</a> and <a href="/terms">Terms and Conditions</a> for details.</p>
@@ -734,6 +822,11 @@ def pricing_page(s, st: dict | None = None) -> str:
 {_footer(s.product_name)}""",
                 desc=f"Start free with {s.free_credits} credits. Pro and Firm plans cover ArchiTwin Concept (plot feasibility) and ArchiTwin Hub (BIM review). Cancel any time.",
                 base=s.base_url, path="/pricing")
+
+
+def _paid_list(app: str) -> str:
+    """The paid actions of one app, straight from the price table."""
+    return "".join(f"<li>{escape(en)}{'' if c == DEFAULT_CREDITS else f' ({c} credits)'}</li>" for a, _k, c, en, _ar in ACTIONS if a == app)
 
 
 def terms_page(s) -> str:
@@ -810,50 +903,29 @@ def refund_page(s) -> str:
 {_footer(s.product_name)}""")
 
 
-def privacy_page(s) -> str:
-    """Privacy Policy page — describes strictly what platform/account/app/db.py and the apps actually store."""
-    business = _val(s.business_name, "business name")
-    country = _val(s.business_country, "country of registration")
+def privacy_page(s, lang: str = "en") -> str:
+    """The privacy page in English or Arabic; its words are in privacy.py."""
+    ar = lang == "ar"
+    i = 1 if ar else 0
     contact = f'<a href="mailto:{escape(s.contact_email)}">{escape(s.contact_email)}</a>' if s.contact_email else _val(None, "contact email")
-
-    return page(f"Privacy Policy — {s.product_name}", f"""
-{_public_header(s.product_name)}
+    values = {**privacy.FACTS, "session_days": s.session_days, "session_max": s.session_max_days, "contact": contact,
+              "business": f"<strong>{_val(s.business_name, 'business name')}</strong>", "country": _val(s.business_country, "country of registration")}
+    other = _lang_link("/privacy" if ar else "/privacy?lang=ar", "en" if ar else "ar")
+    # header and footer are translated like those of the front page; title, description and text come in both languages from privacy.py
+    marks = {"\ue000": privacy.TITLE[i], "\ue001": escape(privacy.DESC[i]), "\ue002": privacy.body(lang, values)}
+    html = page(f"\ue000 | {BRAND}" if not ar else "\ue000", f"""
+{_public_header(s.product_name, lang=other)}
 <main class="wrap doc">
 {_draft_note(s.legal_reviewed)}
-<h1>Privacy Policy</h1>
-<p>This Privacy Policy explains what personal data <strong>{business}</strong> (registered in {country}) collects and stores when you use <strong>{escape(s.product_name)}</strong> (ArchiTwin Concept and ArchiTwin Hub), and how you can delete it.</p>
-
-<h2>1. What data we store</h2>
-<p>We keep only the data required to sign you in, track your credits and subscription, and store cloud projects you choose to save:</p>
-<ul>
-  <li><strong>Account profile and sign-in identity:</strong> your display name, verified email address and sign-in provider identifier (Google, Microsoft, Facebook or GitHub). We never see or store your password.</li>
-  <li><strong>Sessions and cookies:</strong> an HttpOnly session cookie (<code>rea_session</code>), stored on the server <strong>only as a SHA-256 hash</strong>, together with a device cookie (<code>rea_device</code>, used to enforce the free-credit limit per device), your browser user-agent string, and audit log timestamps / IP addresses for sign-in and account actions.</li>
-  <li><strong>Credit ledger:</strong> records of credit grants and counted heavy actions (app name, action name, timestamp and remaining balance).</li>
-  <li><strong>Billing identifiers:</strong> your Paddle customer ID, subscription ID, subscription status and current period end date. <strong>Your payment card details never reach our servers</strong> — payment processing is handled solely by Paddle.</li>
-  <li><strong>Project data:</strong> if you choose to save a project in your cloud account, it is stored in an isolated space for your account only. <strong>Projects saved locally in your browser (IndexedDB) or in a folder on your computer never reach our servers.</strong></li>
-</ul>
-
-<h2>2. How we use your data</h2>
-<ul>
-  <li>To authenticate you across ArchiTwin Concept and ArchiTwin Hub with a single sign-in.</li>
-  <li>To enforce free credit allowances, process subscriptions through Paddle, and prevent abuse.</li>
-  <li>To operate, secure and troubleshoot the service. We do not sell your personal data or share your projects with advertisers or third-party AI providers.</li>
-</ul>
-
-<h2>3. Third-party processors</h2>
-<ul>
-  <li><strong>Sign-in providers</strong> (Google, Microsoft, Facebook, GitHub): used only when you choose to sign in with them.</li>
-  <li><strong>Paddle.com</strong>: Merchant of Record for billing, invoicing and tax compliance.</li>
-</ul>
-
-<h2>4. How to delete your account and data</h2>
-<p>You can delete your account at any time from your <a href="/">account home page</a> by clicking <strong>Delete my account</strong> (if you have an active subscription, cancel it first in <strong>Manage subscription</strong> so you are not billed again).</p>
-<p>Deleting your account immediately removes your sign-in provider links, revokes all active sessions, erases your name and email address from our account database, and triggers our deletion hook (<code>/internal/delete-user</code>) on connected apps (ArchiTwin Concept and ArchiTwin Hub) to delete your cloud-saved projects. Projects saved only in your browser or on your computer can be removed directly from your browser or local folder.</p>
-
-<h2>5. Contact</h2>
-<p>For privacy questions or data deletion assistance, contact {contact}.</p>
+\ue002
 </main>
-{_footer(s.product_name)}""")
+{_footer(s.product_name)}""", desc="\ue001")
+    if ar:
+        html = arabic.to_arabic(html, BRAND).replace('href="/privacy"', 'href="/privacy?lang=ar"').replace('href="/privacy#delete"', 'href="/privacy?lang=ar#delete"')
+        html = html.replace('href="/privacy?lang=ar" hreflang="en"', 'href="/privacy" hreflang="en"')
+    for mark, text in marks.items():
+        html = html.replace(mark, text)
+    return html
 
 
 def revit_page(product: str, version: str | None) -> str:
@@ -891,6 +963,8 @@ def contact_page(s) -> str:
     country = _val(s.business_country, "country of registration")
     email_html = f'<a href="mailto:{escape(s.contact_email)}">{escape(s.contact_email)}</a>' if s.contact_email else _val(None, "contact email")
 
+    help_mail = f'<a href="{_mailto(s.contact_email, "Help with ArchiTwin Concept or ArchiTwin Hub")}">write to {escape(s.contact_email)}</a>' if s.contact_email else "write to the support email above"
+
     return page(f"Contact — {s.product_name}", f"""
 {_public_header(s.product_name)}
 <main class="wrap doc">
@@ -904,6 +978,12 @@ def contact_page(s) -> str:
     <div><dt>Support email</dt><dd>{email_html}</dd></div>
   </dl>
 </div>
+
+<h2>Help with the apps</h2>
+<p>In ArchiTwin Concept, press <strong>Help</strong> at the top for a page on each tool. If that does not answer it, {help_mail}. Say what you wanted to do and what you saw; a picture of the screen and the name of the project help. The answer comes by email to the address you write from.</p>
+
+<h2>Delete your account</h2>
+<p>You can delete your account and your cloud projects yourself: sign in, open <a href="/">your account</a> and press <strong>Delete my account</strong> at the bottom. What is deleted is in the <a href="/privacy#delete">Privacy Policy</a>.</p>
 
 <h2>Billing and refunds</h2>
 <p>Subscription payments and invoices are processed by <strong>Paddle</strong> as Merchant of Record. To update your card, download invoices or cancel your subscription, sign in and open <strong>Manage subscription</strong> from your <a href="/">account home page</a>. For refund requests, see our <a href="/refund-policy">Refund Policy</a>.</p>

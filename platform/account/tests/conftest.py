@@ -9,6 +9,7 @@ from fastapi.testclient import TestClient
 from app.config import Provider, Settings
 from app.main import create_app
 from app.security import random_token
+from tests.paddle_stand_in import Paddle
 
 SERVICE_KEY = "s" * 40
 ACCOUNT = "https://account.example.com"
@@ -20,8 +21,10 @@ class FakeProviders:
     """Stands in for Google, Microsoft, Facebook, GitHub and Paddle over HTTP."""
     def __init__(self):
         self.profiles = {}     # code -> (provider, profile dict)
-        self.paddle_calls = []
         self.paddle_checkout = "https://pay.example.com/checkout?_ptxn=txn_1"
+        self.paddle = Paddle(self.paddle_checkout)
+        self.paddle_calls = self.paddle.calls
+        self.apps = {"summary": {}, "down": set()}       # what the apps would delete, and the ones that do not answer
 
     def handler(self, request: httpx.Request) -> httpx.Response:
         url = str(request.url)
@@ -43,18 +46,15 @@ class FakeProviders:
             return httpx.Response(200, json={k: v for k, v in prof.items() if k != "emails"})
         if url.endswith("api.github.com/user/emails"):
             return httpx.Response(200, json=prof.get("emails", []))
-        if url.endswith("/internal/delete-user"):
-            self.paddle_calls.append(("DELETE-USER", url, json.loads(request.content), request.headers.get("x-service-key")))
-            return httpx.Response(200, json={"ok": True})
-        if "sandbox-api.paddle.com" in url:
-            body = json.loads(request.content or b"{}")
-            self.paddle_calls.append((request.method, url, body, request.headers.get("authorization")))
-            if url.endswith("/customers"):
-                return httpx.Response(201, json={"data": {"id": "ctm_test1"}})
-            if url.endswith("/transactions"):
-                return httpx.Response(201, json={"data": {"id": "txn_1", "checkout": {"url": self.paddle_checkout}}})
-            if "/portal-sessions" in url:
-                return httpx.Response(201, json={"data": {"urls": {"general": {"overview": "https://portal.example.com/x?token=t"}}}})
+        if url.endswith(("/internal/delete-user", "/internal/account-summary")):
+            app = request.headers["host"]
+            if url.endswith("/internal/delete-user"):
+                self.paddle_calls.append(("DELETE-USER", url, json.loads(request.content), request.headers.get("x-service-key")))
+            if app in self.apps["down"]:
+                raise httpx.ConnectError("no answer", request=request)
+            return httpx.Response(200, json={"ok": True, **({} if url.endswith("delete-user") else {"counts": {}, "shared": [], **self.apps["summary"].get(app, {})})})
+        if request.url.host == "sandbox-api.paddle.com":
+            return self.paddle.handler(request)
         return httpx.Response(404, json={"error": "not mocked", "url": url})
 
 

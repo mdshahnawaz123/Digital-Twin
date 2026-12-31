@@ -21,3 +21,6 @@ marked `real_data`, which read the owner's own database and only run on the owne
 
 The owner's own copy holds names of private projects on purpose and is never pushed as it is. There, `output/private-copy.txt`
 tells the test command so; the guard before a push does not look at that file and still stops everything private.
+
+There are no accepted failures. `test_api_routing.py::test_api_projects_returns_json_while_web_dist_exists` needs the built screen: run
+`npm run build` in `web` before the back-end tests.

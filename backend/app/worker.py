@@ -1107,6 +1107,12 @@ def process_next_queued_job(worker_id: str = WORKER_ID) -> bool:
             print(f"[WORKER] Job {job_id} for model_id {job_model_id} FAILED: {e}", flush=True)
             logger.error(f"Job {job_id} ({job_kind}) for model {job_model_id} failed: {e}", exc_info=True)
             job = db.get(Job, job_id)
+            if job is None:          # the model was deleted while it was being worked on: nothing of it is left behind
+                if db.get(ModelFile, job_model_id) is None:
+                    from app.erase import drop_model_files
+
+                    drop_model_files([job_model_id], set())
+                return True
             job.status = "failed"
             job.finished_at = datetime.utcnow()
             job.log = str(e)[:2000]

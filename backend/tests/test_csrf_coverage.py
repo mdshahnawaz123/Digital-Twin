@@ -14,6 +14,7 @@ EXEMPT = {
     ("POST", "/api/invitations/accept"), # works signed out; checks the token itself when signed in
     ("POST", "/api/share/open"),         # opening a share link: no session yet
     ("POST", "/internal/delete-user"),   # web version, server to server: checked with the account service key, no browser session
+    ("POST", "/internal/account-summary"),   # the same, and it changes nothing
 }
 
 

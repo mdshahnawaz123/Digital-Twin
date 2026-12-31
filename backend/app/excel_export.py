@@ -14,6 +14,7 @@ from openpyxl.styles import Font, PatternFill, Alignment, Border, Side
 from openpyxl.utils import get_column_letter
 
 from app.models import Project, ModelFile, Element, SpatialStructure, PropertyRecord, LiveValue
+from app.unit_rules import parking_bays
 from app.auth import is_field_allowed_for_role
 
 
@@ -36,7 +37,8 @@ def generate_project_excel(
         .join(ModelFile, Element.model_id == ModelFile.id)
         .filter(ModelFile.project_id == project_id, ModelFile.is_latest.is_(True), Element.ifc_type == "IfcSpace")
     )
-    all_units = q.all()
+    bays = parking_bays(db, models)
+    all_units = [u for u in q.all() if (u.model_id, u.global_id) not in bays]
 
     # Filter by matching_scoped_ids if active query
     if matching_scoped_ids is not None:

@@ -38,6 +38,7 @@ from app.models import (
     UnitCommercial,
     KPISnapshot,
 )
+from app.unit_rules import parking_bays
 from app.auth import is_field_allowed_for_role
 
 
@@ -106,7 +107,8 @@ def calculate_project_kpis(
     if storey:
         space_query = space_query.filter(Element.storey == storey)
 
-    spaces = space_query.all()
+    bays = parking_bays(db, model_ids or [])
+    spaces = [s for s in space_query.all() if (s.model_id, s.global_id) not in bays]
     space_guids = [s.global_id for s in spaces]
 
     # Fetch Category and Area properties

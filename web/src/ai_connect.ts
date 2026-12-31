@@ -12,10 +12,11 @@ import { t } from "./i18n";
 export function applyAIConnectMode(hosted: boolean) {
   const btn = document.getElementById("ai-connect-btn");
   if (btn) btn.style.display = hosted ? "none" : "";
+  document.body.classList.toggle("ai-elsewhere", hosted);      // no AI on the web version: its buttons are not shown, the menu says where it is
   const badge = document.getElementById("ai-status-badge");
   if (badge) {
     badge.title = hosted
-      ? "AI assistant status. On the web version the AI is set up for everyone by the service."
+      ? t("ai.desktopOnly")
       : "Click to 1-Click Connect Claude Desktop (MCP) or Local Qwen";
   }
 }
@@ -31,9 +32,8 @@ function showHostedNotice() {
     note.style.cssText = "position:fixed;inset:0;background:rgba(15,23,42,0.6);display:flex;align-items:center;justify-content:center;z-index:9999;font-family:system-ui,-apple-system,sans-serif;";
     note.innerHTML = `
       <div style="background:#0f172a;border:1px solid #334155;border-radius:14px;max-width:440px;width:92vw;padding:22px;color:#f8fafc;">
-        <h3 id="ai-hosted-notice-title" style="margin:0 0 10px;font-size:17px;">AI assistant on the web version</h3>
-        <p style="margin:0 0 10px;color:#cbd5e1;line-height:1.5;font-size:14px;">The AI assistant is already set up for everyone on this server, so there is nothing to connect.</p>
-        <p style="margin:0 0 16px;color:#cbd5e1;line-height:1.5;font-size:14px;">Connecting Claude Desktop, a local Qwen model or your own API key is part of the desktop version, which runs on your own computer.</p>
+        <h3 id="ai-hosted-notice-title" style="margin:0 0 10px;font-size:17px;">${t("header.askAi")}</h3>
+        <p style="margin:0 0 16px;color:#cbd5e1;line-height:1.5;font-size:14px;">${t("ai.desktopOnly")}</p>
         <button type="button" id="ai-hosted-notice-close" class="app-btn app-btn-sm">Close</button>
       </div>`;
     document.body.appendChild(note);

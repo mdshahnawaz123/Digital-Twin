@@ -47,3 +47,8 @@ class RateLimiter:
                 return False
             q.append(t)
             return True
+
+
+def keyed_hash(key: str, value: str) -> str:
+    """One way only, and without the key not even by trying all values (some sign-in numbers are short)."""
+    return hmac.new(hashlib.sha256(("mark:" + key).encode()).digest(), value.encode(), hashlib.sha256).hexdigest()

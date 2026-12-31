@@ -54,6 +54,7 @@ class AuthStatusResponse(BaseModel):
     hosted: bool = False
     sign_in_url: Optional[str] = None
     account_url: Optional[str] = None
+    billing: Optional[dict] = None  # the person's own subscription: state, ends_at, url (nothing for local installs and share links)
 
 
 @router.post("/login", response_model=LoginResponse)
@@ -199,11 +200,14 @@ def get_status(request: Request, db: Session = Depends(get_db)):
 
     firm = active_firm_id(db, user, sess)
     org = db.get(Organisation, firm)
+    own = al.account_status(request.cookies.get(al.SESSION_COOKIE)) or {} if al.hosted() and user.username.startswith("rea:") else {}
+    if own:
+        web["billing"] = al.billing(own)
     extra = db.query(Membership).filter(Membership.user_id == user.id, Membership.org_id != user.org_id).count()
     return AuthStatusResponse(
         auth_enabled=True,
         authenticated=True,
-        username=(al.display_name(al.account_status(request.cookies.get(al.SESSION_COOKIE)) or {}) if al.hosted() and user.username.startswith("rea:") else user.username),
+        username=(al.display_name(own) if own or al.hosted() and user.username.startswith("rea:") else user.username),
         role=role_in_firm(db, user, firm) or user.role,
         csrf_token=sess.csrf_token,
         firm_id=firm,

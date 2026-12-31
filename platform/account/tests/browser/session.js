@@ -1,12 +1,14 @@
-// Shared by the browser walk and the picture capture: one Chromium with the two local test addresses mapped to this computer.
+// Shared by the browser walks and the picture capture: one Chromium with the three local test addresses mapped to this computer.
 const http = require('http');
 const { chromium } = require(require.resolve('@playwright/test', { paths: [process.env.PLAYWRIGHT_PATH || __dirname] }));
-const ACCOUNT = 'http://account.rea.test:8080', SPACIO = 'http://spacio.rea.test:8081';
+const ACCOUNT = 'http://account.rea.test:8080', SPACIO = 'http://spacio.rea.test:8081', TWIN = 'http://twin.rea.test:8811';
 
-exports.ACCOUNT = ACCOUNT; exports.SPACIO = SPACIO;
+exports.ACCOUNT = ACCOUNT; exports.SPACIO = SPACIO; exports.TWIN = TWIN;
 exports.open = async (options = {}) => {
   const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--host-resolver-rules=MAP *.rea.test 127.0.0.1', '--no-proxy-server'] });
   const context = await browser.newContext({ viewport: { width: 1440, height: 900 }, acceptDownloads: true, ...options });
+  // browsers give this only to https pages, as on the real server
+  await context.addInitScript(() => { if (!crypto.randomUUID) crypto.randomUUID = () => '10000000-1000-4000-8000-100000000000'.replace(/[018]/g, (c) => (+c ^ (crypto.getRandomValues(new Uint8Array(1))[0] & (15 >> (+c / 4)))).toString(16)); });
   const page = await context.newPage();
   page.setDefaultTimeout(30000);
   /** GET with this browser's cookies (Playwright's own requests cannot resolve the .test names). */

@@ -46,9 +46,14 @@ def live_level_buildings(db: Session, project_id: int) -> Dict[str, Dict[str, An
         SpatialStructure.model_id.in_(ms), SpatialStructure.kind.in_(("building", "storey"))).all()
     bname = {(r.model_id, r.global_id): (r.name or "") for r in rows if r.kind == "building"}
     levels: Dict[Tuple[str, int], List[float]] = defaultdict(list)
+    roofs: Dict[Tuple[str, int], List[float]] = defaultdict(list)
     for r in rows:
         if r.kind == "storey" and r.elevation is not None and (r.model_id, r.parent_global_id) in bname:
-            levels[(bname[(r.model_id, r.parent_global_id)], r.model_id)].append(float(r.elevation))
+            roof = re.match(r"\s*(top of )?roof\b", r.name or "", re.IGNORECASE)
+            (roofs if roof else levels)[(bname[(r.model_id, r.parent_global_id)], r.model_id)].append(float(r.elevation))
+    for key, els in roofs.items():      # a roof level on top is no storey (ArchiTwin Concept and Revit write one); lower down it is a floor
+        top = max(levels[key], default=None)
+        levels[key] += [e for e in els if top is None or e < top]
     best: Dict[str, List[float]] = {}
     for (name, _mid), els in levels.items():
         if not name:

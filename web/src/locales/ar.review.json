@@ -1,7 +1,8 @@
 {
   "_meta": {
     "note": "Every Arabic string starts with reviewed=false for native UAE AEC reviewer sign-off before production launch.",
-    "total_strings": 271
+    "total_strings": 296,
+    "new": "\"new\" on a string: the phase in which its English or Arabic was last written; none: before phase 2. List for the reviewer: tools/arabic_review.py."
   },
   "strings": {
     "language.switchToArabic": {
@@ -1358,6 +1359,156 @@
       "en": "Click Render in the viewer bar to capture a presentation-quality still of the current camera view.",
       "ar": "انقر على رندر في شريط العارض لالتقاط صورة تقديمية عالية الجودة لزاوية الكاميرا الحالية.",
       "reviewed": false
+    },
+    "billing.pastDue": {
+      "en": "The last payment for your subscription did not go through. It goes on for now; please update your card.",
+      "ar": "لم تنجح آخر دفعة لاشتراكك. الاشتراك مستمر حاليًا؛ يرجى تحديث بطاقتك.",
+      "reviewed": false,
+      "new": "phase 6"
+    },
+    "billing.pastDueStopped": {
+      "en": "The last payment for your subscription did not go through, so your credits count again. Please update your card.",
+      "ar": "لم تنجح آخر دفعة لاشتراكك، لذلك عادت أرصدتك تُحتسب. يرجى تحديث بطاقتك.",
+      "reviewed": false,
+      "new": "phase 6"
+    },
+    "billing.paused": {
+      "en": "Your subscription is paused, so your credits count.",
+      "ar": "اشتراكك متوقف مؤقتًا، لذلك تُحتسب أرصدتك.",
+      "reviewed": false,
+      "new": "phase 6"
+    },
+    "billing.ending": {
+      "en": "Your subscription is cancelled and ends on {day}. After that your credits count again.",
+      "ar": "تم إلغاء اشتراكك وينتهي في {day}. بعد ذلك تُحتسب أرصدتك من جديد.",
+      "reviewed": false,
+      "new": "phase 6"
+    },
+    "billing.endingSoon": {
+      "en": "Your subscription is cancelled and ends soon. After that your credits count again.",
+      "ar": "تم إلغاء اشتراكك وسينتهي قريبًا. بعد ذلك تُحتسب أرصدتك من جديد.",
+      "reviewed": false,
+      "new": "phase 6"
+    },
+    "billing.ended": {
+      "en": "Your subscription has ended. Your credits count again.",
+      "ar": "انتهى اشتراكك. أرصدتك تُحتسب من جديد.",
+      "reviewed": false,
+      "new": "phase 6"
+    },
+    "billing.updateCard": {
+      "en": "Update your card",
+      "ar": "تحديث بطاقتك",
+      "reviewed": false,
+      "new": "phase 6"
+    },
+    "billing.manage": {
+      "en": "Manage the subscription",
+      "ar": "إدارة الاشتراك",
+      "reviewed": false,
+      "new": "phase 6"
+    },
+    "billing.plans": {
+      "en": "Plans and prices",
+      "ar": "الباقات والأسعار",
+      "reviewed": false,
+      "new": "phase 6"
+    },
+    "ai.desktopOnly": {
+      "en": "AI is available in the desktop version. The web version sends nothing to an AI service.",
+      "ar": "الذكاء الاصطناعي متاح في نسخة سطح المكتب. ولا ترسل نسخة الويب أي شيء إلى خدمة ذكاء اصطناعي.",
+      "reviewed": false,
+      "new": "phase 6"
+    },
+    "server.usedUp": {
+      "en": "Your {n} free credits are used up. Subscribe to keep using ArchiTwin Concept and ArchiTwin Hub.",
+      "ar": "نفد رصيدك المجاني ({n}). اشترك لمواصلة استخدام ArchiTwin Concept وArchiTwin Hub.",
+      "reviewed": false,
+      "new": "phase 7"
+    },
+    "server.usedUpAny": {
+      "en": "Your free credits are used up. Subscribe to keep using ArchiTwin Concept and ArchiTwin Hub.",
+      "ar": "نفد رصيدك المجاني. اشترك لمواصلة استخدام ArchiTwin Concept وArchiTwin Hub.",
+      "reviewed": false,
+      "new": "phase 7"
+    },
+    "server.usedUpShort": {
+      "en": "Your free credits are used up.",
+      "ar": "نفد رصيدك المجاني.",
+      "reviewed": false,
+      "new": "phase 7"
+    },
+    "server.signInAgain": {
+      "en": "Please sign in again.",
+      "ar": "يرجى تسجيل الدخول مرة أخرى.",
+      "reviewed": false,
+      "new": "phase 7"
+    },
+    "server.notSignedIn": {
+      "en": "Authentication required",
+      "ar": "يرجى تسجيل الدخول.",
+      "reviewed": false,
+      "new": "phase 7"
+    },
+    "server.creditsUnknown": {
+      "en": "Credits could not be checked. Try again.",
+      "ar": "تعذر التحقق من الرصيد. حاول مرة أخرى.",
+      "reviewed": false,
+      "new": "phase 7"
+    },
+    "server.tooOld": {
+      "en": "Invalid or missing CSRF token",
+      "ar": "هذه الصفحة قديمة. أعد تحميلها وحاول مرة أخرى.",
+      "reviewed": false,
+      "new": "phase 7"
+    },
+    "server.viewOnly": {
+      "en": "This is a view-only link",
+      "ar": "هذا الرابط للمشاهدة فقط.",
+      "reviewed": false,
+      "new": "phase 7"
+    },
+    "server.notAllowed": {
+      "en": "Forbidden: role '{n})",
+      "ar": "لا تملك صلاحية تنفيذ هذا الإجراء.",
+      "reviewed": false,
+      "new": "phase 7"
+    },
+    "server.noProject": {
+      "en": "Project not found",
+      "ar": "لم يُعثر على المشروع.",
+      "reviewed": false,
+      "new": "phase 7"
+    },
+    "server.noModel": {
+      "en": "Model not found",
+      "ar": "لم يُعثر على النموذج.",
+      "reviewed": false,
+      "new": "phase 7"
+    },
+    "server.confidential": {
+      "en": "This design is from a confidential project. Choose a project that was made as confidential.",
+      "ar": "هذا التصميم من مشروع سري. اختر مشروعاً أُنشئ على أنه سري.",
+      "reviewed": false,
+      "new": "phase 7"
+    },
+    "server.already": {
+      "en": "This package is already in the project",
+      "ar": "هذا التصميم موجود بالفعل في المشروع.",
+      "reviewed": false,
+      "new": "phase 7"
+    },
+    "server.noPrices": {
+      "en": "Your role cannot see sales values",
+      "ar": "لا يسمح دورك برؤية قيم البيع.",
+      "reviewed": false,
+      "new": "phase 7"
+    },
+    "server.seePlans": {
+      "en": "One monthly subscription covers ArchiTwin Concept and ArchiTwin Hub. See the plans and prices?",
+      "ar": "اشتراك واحد يشمل ArchiTwin Concept وArchiTwin Hub. هل تريد رؤية الباقات والأسعار؟",
+      "reviewed": false,
+      "new": "phase 7"
     }
   }
 }

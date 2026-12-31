@@ -66,7 +66,9 @@ def test_webhook_signature_and_duplicates(client, fake):
     raw, h = signed(e)
     assert client.post("/webhooks/paddle", content=raw, headers=h).json()["result"] == "unmatched"
     raw, h = signed(e)
-    assert client.post("/webhooks/paddle", content=raw, headers=h).json()["result"] == "duplicate"
+    assert client.post("/webhooks/paddle", content=raw, headers=h).json()["result"] == "unmatched", "not noted as done: it can be sent again when the account is known"
+    e["data"]["custom_data"] = {"user_id": client.get("/api/me").json()["user"]["id"]}
+    assert [client.post("/webhooks/paddle", content=r, headers=k).json()["result"] for r, k in (signed(e), signed(e))] == ["subscription active", "duplicate"]
 
 
 def test_usage_input_checked(client, fake):

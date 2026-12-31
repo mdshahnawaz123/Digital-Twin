@@ -76,6 +76,9 @@ def _ingest_concept_bytes(db: Session, project: Project, data: bytes, user, show
         pkg = parse_package(data)
     except PackageError as e:
         raise HTTPException(status_code=413 if "20 MB" in str(e) else 400, detail=str(e))
+    # ArchiTwin Concept marks the package of a confidential project; it stays where people and AI are kept out the same way
+    if (pkg["project"] if isinstance(pkg["project"], dict) else {}).get("confidential") is True and not project.is_confidential:
+        raise HTTPException(status_code=409, detail="This design is from a confidential project. Choose a project that was made as confidential.")
     pid = str(pkg["package_id"])
     if db.query(ConceptVersion).filter(ConceptVersion.project_id == project_id, ConceptVersion.package_id == pid).first():
         raise HTTPException(status_code=409, detail="This package is already in the project")

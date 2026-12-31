@@ -138,7 +138,7 @@ def test_delete_account_and_tell_the_apps(make_client, fake):
         _, tok = sign_in(client, fake)
         uid = internal(client, "/internal/session", {"token": tok}).json()["user"]["id"]
         csrf = re.search(r'name="csrf" value="([0-9a-f]+)"', client.get("/").text).group(1)
-        assert client.post("/account/delete", data={"csrf": csrf}).status_code == 200
+        assert client.post("/account/delete", data={"csrf": csrf, "confirm": "delete "}).status_code == 200
         assert internal(client, "/internal/session", {"token": tok}).status_code == 401
         calls = [c for c in fake.paddle_calls if c[0] == "DELETE-USER"]
         assert [c[1] for c in calls] == ["http://spacio:8080/internal/delete-user", "http://twin:8000/internal/delete-user"]

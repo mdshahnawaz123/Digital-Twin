@@ -4,18 +4,21 @@ from __future__ import annotations
 import json
 from datetime import datetime, timedelta
 from typing import Optional
+from urllib.parse import urlsplit
 
 from sqlalchemy import func, select, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session as DB
 
 from .config import Settings
-from .db import Audit, FreeGrant, Identity, Ledger, User, WebSession, aware, now
+from .db import Audit, ClosedAccount, FreeGrant, Identity, Ledger, PastGrant, User, WebSession, aware, now
+from .plans import credits_for
 from .providers import Profile
-from .security import random_token, sha256_hex
+from .security import keyed_hash, random_token, sha256_hex
 
 ACTIVE = ("active", "trialing")
 GRACE = ("past_due", "canceled", "paused")
+LIVE = (*ACTIVE, "past_due", "paused")       # Paddle can still charge, or start to charge again
 
 
 def audit(db: DB, action: str, user_id: Optional[str] = None, ip: Optional[str] = None, **detail) -> None:
@@ -59,6 +62,9 @@ def grant_free(db: DB, s: Settings, user: User, device_id: str) -> int:
     if used >= s.max_free_per_device:
         audit(db, "free_grant_refused", user.id, reason="device limit")
         return 0
+    if had_free_before(db, s, user):
+        audit(db, "free_grant_refused", user.id, reason="earlier account")
+        return 0
     try:
         with db.begin_nested():
             db.add(FreeGrant(user_id=user.id, device_id=device_id))
@@ -72,10 +78,55 @@ def grant_free(db: DB, s: Settings, user: User, device_id: str) -> int:
     return s.free_credits
 
 
+def _grant_marks(db: DB, s: Settings, user: User) -> list[str]:
+    return [keyed_hash(s.service_key, f"free:{i.provider}:{i.subject}") for i in db.scalars(select(Identity).where(Identity.user_id == user.id))]
+
+
+def had_free_before(db: DB, s: Settings, user: User) -> bool:
+    """One of this person's sign-ins already had free credits with an account that was deleted since."""
+    marks = _grant_marks(db, s, user)
+    return bool(marks) and db.scalar(select(PastGrant.hash).where(PastGrant.hash.in_(marks))) is not None
+
+
+def erase_account(db: DB, s: Settings, user: User) -> None:
+    """Everything the account service holds about a person goes. What stays is said on the privacy page: a keyed hash of each sign-in
+    that had free credits, the account number with the numbers at Paddle, and the number of the browser without the account."""
+    uid = user.id
+    if user.free_granted or had_free_before(db, s, user):
+        for mark in _grant_marks(db, s, user):
+            if db.get(PastGrant, mark) is None:
+                db.add(PastGrant(hash=mark))
+    db.merge(ClosedAccount(user_id=uid, paddle_customer_id=user.paddle_customer_id, sub_id=user.sub_id, closed_at=now()))
+    for grant in db.scalars(select(FreeGrant).where(FreeGrant.user_id == uid)):
+        grant.user_id = "gone" + random_token(18)[:28]
+    for table in (Identity, WebSession, Ledger, Audit):
+        db.query(table).filter(table.user_id == uid).delete()
+    if user.email:         # notes of an admin's own actions on other accounts
+        for row in db.scalars(select(Audit).where(Audit.detail.contains(user.email))):
+            row.detail = row.detail.replace(user.email, "deleted account")
+    db.flush()
+    db.delete(user)
+    db.flush()
+
+
+def host_header(s: Settings, internal: str) -> dict:
+    """The Host header of the app at this internal address (http://spacio:8080 -> spacio.example.com).
+    ArchiTwin Concept answers only to its public name, so without it the deletion of cloud projects is refused."""
+    name = (urlsplit(internal).hostname or "").split(".")[0]
+    return next(({"Host": urlsplit(o).netloc} for o in s.app_origins if (urlsplit(o).hostname or "").split(".")[0] == name), {})
+
+
+def subscription_state(u: User) -> str:
+    """none | active | ending (cancelled, runs until ends_at) | past_due (a payment failed) | paused | ended"""
+    if u.sub_status in ACTIVE:
+        return "ending" if u.sub_cancel_at else "active"
+    return {"past_due": "past_due", "paused": "paused", "canceled": "ended"}.get(u.sub_status, "none")
+
+
 def subscription_active(u: User, at: Optional[datetime] = None) -> bool:
     at = at or now()
-    if u.sub_status in ACTIVE:
-        return True
+    if u.sub_status in ACTIVE:       # a day of patience when Paddle's word about the end is late
+        return u.sub_cancel_at is None or aware(u.sub_cancel_at) + timedelta(days=1) > at
     end = aware(u.sub_period_end)
     return u.sub_status in GRACE and end is not None and end > at
 
@@ -86,28 +137,79 @@ def status(u: User, s: Settings) -> dict:
         "user": {"id": u.id, "email": u.email, "name": u.name},
         "credits": u.credits,
         "free_credits": s.free_credits,
-        "subscription": {"active": sub, "status": u.sub_status, "period_end": aware(u.sub_period_end).isoformat() if u.sub_period_end else None},
+        "subscription": {"active": sub, "status": u.sub_status, "period_end": aware(u.sub_period_end).isoformat() if u.sub_period_end else None,
+                         "state": subscription_state(u), "live": u.sub_status in LIVE, "ends_at": aware(u.sub_cancel_at).isoformat() if u.sub_cancel_at else None},
         "plan": "subscription" if sub else ("credits" if u.credits > 0 else "none"),
         "can_run": sub or u.credits > 0,
         "admin": bool(u.email and u.email in s.admin_emails),
     }
 
 
-def use_credit(db: DB, user: User, app: str, action: str, request_id: str) -> dict:
-    """One heavy action. Subscribers: free (recorded with delta 0). Otherwise one credit, atomically.
-    The same request_id is never charged twice (retries after a network error)."""
+def _undone_id(request_id: str) -> str:
+    return "undo-" + sha256_hex(request_id)[:48]
+
+
+def _settled(db: DB, user: User, app: str, action: str, request_id: str) -> Optional[dict]:
+    """The answer to a request id that was seen before, or None for a new one."""
     prior = db.scalar(select(Ledger).where(Ledger.user_id == user.id, Ledger.request_id == request_id))
-    if prior:
-        return {"allowed": True, "charged": prior.delta != 0, "credits": user.credits, "repeat": True}
-    if subscription_active(user):
-        db.add(Ledger(user_id=user.id, delta=0, balance_after=user.credits, reason="subscription_use", app=app, action=action, request_id=request_id))
-        return {"allowed": True, "charged": False, "credits": user.credits}
-    res = db.execute(update(User).where(User.id == user.id, User.credits > 0).values(credits=User.credits - 1))
-    if res.rowcount != 1:
-        return {"allowed": False, "charged": False, "credits": 0, "reason": "no_credits"}
+    if not prior:
+        return None
+    if prior.reason == "void" or db.scalar(select(Ledger.id).where(Ledger.user_id == user.id, Ledger.request_id == _undone_id(request_id))):
+        return {"allowed": False, "charged": False, "credits": user.credits, "reason": "cancelled"}
+    if (prior.app, prior.action) != (app, action):
+        return {"allowed": False, "charged": False, "credits": user.credits, "reason": "other_action"}
+    return {"allowed": True, "charged": prior.delta != 0, "credits": user.credits, "repeat": True}
+
+
+def use_credit(db: DB, user: User, app: str, action: str, request_id: str) -> dict:
+    """One heavy action. Subscribers: free (recorded with delta 0). Otherwise its price from plans.py, atomically.
+    The same request_id is never charged twice (retries after a network error, or two at the same moment)."""
+    seen = _settled(db, user, app, action, request_id)
+    if seen:
+        return seen
+    price = credits_for(app, action)
+    try:
+        with db.begin_nested():
+            free = subscription_active(user) or price <= 0
+            if not free:
+                res = db.execute(update(User).where(User.id == user.id, User.credits >= price).values(credits=User.credits - price))
+                if res.rowcount != 1:
+                    db.refresh(user)
+                    return {"allowed": False, "charged": False, "credits": user.credits, "needed": price, "reason": "no_credits"}
+                db.refresh(user)
+            db.add(Ledger(user_id=user.id, delta=0 if free else -price, balance_after=user.credits, reason="subscription_use" if free else "action",
+                          app=app, action=action, request_id=request_id))
+            db.flush()
+    except IntegrityError:           # the same request arrived twice at the same moment: the other one counts
+        db.refresh(user)
+        return _settled(db, user, app, action, request_id) or {"allowed": False, "charged": False, "credits": user.credits, "reason": "busy"}
+    return {"allowed": True, "charged": not free, "credits": user.credits}
+
+
+def undo_credit(db: DB, user: User, request_id: str, note: str = "") -> dict:
+    """The work of this request failed: its credits come back, once. A request that has not arrived yet is
+    marked, so that it is not charged when it does arrive later."""
+    prior = db.scalar(select(Ledger).where(Ledger.user_id == user.id, Ledger.request_id == request_id))
+    back = 0
+    try:
+        with db.begin_nested():
+            if prior is None:
+                db.add(Ledger(user_id=user.id, delta=0, balance_after=user.credits, reason="void", request_id=request_id, note=note[:300]))
+            elif prior.reason in ("action", "subscription_use"):
+                back = max(0, -prior.delta)
+                db.add(Ledger(user_id=user.id, delta=back, balance_after=user.credits + back, reason="refund", app=prior.app, action=prior.action,
+                              request_id=_undone_id(request_id), note=note[:300]))
+            db.flush()
+            if back:
+                db.execute(update(User).where(User.id == user.id).values(credits=User.credits + back))
+    except IntegrityError:           # given back already, or the charge arrived at this very moment
+        db.refresh(user)
+        again = db.scalar(select(Ledger).where(Ledger.user_id == user.id, Ledger.request_id == request_id))
+        if prior is None and again is not None and again.reason != "void":
+            return undo_credit(db, user, request_id, note)
+        return {"refunded": 0, "credits": user.credits, "repeat": True}
     db.refresh(user)
-    db.add(Ledger(user_id=user.id, delta=-1, balance_after=user.credits, reason="action", app=app, action=action, request_id=request_id))
-    return {"allowed": True, "charged": True, "credits": user.credits}
+    return {"refunded": back, "credits": user.credits}
 
 
 def admin_adjust(db: DB, user: User, delta: int, note: str, by: str) -> int:

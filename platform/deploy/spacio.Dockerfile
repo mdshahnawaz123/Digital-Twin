@@ -8,7 +8,7 @@ RUN npx --yes esbuild@0.25.0 web/js/*.js web/js/sim/*.js --minify --outdir=web_m
 
 FROM python:3.12-slim
 WORKDIR /srv
-COPY server.py teamwork.py ai_adapters.py expo_bridge.py ./
+COPY server.py teamwork.py traces.py ai_adapters.py expo_bridge.py ./
 COPY --from=web_minify /build/web ./web
 RUN useradd --system --uid 10001 spacio && mkdir -p /data && chown -R spacio /srv /data
 USER spacio

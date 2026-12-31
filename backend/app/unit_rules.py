@@ -63,6 +63,7 @@ FIELDS_NEEDED = {
     "Siteform_Balcony.UnitId",
     "Siteform_Balcony.Area",
     "Other.Category",
+    "REA_Parking.Level",
 }
 
 
@@ -147,8 +148,16 @@ class Room:
                 self.area_source = "property"
                 break
         is_circ = self.name.lower() in ("core", "corridor") or self.type.lower() in ("core", "corridor")
-        self.is_area = text("Other.Category").strip().lower() == "areas" or is_circ  # Revit Area or Spacio circulation, not a sellable room
+        is_bay = bool(text("REA_Parking.Level"))
+        # Revit Area, circulation or a parking bay of ArchiTwin Concept: not a sellable room
+        self.is_area = text("Other.Category").strip().lower() == "areas" or is_circ or is_bay
         self.is_balcony = bool(re.search(mapping["balcony_name_pattern"], self.name, re.IGNORECASE))
+
+
+def parking_bays(db: Session, model_ids: Iterable[int]) -> set:
+    """(model id, GlobalId) of the parking bays in IFC files of ArchiTwin Concept. They are IfcSpace too, but never a room or a home."""
+    return set(db.query(PropertyRecord.model_id, PropertyRecord.global_id).filter(
+        PropertyRecord.model_id.in_(list(model_ids)), PropertyRecord.pset == "REA_Parking", PropertyRecord.name == "Level").tuples().all())
 
 
 def load_rooms(db: Session, project_id: int, mapping: Dict[str, Any]) -> Tuple[List[Room], Dict[int, ModelFile]]:

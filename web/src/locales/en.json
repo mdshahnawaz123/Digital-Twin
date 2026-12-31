@@ -250,6 +250,37 @@
     "delete": "Delete",
     "noDocuments": "No handover documents uploaded yet."
   },
+  "ai": {
+    "desktopOnly": "AI is available in the desktop version. The web version sends nothing to an AI service."
+  },
+  "server": {
+    "usedUp": "Your {n} free credits are used up. Subscribe to keep using ArchiTwin Concept and ArchiTwin Hub.",
+    "usedUpAny": "Your free credits are used up. Subscribe to keep using ArchiTwin Concept and ArchiTwin Hub.",
+    "usedUpShort": "Your free credits are used up.",
+    "signInAgain": "Please sign in again.",
+    "notSignedIn": "Authentication required",
+    "creditsUnknown": "Credits could not be checked. Try again.",
+    "tooOld": "Invalid or missing CSRF token",
+    "viewOnly": "This is a view-only link",
+    "notAllowed": "Forbidden: role '{n})",
+    "noProject": "Project not found",
+    "noModel": "Model not found",
+    "confidential": "This design is from a confidential project. Choose a project that was made as confidential.",
+    "already": "This package is already in the project",
+    "noPrices": "Your role cannot see sales values",
+    "seePlans": "One monthly subscription covers ArchiTwin Concept and ArchiTwin Hub. See the plans and prices?"
+  },
+  "billing": {
+    "pastDue": "The last payment for your subscription did not go through. It goes on for now; please update your card.",
+    "pastDueStopped": "The last payment for your subscription did not go through, so your credits count again. Please update your card.",
+    "paused": "Your subscription is paused, so your credits count.",
+    "ending": "Your subscription is cancelled and ends on {day}. After that your credits count again.",
+    "endingSoon": "Your subscription is cancelled and ends soon. After that your credits count again.",
+    "ended": "Your subscription has ended. Your credits count again.",
+    "updateCard": "Update your card",
+    "manage": "Manage the subscription",
+    "plans": "Plans and prices"
+  },
   "auth": {
     "modalTitle": "Sign In to ArchiTwin Hub",
     "username": "Username:",
