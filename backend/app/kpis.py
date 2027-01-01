@@ -125,7 +125,7 @@ def calculate_project_kpis(
 
     prop_map: Dict[str, Dict[str, Any]] = defaultdict(dict)
     for p in props:
-        key = f"{p.pset}.{p.name}"
+        key = f"{'Dimensions' if p.pset == 'PSet_Revit_Dimensions' else p.pset}.{p.name}"      # older Revit exports
         prop_map[p.global_id][key] = (p.value_text, p.value_num)
 
     rooms_count = 0

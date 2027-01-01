@@ -19,6 +19,7 @@ from sqlalchemy.exc import OperationalError
 from sqlalchemy.orm import Session
 
 from app import acc
+from app.account_link import hosted
 from app.auth import get_current_user, get_effective_role, require_admin, require_authenticated, require_editor_or_admin
 from app.config import settings
 from app.database import get_db, get_session_factory
@@ -27,7 +28,17 @@ from app.models import Element, Job, LiveValue, ModelCheckResult, ModelFile, Pro
 from app.schedules import visible_field
 
 log = logging.getLogger("masterplan.acc")
-router = APIRouter(tags=["acc"])
+DESKTOP_ONLY = "Autodesk Construction Cloud works in the desktop version. The web version cannot keep an Autodesk key for each firm yet."
+
+
+def _desktop_only(request: Request) -> None:
+    """The Autodesk app key is one setting for the whole installation, so on the shared web version nobody may save or use one:
+    it would open one firm's Autodesk projects to all others. What was imported into a project can still be read."""
+    if hosted() and request.url.path != "/api/acc/status" and not (request.method == "GET" and request.url.path.startswith("/api/projects/")):
+        raise HTTPException(status_code=403, detail=DESKTOP_ONLY)
+
+
+router = APIRouter(dependencies=[Depends(_desktop_only)], tags=["acc"])
 _running: Dict[str, threading.Thread] = {}
 _run_lock = threading.Lock()
 
@@ -57,6 +68,8 @@ class AppSettings(BaseModel):
 
 @router.get("/api/acc/status")
 def acc_status(user=Depends(get_current_user), _u=Depends(require_authenticated)):
+    if hosted():
+        return {"configured": False, "connected": False, "hosted": True, "message": DESKTOP_ONLY}
     return {"configured": acc.is_configured(), "connected": acc.is_connected(_ukey(user)), "access": acc.app_settings()["access"],
             "app": acc.public_app_settings()}
 

@@ -15,6 +15,7 @@ from fastapi import APIRouter, Depends, HTTPException, Request, status
 from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 
+from app.account_link import account_id_for_username
 from app.auth import hash_password, require_admin, require_authenticated, verify_csrf
 from app.database import get_db
 from app.models import Invitation, Membership, Organisation, Project, ProjectGuest, User, UserSession
@@ -82,6 +83,26 @@ def switch_firm(req: SwitchFirm, request: Request, db: Session = Depends(get_db)
     sess.active_org_id = None if req.org_id == user_firm_id(db, user) else req.org_id
     db.commit()
     return {"active_firm_id": req.org_id, "role": role}
+
+
+@router.get("/api/people")
+def people(request: Request, db: Session = Depends(get_db), _u=Depends(require_authenticated)):
+    """{sign-in name: the person's name} for the people of my active firm and the guests of its projects. On the web version the
+    sign-in name is an account number, which says nothing on an issue or in a list."""
+    firm = caller_firm_id(request, db)
+    if firm is None:
+        return {}
+    guests = db.query(ProjectGuest.user_id).join(Project, Project.id == ProjectGuest.project_id).filter(Project.org_id == firm)
+    members = db.query(Membership.user_id).filter(Membership.org_id == firm)
+    users = db.query(User).filter((User.org_id == firm) | User.id.in_(members) | User.id.in_(guests)).all()
+    out = {}
+    for u in users:
+        account = account_id_for_username(u.username)
+        home = db.get(Organisation, u.org_id) if account and u.org_id else None
+        tail = f" ({account[:8]})" if account else ""
+        if home and home.name.endswith(tail):      # a new account's own firm carries the person's name
+            out[u.username] = home.name[: -len(tail)]
+    return out
 
 
 # ---------------------------------------------------------------- members of my firm (from other firms)

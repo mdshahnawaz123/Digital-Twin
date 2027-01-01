@@ -25,6 +25,7 @@ from datetime import datetime
 from typing import Any, Dict, List, Optional, Tuple, Union
 
 import openpyxl
+from fastapi import HTTPException
 from openpyxl.styles import Font, PatternFill, Alignment, Border, Side
 from sqlalchemy import func
 from sqlalchemy.orm import Session
@@ -135,6 +136,14 @@ def _norm_header(h: str) -> str:
     return re.sub(r"\s+", "_", h)
 
 
+def open_workbook(data: bytes):
+    """An Excel workbook, or a plain message when the file is something else (answered with 400, not as a server error)."""
+    try:
+        return openpyxl.load_workbook(io.BytesIO(data), data_only=True)
+    except Exception as e:
+        raise HTTPException(status_code=400, detail="This is not a readable Excel file (.xlsx). Save it again from Excel, or as CSV.") from e
+
+
 def parse_tabular_file(file_bytes: bytes, filename: str) -> List[Dict[str, Any]]:
     """Parses CSV or Excel file bytes into a list of row dicts with normalized keys."""
     fname_lower = filename.lower()
@@ -153,7 +162,7 @@ def parse_tabular_file(file_bytes: bytes, filename: str) -> List[Dict[str, Any]]
                 if any(row_dict.values()):
                     rows.append(row_dict)
     else:
-        wb = openpyxl.load_workbook(io.BytesIO(file_bytes), data_only=True)
+        wb = open_workbook(file_bytes)
         # Select Units or Commercial or first sheet
         ws = None
         for sname in ["Units", "Commercial", "Availability"]:

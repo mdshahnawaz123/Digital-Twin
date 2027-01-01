@@ -310,7 +310,7 @@ def import_rates(db: Session, project_id: int, file_bytes: bytes, filename: str,
     try:
         rows = parse_tabular_file(file_bytes, filename)
     except Exception as e:  # noqa: BLE001
-        raise CostError(f"Could not read {filename}: {e}")
+        raise CostError(f"Could not read {filename}: {getattr(e, 'detail', e)}")
     if not rows:
         raise CostError("The file has no rows")
     rates, errors = parse_rates(rows)

@@ -201,6 +201,17 @@ def account_status(token: Optional[str]) -> Optional[dict]:
     return st if ok else None
 
 
+def sign_out_account(token: Optional[str]) -> bool:
+    """End the account session behind this browser for both apps. False when the account service did not answer."""
+    if not token or len(token) > 200:
+        return True
+    if _post("/internal/sign-out", {"token": token})[0] != 200:
+        return False
+    with _lock:
+        _cache.pop(hashlib.sha256(token.encode()).hexdigest(), None)
+    return True
+
+
 def forget_account(account_id: str) -> None:
     """A deleted account: the answer that is remembered for half a minute counts no more."""
     with _lock:
@@ -536,12 +547,31 @@ def retry_pending_charges(db=None, now_dt: Optional[datetime] = None) -> int:
             db.close()
 
 
+def _enough_for_queue(st: dict, username: str) -> None:
+    """Uploads are paid when they are ready: the ones already waiting count, so a person cannot queue more than the credits cover."""
+    left = st.get("credits") if isinstance(st, dict) else None
+    if (st.get("subscription") or {}).get("active") or not isinstance(left, (int, float)) or not username:
+        return
+    from app.database import get_session_factory
+    from app.models import PendingCreditCharge as P
+
+    db = get_session_factory()()
+    try:
+        waiting = db.query(P).filter(P.username == username, P.status.in_(("deferred", "pending"))).count()
+    finally:
+        db.close()
+    if waiting >= left > 0:
+        raise HTTPException(status_code=402, detail={
+            "message": f"{waiting} uploads are still being prepared and will use your last credits. Wait for them, or subscribe to upload more.",
+            "subscribe_url": f"{account_url()}/pricing" if account_url() else None, "credits": left})
+
+
 def charged(action: str, *, defer_charge: bool = False):
     """FastAPI dependency: Depends(charged('export boq')).
 
     In hosted mode (MT_HOSTED=1):
     1. Verifies the account can run (active subscription or credits > 0) without spending a credit.
-    2. Acquires the process-wide single heavy-job slot (503 + Retry-After: 30 if busy, no credit charged).
+    2. Acquires the process-wide single heavy-job slot, except for uploads, which wait in the job queue (503 + Retry-After: 30 if busy, no credit charged).
     3. Runs the route while tracking peak RSS.
     4. If defer_charge is False and the route succeeded, charges 1 credit (or queues a retry in
        pending_credit_charges if the account service is temporarily unavailable so the user keeps their 200 result).
@@ -554,6 +584,12 @@ def charged(action: str, *, defer_charge: bool = False):
             return
         st = check_can_afford(request)
         acct_user = username_for(st["user"]["id"]) if isinstance(st, dict) and (st.get("user") or {}).get("id") else ""
+        if defer_charge:
+            # An upload only writes the file to the disk. The heavy part runs later in the worker, one job at a time and with the
+            # same slot, so several files (or several people) wait in the queue instead of being turned away.
+            _enough_for_queue(st, acct_user)
+            yield
+            return
         if not _heavy_slot.acquire(blocking=False):
             raise HTTPException(
                 status_code=503,

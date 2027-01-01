@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import { sunPosition, sunTimes, sunDirection } from "./sun";
+import { sunPosition, sunTimes, sunDirection, clockOffsetHours } from "./sun";
 import { MasterplanViewer } from "./viewer";
 import { ProjectLocation } from "./api";
 
@@ -370,7 +370,7 @@ export async function sunHoursForUnit(
 
   const pad = (n: number) => String(n).padStart(2, "0");
   const toDubaiTimeStr = (d: Date) => {
-    const h = (d.getUTCHours() + 4) % 24;
+    const h = (d.getUTCHours() + clockOffsetHours(loc.lat, loc.lon) + 24) % 24;
     const m = d.getUTCMinutes();
     return `${pad(h)}:${pad(m)}`;
   };

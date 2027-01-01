@@ -159,6 +159,7 @@ def get_spaces_dashboard_data(
     relevant_psets = [
         "Qto_SpaceBaseQuantities",
         "Dimensions",
+        "PSet_Revit_Dimensions",     # older Revit exports
         "Pset_SpaceCommon",
         "Identity Data",
         "Other",
@@ -188,6 +189,8 @@ def get_spaces_dashboard_data(
             key = (m_id, gid)
             if key not in prop_dict:
                 prop_dict[key] = {}
+            if pset == "PSet_Revit_Dimensions":
+                pset = "Dimensions"
             prop_dict[key][f"{pset}.{pname}"] = (vnum, vtext, u)
 
     # 3. Process each space: determine whether it is Room or Area, resolve properties and area

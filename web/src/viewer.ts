@@ -632,6 +632,20 @@ export class MasterplanViewer {
     }
   }
 
+  /** Takes one model off the screen (an older version, or a deleted model). */
+  public async disposeModel(id: number): Promise<void> {
+    const info = this.loadedModels.get(id);
+    if (!info) return;
+    try { await this.clearSelection(); } catch (_) {}
+    this.removeModelPlaceholder(id);
+    if (info.model?.object) this.world.scene.three.remove(info.model.object);
+    try { await (this.fragments.core as any).disposeModel(String(id)); } catch (_) {}
+    this.loadedModels.delete(id);
+    this.modelTrees.delete(id);
+    delete this.loadTimings[id];
+    try { await (this.fragments.core as any).update(true); } catch (_) {}
+  }
+
   /**
    * Disposes all loaded models, placeholders, and selections when switching projects.
    */

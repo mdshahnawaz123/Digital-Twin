@@ -220,3 +220,13 @@ export function sunDirection(
 
   return new THREE.Vector3(x, y, z).normalize();
 }
+
+/** Clock offset from UTC at a place, in whole hours: UTC+4 in the UAE, else from the longitude (no summer time). */
+export function clockOffsetHours(lat: number, lon: number): number {
+  return lat > 22 && lat < 27 && lon > 51 && lon < 57 ? 4 : Math.round(lon / 15);
+}
+
+export function clockLabel(lat: number, lon: number): string {
+  const h = clockOffsetHours(lat, lon);
+  return h === 4 ? "Dubai UTC+4" : `local, UTC${h < 0 ? "\u2212" : "+"}${Math.abs(h)}`;
+}

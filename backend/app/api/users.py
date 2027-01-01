@@ -83,7 +83,11 @@ def create_user(
     db: Session = Depends(get_db),
     admin: Optional[User] = Depends(require_admin),
 ):
-    """Creates a new user account (admin only)."""
+    """Creates a new user account (admin only). Not on the web version: people sign in there with their own account, by invitation."""
+    from app.account_link import hosted
+
+    if hosted():
+        raise HTTPException(status_code=403, detail="On the web version, invite people by email in Firm: they sign in with their own account.")
     username = req.username.strip()
     if not username:
         raise HTTPException(status_code=400, detail="Username cannot be empty")

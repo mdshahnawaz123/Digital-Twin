@@ -3,6 +3,9 @@ import { MasterplanViewer } from "./viewer";
 import {
   getProjects,
   createProject,
+  renameProject,
+  deleteProject,
+  deleteModel,
   getModels,
   getModelTree,
   getModelSpaces,
@@ -92,6 +95,7 @@ import { setupOnboarding, type OnboardingController } from "./onboarding";
 import { ReviewMarkupController } from "./markup_mode";
 import { isValidMarkupDocument } from "./markup_model";
 import { openSheetMarkupModal } from "./sheet_markup";
+import { loadPeople, personName } from "./people";
 import { accountLink, showBilling } from "./billing_note";
 import type { Billing } from "./api";
 import { getLang, initI18n, setArabicIndicDigits, setLang, t } from "./i18n";
@@ -417,6 +421,8 @@ async function init() {
   setupMenus();
   setupProjectMenuGroups();
   setupDesignOptions();
+  setupProjectTools();
+  setupPhonePanels();
   setupHelp();
   setupLoadProgressControls();
   const searchUi = setupSearch({
@@ -801,6 +807,9 @@ async function init() {
       const isConf = window.confirm("Is this project confidential? (Confidential projects disable all external AI features to protect private BIM data)");
       try {
         const proj = await createProject(name.trim(), undefined, isConf);
+        const here = new URL(window.location.href);      // a link to another project must not win over the new one
+        here.searchParams.delete("project");
+        window.history.replaceState(null, "", here);
         await loadProjects(proj.id);
       } catch (err: any) {
         alert("Failed to create project: " + err.message);
@@ -1042,6 +1051,9 @@ async function checkAuth(): Promise<boolean> {
     currentUserRole = auth.role || null;
     currentUsername = auth.username || null;
     onAuthChecked(auth);
+    document.body.classList.toggle("hosted-web", isHostedWeb);
+    showProjectTools();
+    if (isHostedWeb && auth.authenticated) void loadPeople();
 
     const anonLabel = document.getElementById("user-anon-label");
     if (anonLabel) anonLabel.style.display = auth.auth_enabled && auth.authenticated ? "none" : "inline";
@@ -1062,10 +1074,10 @@ async function checkAuth(): Promise<boolean> {
         userRoleBadge.style.display = "inline-block";
       }
       if (usersAdminBtn) {
-        usersAdminBtn.style.display = auth.role === "admin" ? "inline-block" : "none";
+        usersAdminBtn.style.display = auth.role === "admin" && !auth.hosted ? "inline-block" : "none";
       }
       if (systemAdminBtn) {
-        systemAdminBtn.style.display = auth.role === "admin" ? "inline-block" : "none";
+        systemAdminBtn.style.display = auth.role === "admin" && !auth.hosted ? "inline-block" : "none";
       }
       if (loginHeaderBtn) loginHeaderBtn.style.display = "none";
       if (logoutHeaderBtn) logoutHeaderBtn.style.display = "inline-block";
@@ -1140,7 +1152,12 @@ function setupAuthHandlers() {
   });
 
   logoutHeaderBtn?.addEventListener("click", async () => {
-    await logoutUser();
+    try {
+      await logoutUser();
+    } catch (err: any) {
+      showStatusPill(err.message, 6000);
+      return;
+    }
     // web version: the REA account page signs out of both apps (else the account would sign straight back in)
     if (reaAccountUrl) { window.location.href = accountLink(reaAccountUrl); return; }
     await checkAuth();
@@ -1390,9 +1407,14 @@ async function loadProjects(preferredId?: number) {
 
     const urlParams = new URLSearchParams(window.location.search);
     const urlProjectId = urlParams.get("project") ? Number(urlParams.get("project")) : null;
+    const last = lastProjectId();
     const targetId = urlProjectId && projects.some((p) => p.id === urlProjectId)
       ? urlProjectId
-      : (preferredId || projects[0].id);
+      : preferredId && projects.some((p) => p.id === preferredId)
+        ? preferredId
+        : last && projects.some((p) => p.id === last)
+          ? last
+          : projects[0].id;
     projectSelect.value = String(targetId);
     await selectProject(targetId);
     onboardingController?.onProjectChanged();
@@ -1412,6 +1434,8 @@ async function selectProject(projectId: number) {
     activePollingModelIds.clear();
   }
   currentProjectId = projectId;
+  shownOldVersions.clear();
+  rememberProject(projectId);
   const proj = currentProjects.find((p) => p.id === projectId);
   isCurrentProjectConfidential = !!proj?.is_confidential;
   if (isCurrentProjectConfidential) {
@@ -1756,6 +1780,7 @@ async function executeFilterQuery() {
       val = Number(rawVal);
     }
 
+    if (rawVal === "") continue;      // a condition without a value is not finished: it filters nothing
     conditions.push({ pset, name, op, value: val });
   }
 
@@ -2257,8 +2282,13 @@ async function refreshModels() {
   try {
     do {
       refreshQueued = false;
-      const models = await getModels(currentProjectId);
+      const allVersions = await getModels(currentProjectId);
+      const models = onlyCurrentVersions(allVersions);
       currentModels = models;
+      allModelVersions = allVersions;
+      for (const id of Array.from(viewer.loadedModels.keys())) {
+        if (!models.some((m) => m.id === id)) await viewer.disposeModel(id);
+      }
       if (modelCountBadge) modelCountBadge.textContent = String(models.length);
 
       renderModelsList(models);
@@ -2615,6 +2645,29 @@ async function focusSearchResult(item: SearchResultItem): Promise<void> {
 
 /** Models above this count are shown as a compact, collapsed list. */
 const COMPACT_MODEL_LIST_THRESHOLD = 5;
+/** Every version of every model; currentModels holds the ones on screen. */
+let allModelVersions: ModelRecord[] = [];
+const shownOldVersions = new Set<number>();
+
+const familyOf = (m: ModelRecord): number => m.parent_model_id || m.id;
+
+/** One version per model: the newest that is ready. A newer one that is still being prepared, or that failed, is listed beside it. */
+function onlyCurrentVersions(all: ModelRecord[]): ModelRecord[] {
+  const newestReady = new Map<number, number>();
+  for (const m of all) {
+    if (m.status === "ready") newestReady.set(familyOf(m), Math.max(newestReady.get(familyOf(m)) ?? 0, m.version || 1));
+  }
+  return all.filter((m) => shownOldVersions.has(m.id) || (m.version || 1) >= (newestReady.get(familyOf(m)) ?? 0));
+}
+
+const LAST_PROJECT = "mt-last-project";
+function rememberProject(id: number): void {
+  try { localStorage.setItem(LAST_PROJECT, String(id)); } catch { /* private window */ }
+}
+function lastProjectId(): number | null {
+  try { return Number(localStorage.getItem(LAST_PROJECT)) || null; } catch { return null; }
+}
+
 /** Per-model UI state that must survive re-renders (expanded card, hidden model). */
 const modelCardState = new Map<number, { expanded?: boolean; hidden?: boolean }>();
 let lastModelsSignature = "";
@@ -2623,9 +2676,9 @@ function modelsSignature(models: ModelRecord[]): string {
   return (
     models
       .map((m) =>
-        [m.id, m.status, m.georef_source, m.place_x, m.place_y, m.place_z, m.place_rot_deg, m.filename, m.warning_text ?? "", (m as any).error_text ?? ""].join("|"),
+        [m.id, m.status, m.georef_source, m.place_x, m.place_y, m.place_z, m.place_rot_deg, m.filename, m.warning_text ?? "", (m as any).error_text ?? "", m.version, shownOldVersions.has(m.id)].join("|"),
       )
-      .join(";") + `#${currentUserRole}#${currentProjectId}`
+      .join(";") + `#${allModelVersions.length}#${currentUserRole}#${currentProjectId}`
   );
 }
 
@@ -2658,6 +2711,80 @@ function showOnlyModel(modelId: number): void {
   const m = currentModels.find((x) => x.id === modelId);
   showStatusPill(`Showing only ${m?.filename ?? "model " + modelId}`, 2000);
   void viewer?.fitAll();
+}
+
+async function askDeleteModel(m: ModelRecord): Promise<void> {
+  if (!window.confirm(t("projects.deleteModelAsk", { name: m.filename }))) return;
+  try {
+    await deleteModel(m.id);
+    shownOldVersions.delete(m.id);
+    await refreshModels();
+    showStatusPill(t("projects.modelDeleted", { name: m.filename }), 4000);
+  } catch (err: any) {
+    showStatusPill(err.message, 6000);
+  }
+}
+
+/** Project menu: another name, or away for good. Deleting asks for the project's name, as it cannot be undone. */
+function setupProjectTools(): void {
+  const menu = document.getElementById("menu-project-panel");
+  if (!menu || document.getElementById("rename-project-btn")) return;
+  const add = (id: string, key: string, run: () => Promise<void>) => {
+    const b = document.createElement("button");
+    b.id = id;
+    b.type = "button";
+    b.className = "app-btn menu-item";
+    b.setAttribute("role", "menuitem");
+    b.dataset.i18n = key;
+    b.textContent = t(key);
+    b.addEventListener("click", () => void run().catch((err: any) => showStatusPill(err.message, 6000)));
+    menu.appendChild(b);
+  };
+  const current = () => currentProjects.find((p) => p.id === currentProjectId);
+  add("rename-project-btn", "projects.rename", async () => {
+    const p = current();
+    const name = p && window.prompt(t("projects.renameAsk"), p.name)?.trim();
+    if (!p || !name || name === p.name) return;
+    await renameProject(p.id, name);
+    await loadProjects(p.id);
+    showStatusPill(t("projects.renamed", { name }), 3000);
+  });
+  add("delete-project-btn", "projects.delete", async () => {
+    const p = current();
+    if (!p) return;
+    const typed = window.prompt(t("projects.deleteAsk", { name: p.name }));
+    if (typed === null) return;
+    if (typed.trim() !== p.name.trim()) { showStatusPill(t("projects.deleteNameWrong"), 5000); return; }
+    await deleteProject(p.id);
+    await viewer?.disposeAllModels();
+    currentProjectId = null;
+    currentModels = [];
+    await loadProjects();
+    showStatusPill(t("projects.deleted", { name: p.name }), 4000);
+  });
+  showProjectTools();
+}
+
+/** Phone: the model list and the information panel open from the bottom, one at a time. */
+function setupPhonePanels(): void {
+  const all: Array<[string, string]> = [["phone-models-btn", "show-models"], ["phone-info-btn", "show-info"]];
+  for (const [id, cls] of all) {
+    document.getElementById(id)?.addEventListener("click", () => {
+      const open = !document.body.classList.contains(cls);
+      for (const [otherId, otherCls] of all) {
+        const on = open && otherCls === cls;
+        document.body.classList.toggle(otherCls, on);
+        document.getElementById(otherId)?.setAttribute("aria-expanded", String(on));
+      }
+    });
+  }
+}
+
+function showProjectTools(): void {
+  const r = isAuthEnabled ? currentUserRole : "admin";
+  const show = (id: string, yes: boolean) => { const b = document.getElementById(id); if (b) b.style.display = yes ? "" : "none"; };
+  show("rename-project-btn", r === "admin" || r === "editor");
+  show("delete-project-btn", r === "admin");
 }
 
 async function promptMoveModelToOwnProject(m: ModelRecord): Promise<void> {
@@ -2880,6 +3007,15 @@ function renderModelsList(models: ModelRecord[]) {
       ? `<button type="button" class="only-model-btn own-project-model-btn" id="own-project-model-${m.id}" title="Move this site's models into their own project anchored at their shared coordinates">⇢ Own</button>`
       : "";
 
+    const older = allModelVersions.filter((x) => familyOf(x) === familyOf(m) && (x.version || 1) < (m.version || 1) && x.status === "ready");
+    const versionTools = `
+      <div class="model-version-row" style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;padding:6px 12px;font-size:11px;color:#94a3b8;">
+        ${(m.version || 1) > 1 || older.length ? `<span>${t("projects.version", { n: m.version || 1 })}</span>` : ""}
+        ${older.map((x) => `<button type="button" class="only-model-btn old-version-btn" data-old="${x.id}" aria-pressed="${shownOldVersions.has(x.id)}">${t(shownOldVersions.has(x.id) ? "projects.hideVersion" : "projects.showVersion", { n: x.version || 1 })}</button>`).join("")}
+        ${!isAuthEnabled || currentUserRole === "admin" ? `<button type="button" class="only-model-btn delete-model-btn" id="delete-model-${m.id}" style="margin-inline-start:auto;color:#fca5a5;">${t("projects.deleteModel")}</button>` : ""}
+      </div>`;
+    const failedNote = m.status === "failed" ? `<div class="model-failed-note" role="alert" style="padding:6px 12px;font-size:11.5px;color:#fecaca;">${escapeHtml(m.error_text || "This file could not be read.")}</div>` : "";
+
     card.innerHTML = `
       <div class="model-card-header">
         <button type="button" class="expand-model-btn" id="expand-model-${m.id}" aria-expanded="${expanded}" title="Show / hide placement and storeys">${expanded ? "▾" : "▸"}</button>
@@ -2896,6 +3032,7 @@ function renderModelsList(models: ModelRecord[]) {
           ${ownProjectBtn}
         </div>
       </div>
+      ${failedNote}
       <div class="model-card-body" id="model-body-${m.id}" style="display: ${expanded ? "block" : "none"};">
       <div class="model-placement-form" id="placement-form-${m.id}" style="padding: 6px 12px; background: #0f172a; border-bottom: 1px solid #1e293b; font-size: 11px; ${placementFormStyle} flex-direction: column; gap: 4px;">
         <div style="display: flex; justify-content: space-between; align-items: center; color: #94a3b8;">
@@ -2908,11 +3045,19 @@ function renderModelsList(models: ModelRecord[]) {
           <button class="app-btn placement-set-btn" id="set-placement-btn-${m.id}" style="padding: 2px 8px; font-size: 10px;">Set</button>
         </div>
       </div>
+      ${versionTools}
       <div class="tree-container" id="tree-container-${m.id}">
-        <div style="color: #64748b; font-size: 11px; padding: 4px;">Loading hierarchy...</div>
+        <div style="color: #64748b; font-size: 11px; padding: 4px;">${m.status === "failed" ? "" : "Loading hierarchy..."}</div>
       </div>
       </div>
     `;
+
+    card.querySelectorAll<HTMLButtonElement>(".old-version-btn").forEach((b) => b.addEventListener("click", () => {
+      const id = Number(b.dataset.old);
+      if (!shownOldVersions.delete(id)) shownOldVersions.add(id);
+      void refreshModels();
+    }));
+    card.querySelector(`#delete-model-${m.id}`)?.addEventListener("click", () => void askDeleteModel(m));
 
     // Hook model visibility checkbox
     const visCheckbox = card.querySelector(`#vis-model-${m.id}`) as HTMLInputElement;
@@ -3808,7 +3953,7 @@ async function loadAndRenderIssues() {
         <div style="display: flex; align-items: center; justify-content: space-between; margin-top: 6px; font-size: 11px; color: #94a3b8;">
           <div style="display: flex; align-items: center; gap: 8px;">
             <span style="color: ${sColor}; font-weight: 500;">● ${escapeHtml(issue.status.replace('_', ' '))}</span>
-            <span>By ${escapeHtml(issue.creation_author)}</span>
+            <span>By ${escapeHtml(personName(issue.creation_author))}</span>
           </div>
           <div style="display: flex; align-items: center; gap: 6px;">
             ${commentCount > 0 ? `<span>💬 ${commentCount}</span>` : ""}
@@ -3925,7 +4070,7 @@ async function loadAndRenderIssueDetail(issueId: number) {
           ${(issue.comments || []).map((c, idx) => `
             <div style="padding: 6px 8px; background: rgba(0,0,0,0.25); border-radius: 4px; border: 1px solid var(--border-color); font-size: 11px;">
               <div style="display: flex; justify-content: space-between; color: #94a3b8; font-size: 10px; margin-bottom: 2px;">
-                <span style="font-weight: 600; color: #cbd5e1;">${escapeHtml(c.author)}</span>
+                <span style="font-weight: 600; color: #cbd5e1;">${escapeHtml(personName(c.author))}</span>
                 <span>${new Date(c.date).toLocaleString()}</span>
               </div>
               <div style="color: #e2e8f0; white-space: pre-wrap;">${escapeHtml(c.comment)}</div>
@@ -3990,10 +4135,10 @@ async function loadAndRenderIssueDetail(issueId: number) {
             mode: "view",
             sheet: (c.markup_json as any).sheet,
             initialDoc: c.markup_json,
-            issueTitle: `${issue.title} · ${c.author}`,
+            issueTitle: `${issue.title} · ${personName(c.author)}`,
           });
         } else if (markupController) {
-          await markupController.openVectorMarkup(`${issue.title} · ${c.author}`, c.markup_json, c.viewpoint_data);
+          await markupController.openVectorMarkup(`${issue.title} · ${personName(c.author)}`, c.markup_json, c.viewpoint_data);
         }
         showStatusPill("Restored comment markup", 3000);
       });
@@ -4256,7 +4401,7 @@ function openCompareModal() {
   if (!compareModal || !currentProjectId) return;
   compareModal.style.display = "flex";
 
-  // Populate base and target selects from currentModels
+  // Populate base and target selects from allModelVersions
   if (compareBaseSelect && compareTargetSelect) {
     const prevBase = compareBaseSelect.value;
     const prevTarget = compareTargetSelect.value;
@@ -4264,7 +4409,7 @@ function openCompareModal() {
     compareBaseSelect.innerHTML = `<option value="">Select Base Model</option>`;
     compareTargetSelect.innerHTML = `<option value="">Select Target Model</option>`;
 
-    for (const m of currentModels) {
+    for (const m of allModelVersions) {
       const vLabel = m.version ? `v${m.version}` : `ID ${m.id}`;
       const optText = `${m.name || m.filename} (${vLabel})`;
 
@@ -4280,10 +4425,10 @@ function openCompareModal() {
     }
 
     if (prevBase) compareBaseSelect.value = prevBase;
-    else if (currentModels.length >= 2) compareBaseSelect.value = String(currentModels[0].id);
+    else if (allModelVersions.length >= 2) compareBaseSelect.value = String(allModelVersions[0].id);
 
     if (prevTarget) compareTargetSelect.value = prevTarget;
-    else if (currentModels.length >= 2) compareTargetSelect.value = String(currentModels[1].id);
+    else if (allModelVersions.length >= 2) compareTargetSelect.value = String(allModelVersions[1].id);
   }
 }
 
@@ -4311,6 +4456,9 @@ async function runComparison() {
 
   try {
     const diff = await compareModelVersions(baseId, targetId);
+    // removed parts are in the older version: it has to be on screen to show them
+    const asked = [baseId, targetId].filter((id) => !currentModels.some((m) => m.id === id));
+    if (asked.length) { asked.forEach((id) => shownOldVersions.add(id)); await refreshModels(); }
     activeComparisonResult = diff;
 
     // Update Summary counters

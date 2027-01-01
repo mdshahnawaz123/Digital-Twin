@@ -174,10 +174,11 @@ export async function loginUser(username: string, password: string): Promise<{ u
 }
 
 export async function logoutUser(): Promise<void> {
-  await fetch(`${API_BASE}/api/auth/logout`, {
+  const res = await fetch(`${API_BASE}/api/auth/logout`, {
     method: "POST",
     headers: getAuthHeaders(),
   });
+  if (!res.ok) throw new Error(await apiErrorMessage(res, "Sign out failed"));
   setCsrfToken(null);
 }
 
@@ -222,6 +223,26 @@ export async function createProject(name: string, description?: string, is_confi
   });
   if (!res.ok) throw new Error(await apiErrorMessage(res, "Failed to create project"));
   return res.json();
+}
+
+export async function renameProject(projectId: number, name: string): Promise<Project> {
+  const res = await fetch(`${API_BASE}/api/projects/${projectId}`, {
+    method: "PATCH",
+    headers: getAuthHeaders({ "Content-Type": "application/json" }),
+    body: JSON.stringify({ name }),
+  });
+  if (!res.ok) throw new Error(await apiErrorMessage(res, "The project was not renamed"));
+  return res.json();
+}
+
+export async function deleteProject(projectId: number): Promise<void> {
+  const res = await fetch(`${API_BASE}/api/projects/${projectId}`, { method: "DELETE", headers: getAuthHeaders() });
+  if (!res.ok) throw new Error(await apiErrorMessage(res, "The project was not deleted"));
+}
+
+export async function deleteModel(modelId: number): Promise<void> {
+  const res = await fetch(`${API_BASE}/api/models/${modelId}`, { method: "DELETE", headers: getAuthHeaders() });
+  if (!res.ok) throw new Error(await apiErrorMessage(res, "The model was not deleted"));
 }
 
 export async function getModels(projectId: number): Promise<ModelRecord[]> {

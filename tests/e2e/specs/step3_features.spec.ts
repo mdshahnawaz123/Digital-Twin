@@ -170,7 +170,7 @@ test("STEP 3: comprehensive features test (unplaced offset, live placement, high
 
   // 1. Open app with ?test=1
   await page.goto(`${BASE}/?test=1`);
-  await expect(page).toHaveTitle(/Masterplan Twin/);
+  await expect(page).toHaveTitle(/ArchiTwin Hub/);
 
   // Wait for initial app ready
   await expect(page.locator(".logo-title")).toBeVisible();
@@ -304,7 +304,7 @@ test("STEP 3: comprehensive features test (unplaced offset, live placement, high
   console.log("[E2E Step 3] Pixel after selection:", pixelAfter);
 
   // Assert: afterColor differs from beforeColor
-  expect(pixelAfter?.r).not.toBe(pixelBefore?.r);
+  expect(pixelAfter?.g).not.toBe(pixelBefore?.g); // white and the highlight pink both have red 255
 
   // Assert: afterColor is close to #ff3d71 (r: 255, g: 61, b: 113)
   // High red component (> 200), low green (< 100), moderate blue (> 70)

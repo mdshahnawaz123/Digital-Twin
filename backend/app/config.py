@@ -172,7 +172,8 @@ class Settings:
     @property
     def design_studio_url(self) -> str:
         """Base URL of the optional REA Spacio design-options studio (env-only, never user supplied)."""
-        raw = os.getenv("MT_DESIGN_STUDIO_URL", "http://127.0.0.1:8777/").strip()
+        hosted = os.getenv("MT_HOSTED", "").strip() == "1"     # on a server, 127.0.0.1 would be the visitor's own computer
+        raw = os.getenv("MT_DESIGN_STUDIO_URL", "" if hosted else "http://127.0.0.1:8777/").strip()
         if not raw:
             return ""
         return raw if raw.endswith("/") else raw + "/"

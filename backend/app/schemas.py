@@ -12,6 +12,10 @@ class ProjectCreate(BaseModel):
     is_confidential: bool = False
 
 
+class ProjectRename(BaseModel):
+    name: str
+
+
 class ModelFileSummary(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 

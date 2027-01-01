@@ -141,8 +141,13 @@ def rea_sign_in(request: Request, next: str = "/", db: Session = Depends(get_db)
 
 
 @router.post("/logout")
-def logout(response: Response, db: Session = Depends(get_db), sess: Optional[UserSession] = Depends(get_current_session)):
-    """Logs out the user, invalidating the session in DB and clearing the cookie."""
+def logout(request: Request, response: Response, db: Session = Depends(get_db), sess: Optional[UserSession] = Depends(get_current_session)):
+    """Logs out the user, invalidating the session in DB and clearing the cookie.
+    Web version: the account session ends too (both apps), else the account would sign the person straight back in."""
+    from app import account_link as al
+
+    if sess and al.hosted() and not al.sign_out_account(request.cookies.get(al.SESSION_COOKIE)):
+        raise HTTPException(status_code=503, detail="You are still signed in: the account service did not answer. Try again.")
     if sess:
         delete_user_session(db, sess.id)
 

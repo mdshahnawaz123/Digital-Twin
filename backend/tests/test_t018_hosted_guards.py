@@ -143,15 +143,14 @@ def test_hosted_busy_slot_returns_503_retry_after_and_no_credit(hosted_env):
         assert r_boq.headers.get("retry-after") == "30"
         assert r_boq.json()["detail"] == "Another heavy job is running. Try again in a minute."
 
+        # an upload is not turned away: it waits in the job queue (release test, 1 Jan 2027: several files at once)
         r_up = c.post(
             "/api/models/upload",
             data={"project_id": str(pid)},
             files={"file": ("small.ifc", MINIMAL_IFC, "application/octet-stream")},
             headers=h,
         )
-        assert r_up.status_code == 503, r_up.text
-        assert r_up.headers.get("retry-after") == "30"
-        assert r_up.json()["detail"] == "Another heavy job is running. Try again in a minute."
+        assert r_up.status_code == 202, r_up.text
     finally:
         al._heavy_slot.release()
 

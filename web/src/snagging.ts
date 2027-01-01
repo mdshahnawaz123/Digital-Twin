@@ -15,7 +15,8 @@
  */
 
 import * as THREE from "three";
-import { getAuthHeaders } from "./api";
+import { getAuthHeaders, apiErrorMessage } from "./api";
+import { personName } from "./people";
 import { t } from "./i18n";
 
 export interface SnagIssue {
@@ -522,6 +523,7 @@ export class SnaggingController {
       const createdIssue = await res.json();
 
       // 2. Upload photo if selected
+      let photoProblem = "";
       if (this.currentPhotoFile) {
         const fd = new FormData();
         fd.append("file", this.currentPhotoFile);
@@ -531,11 +533,11 @@ export class SnaggingController {
           body: fd,
         });
         if (!upRes.ok) {
-          console.warn("[Snagging] Failed to upload photo:", await upRes.text());
+          photoProblem = await apiErrorMessage(upRes, "the photo could not be saved");
         }
       }
 
-      this.showStatusPill("📍 Snag created successfully", 3000);
+      this.showStatusPill(photoProblem ? `Snag saved without its photo: ${photoProblem}` : "📍 Snag created successfully", photoProblem ? 9000 : 3000);
       this.closeFormSheet();
       await this.refreshPins();
     } catch (err: any) {
@@ -735,7 +737,7 @@ export class SnaggingController {
             <div style="display:flex;flex-wrap:wrap;gap:12px;font-size:12px;color:#94a3b8;margin-top:6px;">
               ${s.assigned_to ? `<span>👤 ${escapeHtml(s.assigned_to)}</span>` : ""}
               <span style="${isOverdue ? "color:#f87171;font-weight:700;" : ""}">📅 ${escapeHtml(dueLabel)} ${isOverdue ? "(OVERDUE)" : ""}</span>
-              ${s.creation_author ? `<span>By: ${escapeHtml(s.creation_author)}</span>` : ""}
+              ${s.creation_author ? `<span>By: ${escapeHtml(personName(s.creation_author))}</span>` : ""}
             </div>
 
             ${s.description ? `<div style="font-size:12px;color:#cbd5e1;margin-top:6px;">${escapeHtml(s.description)}</div>` : ""}

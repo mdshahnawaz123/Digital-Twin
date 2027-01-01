@@ -59,6 +59,7 @@ export interface ElementDetail {
   ifc_type?: string;
   name?: string | null;
   storey_global_id?: string | null;
+  storey?: string | null;
   psets: Record<string, Record<string, string | number>>;
   live_data?: Record<string, any>;
   /** Units of the source IFC file (e.g. 0.001 = millimetres); used to show metres / m². */

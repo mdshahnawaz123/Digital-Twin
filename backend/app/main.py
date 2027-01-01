@@ -3,7 +3,7 @@ import mimetypes
 from typing import Optional
 from contextlib import asynccontextmanager
 import uvicorn
-from fastapi import FastAPI, Depends
+from fastapi import FastAPI, Depends, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
@@ -264,7 +264,12 @@ def get_health_details(
     db: Session = Depends(get_db),
     _admin: Optional[User] = Depends(require_admin),
 ):
-    """Comprehensive system diagnostics, disk usage, queue, LLM usage, and versions (admin only when sign-in is on)."""
+    """Comprehensive system diagnostics, disk usage, queue, LLM usage, and versions (admin only when sign-in is on).
+    Desktop version only: on the web version every person is the admin of their own firm, and this shows the whole server."""
+    from app.account_link import hosted
+
+    if hosted():
+        raise HTTPException(status_code=403, detail="Server details are not shown on the web version.")
     return get_system_diagnostics(db)
 
 

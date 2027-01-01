@@ -16,6 +16,7 @@ from app.models import Project, ModelFile, Element, PropertyRecord, LiveValue, S
 from app.excel_export import generate_project_excel
 from app.search import search_project
 from app.ai_gateway import ai_refusal
+from app.unit_register import open_workbook
 from app.tenancy import assert_in_caller_firm, caller_firm_id, caller_guest_project_ids, default_firm_id
 from app.uploads import read_limited
 import threading
@@ -81,6 +82,7 @@ from app.auth import (
 from app.llm.google_provider import get_error_status_code
 from app.schemas import (
     ProjectCreate,
+    ProjectRename,
     ProjectResponse,
     ProjectLocationResponse,
     ModelFileSummary,
@@ -148,6 +150,21 @@ def get_project(project_id: int, db: Session = Depends(get_db), _user=Depends(re
     )
     if not project:
         raise HTTPException(status_code=404, detail="Project not found")
+    return project
+
+
+@router.patch("/{project_id}", response_model=ProjectResponse, dependencies=[Depends(verify_csrf)])
+def rename_project(project_id: int, body: ProjectRename, db: Session = Depends(get_db), _user=Depends(require_editor_or_admin)):
+    """Give a project another name."""
+    project = db.get(Project, project_id)
+    if not project:
+        raise HTTPException(status_code=404, detail="Project not found")
+    name = body.name.strip()
+    if not name:
+        raise HTTPException(status_code=400, detail="Type a name for the project.")
+    project.name = name[:200]
+    db.commit()
+    db.refresh(project)
     return project
 
 
@@ -328,7 +345,7 @@ def get_project_buildings_overview(
             func.max(
                 case(
                     (and_(PropertyRecord.pset == "Qto_SpaceBaseQuantities", PropertyRecord.name == "NetFloorArea"), PropertyRecord.value_num),
-                    (and_(PropertyRecord.pset == "Dimensions", PropertyRecord.name == "Area"), PropertyRecord.value_num),
+                    (and_(PropertyRecord.pset.in_(("Dimensions", "PSet_Revit_Dimensions")), PropertyRecord.name == "Area"), PropertyRecord.value_num),
                     (and_(PropertyRecord.pset == "Pset_SpaceCommon", PropertyRecord.name == "NetFloorArea"), PropertyRecord.value_num),
                     (and_(PropertyRecord.pset == "Qto_SpaceBaseQuantities", PropertyRecord.name == "GrossFloorArea"), PropertyRecord.value_num),
                     else_=None
@@ -342,7 +359,7 @@ def get_project_buildings_overview(
             SpatialStructure.kind == "space",
             or_(
                 and_(PropertyRecord.pset == "Qto_SpaceBaseQuantities", PropertyRecord.name.in_(["NetFloorArea", "GrossFloorArea"])),
-                and_(PropertyRecord.pset == "Dimensions", PropertyRecord.name == "Area"),
+                and_(PropertyRecord.pset.in_(("Dimensions", "PSet_Revit_Dimensions")), PropertyRecord.name == "Area"),
                 and_(PropertyRecord.pset == "Pset_SpaceCommon", PropertyRecord.name == "NetFloorArea")
             )
         )
@@ -1100,7 +1117,7 @@ async def live_import(
     fname = (file.filename or "").lower()
 
     if fname.endswith(".xlsx") or fname.endswith(".xls"):
-        wb = openpyxl.load_workbook(io.BytesIO(contents), data_only=True)
+        wb = open_workbook(contents)
         sheet = wb.active
         iter_rows = sheet.iter_rows(values_only=True)
         try:
@@ -1125,6 +1142,11 @@ async def live_import(
 
     # Clean key_col name
     key_col_clean = key_col.strip()
+    if not rows:
+        raise HTTPException(status_code=400, detail="The file has no rows. Nothing was changed.")
+    if key_col_clean not in rows[0]:
+        found = ", ".join(list(rows[0])[:12]) or "none"
+        raise HTTPException(status_code=400, detail=f"The file has no column '{key_col_clean}'. Columns found: {found[:300]}. Nothing was changed.")
 
     # Check duplicates and prepare rows
     seen_keys: Set[str] = set()

@@ -238,7 +238,7 @@ test("STEP 2B: full masterplan twin web viewer e2e flow", async ({ page }) => {
 
   // Open live web application with ?test=1 and the isolated project
   await page.goto(`${BASE}/?test=1&project=${testProjectId}`);
-  await expect(page).toHaveTitle(/Masterplan Twin/);
+  await expect(page).toHaveTitle(/ArchiTwin Hub/);
 
   // Wait for initial app ready and project initialized
   await expect(page.locator(".logo-title")).toBeVisible();

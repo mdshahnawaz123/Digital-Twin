@@ -48,6 +48,8 @@ export const PROJECT_MENU_MAP: Record<string, [MenuGroup, number]> = {
   "export-gis-btn": ["Deliver", 50],
   "toggle-sales-menu-btn": ["Sales", 10],
   "toggle-dashboard-menu-btn": ["Sales", 20],
+  "rename-project-btn": ["Admin", 2],
+  "delete-project-btn": ["Admin", 4],
   "toggle-firm-menu-btn": ["Admin", 10],
   "toggle-api-keys-btn": ["Admin", 20],
 };

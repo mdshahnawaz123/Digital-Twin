@@ -549,6 +549,13 @@
         z-index: 100;
       }
 
+      /* tools that work on the model: the window stands at the side and the model stays free to click */
+      #measure-modal, #section-modal { background: none; backdrop-filter: none; pointer-events: none; justify-content: flex-end; align-items: flex-start; padding: 64px 16px 16px; box-sizing: border-box; }
+      #measure-modal .modal-card, #section-modal .modal-card { pointer-events: auto; }
+
+      a.app-btn { display: inline-flex; font-size: 13px; text-decoration: none; align-items: center; border-radius: 6px; border: 1px solid var(--border-color); background: #334155; color: #f8fafc; }
+      a.app-btn.app-btn-primary { background: #0284c7; border-color: #0284c7; color: #fff; }
+      .modal-card a:not(.app-btn):not([style*="color"]), #right-sidebar a:not(.app-btn):not([style*="color"]) { color: #93c5fd; }
       .modal-card {
         background: #1e293b;
         border: 1px solid var(--border-color);
@@ -757,6 +764,8 @@
       .menu-static { padding: 6px 12px; font-size: 12px; color: #94a3b8; display: flex; gap: 6px; align-items: center; }
       .menu-ai-note { display: none; padding: 6px 12px; font-size: 12px; line-height: 1.45; color: #94a3b8; max-width: 280px; }
       .ai-elsewhere .menu-ai-note { display: block; }
+      /* desktop version only: one Autodesk key for the whole installation; a live pull from a studio on the same computer */
+      .hosted-web :is(#toggle-acc-btn, #cc-pull-live-btn, #test-design-studio-btn, #design-studio-url, .desktop-only-note) { display: none !important; }
       .ai-elsewhere :is(#toggle-ask-btn, #ai-status-badge, #ai-connect-btn, #mt-local-ai-btn) { display: none !important; }
       .menu-billing { padding: 8px 12px; font-size: 13px; line-height: 1.45; color: #fde68a; display: grid; gap: 4px; max-width: 280px; }
       .menu-billing[hidden] { display: none; }
@@ -776,10 +785,18 @@
         .header-search { min-width: 110px; }
         #project-select { max-width: 170px; }
       }
+      #phone-panels { display: none; position: fixed; inset-inline-start: 8px; bottom: 12px; z-index: 56; gap: 6px; }
+      #phone-panels button { min-height: 44px; }
+      #phone-panels button[aria-expanded="true"] { background: var(--accent-blue); color: #fff; }
       @media (max-width: 1360px) { #fps-badge { display: none; } }
       @media (max-width: 900px) {
         #left-sidebar, #right-sidebar { display: none; }
-        header { overflow-x: auto; overflow-y: hidden; max-width: 100vw; }
+        header { flex-wrap: wrap; height: auto; padding: 6px 8px; row-gap: 6px; overflow: visible; max-width: 100vw; }
+        .header-left, .header-right { flex-wrap: wrap; flex-shrink: 1; }
+        /* the two side panels open from the bottom, over the model */
+        #phone-panels { display: flex; }
+        body.show-models #left-sidebar, body.show-info #right-sidebar { display: flex; position: fixed; inset: auto 0 0 0; width: 100%; max-width: none; height: 56vh; z-index: 55; border: 0; border-top: 1px solid var(--border-color); box-shadow: 0 -12px 32px rgba(0, 0, 0, 0.5); }
+        body.show-models #phone-panels, body.show-info #phone-panels { bottom: calc(56vh + 8px); }
         .header-search { min-width: 100px; flex: 1 1 110px; }
         #project-select { max-width: 140px; }
       }
@@ -1009,6 +1026,10 @@
 
       <div id="main-container">
         <!-- Left Sidebar: Models & Spatial Tree -->
+        <div id="phone-panels">
+          <button type="button" id="phone-models-btn" class="app-btn" aria-expanded="false" aria-controls="left-sidebar" data-i18n="projects.showModels">☰ Models</button>
+          <button type="button" id="phone-info-btn" class="app-btn" aria-expanded="false" aria-controls="right-sidebar" data-i18n="projects.showInfo">ℹ Information</button>
+        </div>
         <aside id="left-sidebar">
           <div class="sidebar-header" style="display: flex; justify-content: space-between; align-items: center;">
             <div style="display: flex; align-items: center; gap: 8px;">
@@ -1047,7 +1068,7 @@
               <!-- Time of Day & Slider -->
               <div>
                 <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px;">
-                  <label for="sun-time-slider" style="color: #94a3b8; font-weight: 500;">Time (Dubai UTC+4):</label>
+                  <label for="sun-time-slider" style="color: #94a3b8; font-weight: 500;">Time (<span id="sun-clock">Dubai UTC+4</span>):</label>
                   <strong id="sun-time-display" style="font-size: 14px; color: #38bdf8; font-family: monospace;">12:00</strong>
                 </div>
                 <input type="range" id="sun-time-slider" min="300" max="1200" step="5" value="720" style="width: 100%; cursor: pointer;" />
@@ -1200,6 +1221,21 @@
               <option value="IfcSpace">IfcSpace</option>
               <option value="IfcWall">IfcWall</option>
               <option value="IfcSlab">IfcSlab</option>
+              <option value="IfcWallStandardCase">IfcWallStandardCase</option>
+              <option value="IfcDoor">IfcDoor</option>
+              <option value="IfcWindow">IfcWindow</option>
+              <option value="IfcColumn">IfcColumn</option>
+              <option value="IfcBeam">IfcBeam</option>
+              <option value="IfcStair">IfcStair</option>
+              <option value="IfcRailing">IfcRailing</option>
+              <option value="IfcRoof">IfcRoof</option>
+              <option value="IfcCurtainWall">IfcCurtainWall</option>
+              <option value="IfcPlate">IfcPlate</option>
+              <option value="IfcMember">IfcMember</option>
+              <option value="IfcCovering">IfcCovering</option>
+              <option value="IfcFooting">IfcFooting</option>
+              <option value="IfcFurnishingElement">IfcFurnishingElement</option>
+              <option value="IfcBuildingElementProxy">IfcBuildingElementProxy</option>
             </select>
           </div>
           <div id="filter-conditions-container" class="filter-conditions-list">
@@ -1949,7 +1985,6 @@
 
         <!-- Hidden file inputs -->
         <input type="file" id="schedule-file-input" accept=".xlsx,.csv" style="display: none;" />
-        <input type="file" id="commercial-file-input" accept=".xlsx,.csv" style="display: none;" />
 
         <!-- Status Legend & Counts Bar -->
         <div style="display: flex; justify-content: space-between; align-items: center; padding: 8px 12px; background: rgba(15, 23, 42, 0.6); border-radius: 6px; border: 1px solid var(--border-color); margin-top: 8px; flex-shrink: 0; flex-wrap: wrap; gap: 8px;">
@@ -2268,6 +2303,8 @@
         <div style="margin-top: 10px; font-size: 12px; color: #cbd5e1;">
           Upload a CSV or Excel file containing commercial statuses and prices (columns: <code>unit_key, status, price, view, notes</code>).
         </div>
+        <label for="commercial-file-input" style="display: block; margin-top: 12px; font-size: 12px; color: #cbd5e1;">File (.xlsx or .csv)</label>
+        <input type="file" id="commercial-file-input" accept=".xlsx,.csv" class="app-input" style="width: 100%; margin-top: 4px;" />
         <div style="margin-top: 12px; display: flex; gap: 8px;">
           <button id="commercial-preview-btn" class="app-btn app-btn-primary" style="flex: 1;">🔍 Preview (In-Memory)</button>
           <button id="commercial-commit-btn" class="app-btn" style="flex: 1; background: #059669; border-color: #047857;">💾 Commit to DB</button>
@@ -2305,7 +2342,7 @@
           <div style="padding: 10px; border: 1px solid #1e293b; border-radius: 8px; background: rgba(30, 41, 59, 0.45);"><div style="color:#38bdf8;font-weight:700;font-size:12px;">3</div><div style="color:#e2e8f0;font-size:12px;margin-top:4px;">Export the choice</div><div style="color:#64748b;font-size:11px;margin-top:4px;">Download IFC and the Excel metric sheet.</div></div>
           <div style="padding: 10px; border: 1px solid #1e293b; border-radius: 8px; background: rgba(30, 41, 59, 0.45);"><div style="color:#38bdf8;font-weight:700;font-size:12px;">4</div><div style="color:#e2e8f0;font-size:12px;margin-top:4px;">Bring it back</div><div style="color:#64748b;font-size:11px;margin-top:4px;">Upload the IFC here for masterplan review.</div></div>
         </div>
-        <div style="font-size: 11px; color: #64748b; line-height: 1.5;">
+        <div class="desktop-only-note" style="font-size: 11px; color: #64748b; line-height: 1.5;">
           The studio is optional and runs separately at <span style="color:#94a3b8;">127.0.0.1:8777</span> by default. Set
           <span style="font-family: ui-monospace, SFMono-Regular, Menlo, monospace; color:#94a3b8;">MT_DESIGN_STUDIO_URL</span>
           if it runs on another port or office host. This link does not transfer project data automatically.

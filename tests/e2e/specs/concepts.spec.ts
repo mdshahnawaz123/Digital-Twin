@@ -40,7 +40,7 @@ test.describe("Concepts from REA Spacio (FAST)", () => {
     await expect(page.locator("#cc-detail")).toContainText("160homes");
     await expect(page.locator("#cc-detail")).toContainText("Removing 2 floors on Tower A");
     // REA Spacio's own escape and landscape figures (engine 2 package), labelled as its concept screening
-    await expect(page.locator("#cc-screening")).toContainText("Concept screening by REA Spacio");
+    await expect(page.locator("#cc-screening")).toContainText("Concept screening by ArchiTwin Concept");
     await expect(page.locator("#cc-screening")).toContainText("Walk to a stair");
     await expect(page.locator("#cc-screening")).toContainText("Green Space Factor");
     await expect(page.locator("#cc-structure")).toContainText("Indicative grid");

@@ -91,11 +91,11 @@ test("/api/projects returns JSON while web/dist exists", async ({ request }) => 
 
 test("live web app loads and mounts viewer", async ({ page }) => {
   await page.goto(`${BASE}/`);
-  await expect(page).toHaveTitle(/Masterplan Twin/);
+  await expect(page).toHaveTitle(/ArchiTwin Hub/);
 
   // Check header logo
   const logo = page.locator(".logo-title");
-  await expect(logo).toContainText("Masterplan Twin");
+  await expect(logo).toContainText("ArchiTwin Hub");
 
   // Check viewer container and canvas
   const container = page.locator("#viewer-container");

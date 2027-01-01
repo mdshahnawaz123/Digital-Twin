@@ -276,7 +276,7 @@ def import_programme(db: Session, project_id: int, file_bytes: bytes, filename: 
     try:
         rows = parse_tabular_file(file_bytes, filename)
     except Exception as e:  # noqa: BLE001 - unreadable file
-        raise ProgrammeError(f"Could not read {filename}: {e}")
+        raise ProgrammeError(f"Could not read {filename}: {getattr(e, 'detail', e)}")
     if not rows:
         raise ProgrammeError("The file has no rows")
     acts, errors = parse_programme(rows)

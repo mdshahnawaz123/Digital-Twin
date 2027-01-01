@@ -853,7 +853,8 @@ function setupCommercialImportModalHandlers(): void {
     const file = commercialFileInput?.files?.[0];
     const pid = currentProjectIdGetter();
     if (!file || !pid) {
-      alert("Please select a CSV or Excel commercial file first.");
+      if (reportContainer) reportContainer.innerHTML = "<div role='alert' style='color: #fca5a5;'>Choose a CSV or Excel file first.</div>";
+      commercialFileInput?.focus();
       return;
     }
     if (reportContainer) reportContainer.innerHTML = "<div style='color: #94a3b8;'>Running in-memory preview validation...</div>";
@@ -872,7 +873,8 @@ function setupCommercialImportModalHandlers(): void {
     const file = commercialFileInput?.files?.[0];
     const pid = currentProjectIdGetter();
     if (!file || !pid) {
-      alert("Please select a CSV or Excel commercial file first.");
+      if (reportContainer) reportContainer.innerHTML = "<div role='alert' style='color: #fca5a5;'>Choose a CSV or Excel file first.</div>";
+      commercialFileInput?.focus();
       return;
     }
     if (reportContainer) reportContainer.innerHTML = "<div style='color: #94a3b8;'>Committing commercial data to database...</div>";

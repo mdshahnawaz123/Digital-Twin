@@ -230,7 +230,7 @@ export function generateElementPanelHtml(
         ${
           element.storey_global_id
             ? `<div class="element-storey" style="font-size: 11px; color: #cbd5e1; margin-top: 4px;">
-                 Storey: <span style="font-family: monospace;">${escapeHtml(element.storey_global_id)}</span>
+                 Storey: <span title="${escapeHtml(element.storey_global_id)}">${escapeHtml(element.storey || element.storey_global_id)}</span>
                </div>`
             : ""
         }

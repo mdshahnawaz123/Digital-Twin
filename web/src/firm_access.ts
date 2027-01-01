@@ -6,6 +6,7 @@
  * - accepting an invitation link (…/#invite=TOKEN): signed in → add it to this account; not signed in → create an account.
  * The token travels in the URL fragment (never sent to the server in a page request) and is removed from the address bar.
  */
+import { personName } from "./people";
 import { apiErrorMessage, getAuthHeaders, type AuthStatus } from "./api";
 
 const esc = (t: unknown) => String(t ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#039;" } as any)[c]);
@@ -239,13 +240,13 @@ export function setupAccessSections(getProjectId: () => number | null) {
         <td>${day(i.expires_at)}</td><td>${esc(i.state)}</td><td>${i.state === "open" ? `<button class="app-btn app-btn-sm" data-cancel="${i.id}">Cancel</button>` : ""}</td></tr>`).join("")
     }</tbody></table>` : `<div class="firm-quiet">No invitations yet.</div>`;
     $("members-list").innerHTML = hook.members.length ? `<table><thead><tr><th>Person</th><th>Home firm</th><th>Role here</th><th></th></tr></thead><tbody>${
-      hook.members.map((m: any) => `<tr><td>${esc(m.username)}</td><td>${esc(m.home_firm)}</td><td>${esc(m.role)}</td>
+      hook.members.map((m: any) => `<tr><td>${esc(personName(m.username))}</td><td>${esc(m.home_firm)}</td><td>${esc(m.role)}</td>
         <td><button class="app-btn app-btn-sm" data-member="${m.id}">Remove</button></td></tr>`).join("")
     }</tbody></table>` : `<div class="firm-quiet">Nobody from another firm.</div>`;
     $("guests-title").style.display = pid ? "" : "none";
     $("guests-list").style.display = pid ? "" : "none";
     $("guests-list").innerHTML = hook.guests.length ? `<table><thead><tr><th>Guest</th><th>Role</th><th>Access until</th><th></th></tr></thead><tbody>${
-      hook.guests.map((g: any) => `<tr><td>${esc(g.username)}</td><td>${esc(g.role)}</td><td>${g.expires_at ? day(g.expires_at) : "no end"}${g.expired ? " (expired)" : ""}</td>
+      hook.guests.map((g: any) => `<tr><td>${esc(personName(g.username))}</td><td>${esc(g.role)}</td><td>${g.expires_at ? day(g.expires_at) : "no end"}${g.expired ? " (expired)" : ""}</td>
         <td><button class="app-btn app-btn-sm" data-guest="${g.user_id}">Remove</button></td></tr>`).join("")
     }</tbody></table>` : `<div class="firm-quiet">No guests on this project.</div>`;
     document.querySelectorAll<HTMLButtonElement>("#inv-list [data-cancel]").forEach((b) => b.onclick = () => act(`/api/firm/invitations/${b.dataset.cancel}`));

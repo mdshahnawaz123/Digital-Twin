@@ -20,6 +20,12 @@ const TEMPLATES: Array<{ name: string; cat: string; fields: string[]; sort: stri
   { name: "Wall schedule (quantities)", cat: "rvt:Walls", fields: ["b:family_type", "b:count", "q:area", "q:volume"], sort: ["b:family_type"], itemize: false },
   { name: "Floor schedule (quantities)", cat: "rvt:Floors", fields: ["b:family_type", "b:count", "q:area", "q:volume"], sort: ["b:family_type"], itemize: false },
   { name: "Room schedule", cat: "rvt:Rooms", fields: ["b:level", "b:name", "b:count"], sort: ["b:level", "b:name"], itemize: true },
+  // the same for a plain IFC model (no Revit categories in it)
+  { name: "Door schedule", cat: "ifc:IfcDoor", fields: ["b:name", "b:level", "b:count"], sort: ["b:name", "b:level"], itemize: false },
+  { name: "Window schedule", cat: "ifc:IfcWindow", fields: ["b:name", "b:level", "b:count"], sort: ["b:name", "b:level"], itemize: false },
+  { name: "Wall schedule (quantities)", cat: "ifc:IfcWall", fields: ["b:level", "b:count", "q:area", "q:volume"], sort: ["b:level"], itemize: false },
+  { name: "Slab schedule (quantities)", cat: "ifc:IfcSlab", fields: ["b:level", "b:count", "q:area", "q:volume"], sort: ["b:level"], itemize: false },
+  { name: "Room schedule", cat: "ifc:IfcSpace", fields: ["b:level", "b:name", "b:count"], sort: ["b:level", "b:name"], itemize: true },
 ];
 
 export function setupSchedules(getViewer: () => any, getProjectId: () => number | null, canEdit: () => boolean) {

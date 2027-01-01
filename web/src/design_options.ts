@@ -44,7 +44,9 @@ export function setupDesignOptions(): void {
       openBtn.removeAttribute("aria-disabled");
       openBtn.style.opacity = "1";
       openBtn.style.pointerEvents = "";
-      setStatus(statusEl, "Studio link ready. Start the studio app, then use Test connection if needed.", "ok");
+      setStatus(statusEl, document.body.classList.contains("hosted-web")
+        ? "Design there, then press Hub and \u201cSend to ArchiTwin Hub\u201d: the concept arrives under Concepts here."
+        : "Studio link ready. Start the studio app, then use Test connection if needed.", "ok");
     } else {
       if (openBtn) {
         openBtn.href = "#";

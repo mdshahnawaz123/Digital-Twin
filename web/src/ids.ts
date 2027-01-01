@@ -4,6 +4,7 @@
  * can be selected in 3D. And Project ▾ → 🗂 Information status: the ISO 19650 register of models and documents.
  */
 import { apiErrorMessage, getAuthHeaders } from "./api";
+import { personName } from "./people";
 import { STATE_LABEL, infoStatusChip, openInfoStatusDialog } from "./info_status";
 
 const esc = (t: unknown) => String(t ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#039;" } as any)[c]);
@@ -163,7 +164,7 @@ export function setupInfoStatusRegister(getProjectId: () => number | null, canEd
     });
     const nameOf = (k: string, id: number) => d.items.find((x: any) => x.kind === k && x.id === id)?.name || `${k} ${id}`;
     $("#isr-history").innerHTML = hist.length ? hist.map((x: any) => `<div style="border-bottom:1px solid #1e293b;padding:3px 0">
-      ${esc(String(x.changed_at).slice(0, 16).replace("T", " "))} · <b>${esc(x.changed_by || "—")}</b> · ${esc(nameOf(x.kind, x.object_id))}:
+      ${esc(String(x.changed_at).slice(0, 16).replace("T", " "))} · <b>${esc(x.changed_by ? personName(x.changed_by) : "—")}</b> · ${esc(nameOf(x.kind, x.object_id))}:
       ${esc(x.from_code || "not set")} → <b>${esc(x.to_code || "not set")}</b>${x.to_revision ? ` (${esc(x.to_revision)})` : ""}${x.note ? ` — ${esc(x.note)}` : ""}</div>`).join("")
       : `<div style="color:#94a3b8">No changes yet.</div>`;
     $("#isr-source").textContent = `Codes: ${d.source}. Authorising (A, B, CR) is for admins.`;

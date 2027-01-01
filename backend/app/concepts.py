@@ -24,7 +24,7 @@ class PackageError(ValueError):
 
 
 def parse_package(data: bytes) -> Dict[str, Any]:
-    """Shape checks only (the numbers are checked by the Spacio engine)."""
+    """Shape checks only (the numbers are checked by the Concept engine)."""
     if len(data) > MAX_BYTES:
         raise PackageError("The file is larger than 20 MB")
     try:
@@ -59,7 +59,7 @@ def verify_with_spacio(path: Path, timeout: int = 90) -> Tuple[Optional[bool], s
     d = spacio_dir()
     node = shutil.which("node")
     if d is None:
-        return None, "Not verified here: REA Spacio was not found (set MT_SPACIO_DIR to its folder)."
+        return None, "Not verified here: these are the figures as ArchiTwin Concept exported them."
     if node is None:
         return None, "Not verified here: Node.js is not installed."
     cmd = [node, "--experimental-default-type=module", "--loader", "./tests/vendor-loader.mjs",
@@ -67,14 +67,14 @@ def verify_with_spacio(path: Path, timeout: int = 90) -> Tuple[Optional[bool], s
     try:
         p = subprocess.run(cmd, cwd=str(d), capture_output=True, text=True, timeout=timeout)
     except subprocess.TimeoutExpired:
-        return None, "Not verified here: the Spacio engine took too long."
+        return None, "Not verified here: the Concept engine took too long."
     line = next((ln for ln in reversed(p.stdout.splitlines()) if ln.startswith("{")), "")
     try:
         res = json.loads(line)
     except Exception:
-        return None, "Not verified here: the Spacio engine gave no result."
+        return None, "Not verified here: the Concept engine gave no result."
     if res.get("ok"):
-        return True, f"Verified with {res.get('engine_version', 'the Spacio engine')}: the inputs re-run to the same figures."
+        return True, f"Verified with {res.get('engine_version', 'the Concept engine')}: the inputs re-run to the same figures."
     if res.get("error"):
         return None, f"Not verified here: {res['error'][:300]}"
     why = "; ".join(res.get("differences") or []) or "the figures do not match the inputs"

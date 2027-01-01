@@ -1,7 +1,7 @@
 import * as THREE from "three";
 import { Sky } from "three/examples/jsm/objects/Sky.js";
 import { MasterplanViewer } from "./viewer";
-import { sunPosition, sunTimes, sunDirection, SunTimes } from "./sun";
+import { sunPosition, sunTimes, sunDirection, SunTimes, clockLabel, clockOffsetHours } from "./sun";
 import { getProjectLocation, ProjectLocation, getProjectUnits } from "./api";
 import { calculateSunHoursForAllUnits, exportSunHoursCsv, getUnitBox, sunHoursForUnit, UnitSunHoursRow } from "./sun_hours";
 
@@ -263,12 +263,12 @@ export class SunSkyController {
     this.currentTimeMinutes = timeMinutes;
     if (!this.active) return;
 
-    // Convert Dubai local time (UTC+4) to UTC Date
+    // Clock time at the site to UTC
     const y = this.currentDate.getUTCFullYear();
     const m = this.currentDate.getUTCMonth();
     const d = this.currentDate.getUTCDate();
-    const hoursDubai = timeMinutes / 60.0;
-    const hoursUTC = hoursDubai - 4.0;
+    const hoursLocal = timeMinutes / 60.0;
+    const hoursUTC = hoursLocal - clockOffsetHours(this.location.lat, this.location.lon);
 
     const dateUTC = new Date(Date.UTC(y, m, d, 0, 0, 0) + hoursUTC * 3600000.0);
     const pos = sunPosition(dateUTC, this.location.lat, this.location.lon);
@@ -755,6 +755,8 @@ export function setupSunHandlers(
     }
     updateTimeUI(sunController.currentTimeMinutes);
     if (shadowsToggle) shadowsToggle.checked = sunController.shadowsEnabled;
+    const clock = document.getElementById("sun-clock");
+    if (clock) clock.textContent = clockLabel(sunController.location.lat, sunController.location.lon);
     if (locationBadge) {
       locationBadge.textContent = `${sunController.location.lat.toFixed(2)}° N, ${sunController.location.lon.toFixed(2)}° E`;
       locationBadge.title = `Location source: ${sunController.location.source}, true north: ${sunController.location.true_north_deg}°`;
@@ -795,20 +797,21 @@ export function setupSunHandlers(
 
   const applyPreset = async (presetName: string) => {
     const times = sunController.getSolarTimes();
+    const offset = clockOffsetHours(sunController.location.lat, sunController.location.lon);
     let min = 720;
     if (presetName === "sunrise") {
-      const h = (times.sunrise.getUTCHours() + 4) % 24;
+      const h = (times.sunrise.getUTCHours() + offset + 24) % 24;
       min = h * 60 + times.sunrise.getUTCMinutes();
     } else if (presetName === "morning") {
       min = 8 * 60 + 30; // 08:30
     } else if (presetName === "noon") {
-      const h = (times.solarNoon.getUTCHours() + 4) % 24;
+      const h = (times.solarNoon.getUTCHours() + offset + 24) % 24;
       min = h * 60 + times.solarNoon.getUTCMinutes();
     } else if (presetName === "golden") {
-      const h = (times.goldenHour.getUTCHours() + 4) % 24;
+      const h = (times.goldenHour.getUTCHours() + offset + 24) % 24;
       min = h * 60 + times.goldenHour.getUTCMinutes();
     } else if (presetName === "sunset") {
-      const h = (times.sunset.getUTCHours() + 4) % 24;
+      const h = (times.sunset.getUTCHours() + offset + 24) % 24;
       min = h * 60 + times.sunset.getUTCMinutes();
     } else if (presetName === "night") {
       min = 21 * 60; // 21:00 night

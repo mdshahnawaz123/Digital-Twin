@@ -1,7 +1,7 @@
 {
   "_meta": {
     "note": "Every Arabic string starts with reviewed=false for native UAE AEC reviewer sign-off before production launch.",
-    "total_strings": 296,
+    "total_strings": 312,
     "new": "\"new\" on a string: the phase in which its English or Arabic was last written; none: before phase 2. List for the reviewer: tools/arabic_review.py."
   },
   "strings": {
@@ -1509,6 +1509,102 @@
       "ar": "اشتراك واحد يشمل ArchiTwin Concept وArchiTwin Hub. هل تريد رؤية الباقات والأسعار؟",
       "reviewed": false,
       "new": "phase 7"
+    },
+    "projects.version": {
+      "en": "Version {n}",
+      "ar": "الإصدار {n}",
+      "reviewed": false,
+      "new": "release test"
+    },
+    "projects.showVersion": {
+      "en": "Show version {n}",
+      "ar": "إظهار الإصدار {n}",
+      "reviewed": false,
+      "new": "release test"
+    },
+    "projects.hideVersion": {
+      "en": "Hide version {n}",
+      "ar": "إخفاء الإصدار {n}",
+      "reviewed": false,
+      "new": "release test"
+    },
+    "projects.deleteModel": {
+      "en": "Delete",
+      "ar": "حذف",
+      "reviewed": false,
+      "new": "release test"
+    },
+    "projects.deleteModelAsk": {
+      "en": "Delete \"{name}\" from this project? Its rooms, values and 3D view go too. This cannot be undone. An earlier version, if there is one, becomes the current one.",
+      "ar": "حذف \"{name}\" من هذا المشروع؟ ستُحذف أيضًا غرفه وقيمه وعرضه ثلاثي الأبعاد. لا يمكن التراجع عن ذلك. إذا وُجد إصدار سابق فسيصبح هو الإصدار الحالي.",
+      "reviewed": false,
+      "new": "release test"
+    },
+    "projects.modelDeleted": {
+      "en": "\"{name}\" was deleted",
+      "ar": "تم حذف \"{name}\"",
+      "reviewed": false,
+      "new": "release test"
+    },
+    "projects.rename": {
+      "en": "✎ Rename project",
+      "ar": "✎ إعادة تسمية المشروع",
+      "reviewed": false,
+      "new": "release test"
+    },
+    "projects.renameAsk": {
+      "en": "New name of the project:",
+      "ar": "الاسم الجديد للمشروع:",
+      "reviewed": false,
+      "new": "release test"
+    },
+    "projects.renamed": {
+      "en": "The project is now called \"{name}\"",
+      "ar": "أصبح اسم المشروع \"{name}\"",
+      "reviewed": false,
+      "new": "release test"
+    },
+    "projects.delete": {
+      "en": "🗑 Delete project",
+      "ar": "🗑 حذف المشروع",
+      "reviewed": false,
+      "new": "release test"
+    },
+    "projects.deleteAsk": {
+      "en": "This deletes the project with all its models, issues, units and files. It cannot be undone. Type the name of the project to go on: {name}",
+      "ar": "سيُحذف المشروع مع جميع نماذجه ومشكلاته ووحداته وملفاته. لا يمكن التراجع عن ذلك. اكتب اسم المشروع للمتابعة: {name}",
+      "reviewed": false,
+      "new": "release test"
+    },
+    "projects.deleteNameWrong": {
+      "en": "The name does not match. Nothing was deleted.",
+      "ar": "الاسم غير مطابق. لم يُحذف شيء.",
+      "reviewed": false,
+      "new": "release test"
+    },
+    "projects.deleted": {
+      "en": "The project \"{name}\" was deleted",
+      "ar": "تم حذف المشروع \"{name}\"",
+      "reviewed": false,
+      "new": "release test"
+    },
+    "projects.teamMember": {
+      "en": "Team member",
+      "ar": "عضو في الفريق",
+      "reviewed": false,
+      "new": "release test"
+    },
+    "projects.showModels": {
+      "en": "☰ Models",
+      "ar": "☰ النماذج",
+      "reviewed": false,
+      "new": "release test"
+    },
+    "projects.showInfo": {
+      "en": "ℹ Information",
+      "ar": "ℹ المعلومات",
+      "reviewed": false,
+      "new": "release test"
     }
   }
 }

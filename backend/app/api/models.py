@@ -113,6 +113,8 @@ async def upload_model_to_project(
                 sha256_hash.update(chunk)
                 out_f.write(chunk)
 
+        if total_bytes == 0:
+            raise HTTPException(status_code=400, detail="This file is empty. Export the IFC again and upload it.")
         computed_sha256 = sha256_hash.hexdigest()
 
         # Reject duplicate within the same project (HTTP 409)
@@ -749,7 +751,23 @@ def delete_model(model_id: int, db: Session = Depends(get_db), _user=Depends(req
 
     delete_model_files(db, model_record)  # Platform F3: the copies in the firm's storage (no-op locally)
 
+    # The version before it becomes the current one again; when the first version goes, the next one heads the family
+    root = model_record.parent_model_id or model_record.id
+    family = (db.query(ModelFile).filter(ModelFile.id != model_id, (ModelFile.id == root) | (ModelFile.parent_model_id == root))
+              .order_by(ModelFile.version).all())
+    if family:
+        if model_record.is_latest:
+            family[-1].is_latest = True
+        if model_record.id == root:
+            for m in family[1:]:
+                m.parent_model_id = family[0].id
+            family[0].parent_model_id = None
+
     # Delete database record (cascades to elements, spatial, properties, jobs)
+    project_id = model_record.project_id
     db.delete(model_record)
+    db.commit()
+    from app.unit_register import build_unit_register
+    build_unit_register(db, project_id)      # homes read from this model go; the version before brings its own back
     db.commit()
     return Response(status_code=status.HTTP_204_NO_CONTENT)

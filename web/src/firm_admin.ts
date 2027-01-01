@@ -4,6 +4,7 @@
  * current project's AI switch, and the firm's audit trail (latest 100, more on demand, CSV download).
  * Built here (no index.html markup), reusing the app's modal styles.
  */
+import { personName } from "./people";
 import { apiErrorMessage, getAuthHeaders } from "./api";
 import { accessSectionsHtml, setupAccessSections } from "./firm_access";
 
@@ -128,7 +129,7 @@ export function setupFirmAdmin(getProjectId: () => number | null, isAdmin: () =>
     nextBefore = d.next_before_id;
     $("firm-audit-more").style.display = nextBefore ? "" : "none";
     $("firm-audit").innerHTML = hook.audit.length ? `<table><thead><tr><th>When (UTC)</th><th>Who</th><th>Action</th><th>Project</th><th>Objects</th></tr></thead><tbody>${
-      hook.audit.map((e: any) => `<tr><td>${esc(e.at.replace("T", " ").replace("Z", ""))}</td><td>${esc(e.username)}</td><td>${esc(e.method)} ${esc(e.action)}</td><td>${esc(e.project_id ?? "")}</td><td>${esc(e.object_ids)}</td></tr>`).join("")
+      hook.audit.map((e: any) => `<tr><td>${esc(e.at.replace("T", " ").replace("Z", ""))}</td><td>${esc(personName(e.username))}</td><td>${esc(e.method)} ${esc(e.action)}</td><td>${esc(e.project_id ?? "")}</td><td>${esc(e.object_ids)}</td></tr>`).join("")
     }</tbody></table>` : `<div class="firm-quiet">No entries${f ? " for this filter" : ""}.</div>`;
   }
 

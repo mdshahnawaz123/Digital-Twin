@@ -51,6 +51,7 @@ services:
       ACCOUNT_URL: https://account.${DOMAIN}
       ACCOUNT_INTERNAL_URL: http://account:8080
       ACCOUNT_SERVICE_KEY: ${SERVICE_KEY:?set SERVICE_KEY}
+      MT_DESIGN_STUDIO_URL: https://spacio.${DOMAIN}/
       MT_DATA_DIR: /data
     volumes: ["twin_data:/data"]
     mem_limit: 1536m
