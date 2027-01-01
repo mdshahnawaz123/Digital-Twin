@@ -62,7 +62,7 @@ def test_import_verify_versions_and_roles(env):
         assert v1["verified"] is True, v1["verify_note"]
         assert "Verified with spacio-engine/3" in v1["verify_note"]   # fixtures re-run with REA Spacio engine 3 (tools/rerun-concept-package.mjs)
     else:
-        assert v1["verified"] is None and "MT_SPACIO_DIR" in v1["verify_note"]
+        assert v1["verified"] is None and "as ArchiTwin Concept exported them" in v1["verify_note"]
     assert "finance" in v1 and v1["finance"]["confidential"] is True
 
     assert _import(c, h, pid, V1).status_code == 409  # the same package twice
